@@ -29,6 +29,8 @@
         <module>kcMaster</module>
         <module>mesnie</module>
         <module>gateWard</module>
+        <module>blinkyPostern</module>
+        <module>blinky</module>
         <module>audit</module>
         <module>auKeep</module>
         <module>hauberk</module>

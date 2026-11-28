@@ -1,5 +1,39 @@
 hauberk changes
 
+11/28/2026 mir0n  v2.0.4 -- the socket tx load over blinkyPostern
+chain.SocketFrames  (new)
+  - v2.0.4 -- created: what the socket chains share -- newCorrelationId (cid), money() the esq-acct frame on kind
+    50, AWAIT 35 s, answer() the check matching the cid and status 200
+chain.SocketOpen  (new)
+  - v2.0.4 -- created: ws connect to postern.socket, then a probe frame with no id that must come back 400 with the
+    same correlationId -- a refused sign-in fails here
+chain.SocketDeposit  (new)
+  - v2.0.4 -- created: the deposit (typeId 1) as a socket frame, awaiting its answer
+chain.SocketWithdrawal  (new)
+  - v2.0.4 -- created: the withdrawal (typeId 2, the amount negated) as a socket frame, awaiting its answer
+chain.SocketTransfer  (new)
+  - v2.0.4 -- created: the transfer (typeId 3, the amount negated, id2 / kind2 / rate 1) as a socket frame,
+    awaiting its answer
+config.EsqHauberkConfig
+  - v2.0.4 -- POSTERN_SOCKET (postern.socket, optional)
+simulations.LoadScenarios
+  - v2.0.4 -- SOCKET_TX (load-socket-tx): the tx cycle over the socket, one socket per VU opened after the pool
+    fetch
+simulations.SocketTxLoadSimulation  (new)
+  - v2.0.4 -- created: socket-tx-load -- LoadScenarios.SOCKET_TX on super.tx.workers for super.duration.seconds;
+    postern.socket required
+resources/logback.xml
+  - the header comment reads "Esquire Haubergeon: logging." -- a "--" inside an XML comment made the file
+    unreadable
+hauberk.properties
+  - postern.socket=ws://localhost:7071/socket
+hauberk-compact.properties
+  - postern.socket=ws://localhost:7071/socket
+hauberk-k8s.properties
+  - postern.socket=ws://blinky.esquire.localhost/socket
+hauberk-k8s-compact.properties
+  - postern.socket=ws://blinky.esquire.localhost/socket
+
 11/25/2026 mir0n  v2.0.3 -- code review: what the claims mode left behind
 reconcile.KcRecover
   - the two stores are paired by login id (au_login_id = the KC username, in lower case), not by esq_uid;

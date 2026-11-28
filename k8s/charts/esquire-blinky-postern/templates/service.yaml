@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-blinky-postern
+  labels:
+    app: {{ .Release.Name }}-blinky-postern
+spec:
+  type: ClusterIP
+  selector:
+    app: {{ .Release.Name }}-blinky-postern
+  ports:
+    - port: {{ .Values.service.port }}
+      targetPort: {{ .Values.service.port }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-blinky-postern-hl
+  labels:
+    app: {{ .Release.Name }}-blinky-postern
+spec:
+  clusterIP: None
+  selector:
+    app: {{ .Release.Name }}-blinky-postern
+  ports:
+    - port: {{ .Values.service.port }}
+      targetPort: {{ .Values.service.port }}

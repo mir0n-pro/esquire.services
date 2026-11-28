@@ -71,6 +71,8 @@ PROFILES = {
         # pod). Reported so the asymmetry is explicit; never a failure.
         "local_only": {
             "aukeep": "esquire-aukeep",
+            # blinkyPostern has no OKE overlay yet: on OKE it is an option, added later
+            "blinky-postern": "esquire-blinky-postern",
         },
         # Intended local-vs-OKE differences that must NOT count as drift (the config-var-consistency
         # "expected differences" list). Key by (service, CONFIG_KEY) -> the reason. Anything NOT listed
@@ -95,6 +97,7 @@ PROFILES = {
         # the classic profile has, for the same reason.
         "local_only": {
             "aukeep": "esquire-aukeep",
+            "blinky-postern": "esquire-blinky-postern",
         },
         "expected": {
             ("backend", "REDIS_URL"): "OKE BFF is a SINGLE replica (no shared-session store) -> no Redis on OKE (overlay note)",

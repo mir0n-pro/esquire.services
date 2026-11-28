@@ -1,0 +1,22 @@
+services:
+  blinky-postern:
+    build:
+      context: .
+    image: esquire.blinky-postern
+    ports:
+      - "7071:7071"
+    environment:
+      - BLINKY_POSTERN_PORT=7071
+      - LOG_LEVEL_ROOT=ERROR
+      - LOG_LEVEL_SF=ERROR
+      - LOG_LEVEL_MIR0N=DEBUG
+      - KEYCLOAK_HOST=host.docker.internal
+      - KEYCLOAK_PORT=8081
+      - KEYCLOAK_PATH=/kc-auth
+      - KEYCLOAK_REALM=esquire
+    command: ["java", "--enable-native-access=ALL-UNNAMED", "-jar", "app.jar"]
+    networks:
+      - esquirenet
+networks:
+  esquirenet:
+    driver: "bridge"

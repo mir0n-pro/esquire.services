@@ -1,0 +1,154 @@
+package pro.mir0n.esquire.blinky;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.reactivestreams.Publisher;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+import reactor.netty.DisposableServer;
+import reactor.netty.http.server.HttpServer;
+import reactor.netty.http.websocket.WebsocketInbound;
+import reactor.netty.http.websocket.WebsocketOutbound;
+
+import java.net.URI;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class BlinkyClientTest {
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    private DisposableServer server;
+    private final AtomicReference<String> authorization = new AtomicReference<>();
+
+    @AfterEach
+    void tearDown() {
+        if (server != null) {
+            server.disposeNow();
+        }
+    }
+
+    private interface Behaviour {
+        Publisher<Void> run(WebsocketInbound in, WebsocketOutbound out);
+    }
+
+    private URI start(Behaviour behaviour) {
+        server = HttpServer.create().port(0)
+                .route(routes -> routes.get("/socket", (request, response) -> {
+                    authorization.set(request.requestHeaders().get("Authorization"));
+                    return response.sendWebsocket(behaviour::run);
+                }))
+                .bindNow();
+        return URI.create("ws://localhost:" + server.port() + "/socket");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static String idOf(String frame) {
+        String ret;
+        try {
+            ret = String.valueOf(MAPPER.readValue(frame, Map.class).get("correlationId"));
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+        return ret;
+    }
+
+    private static String answerFor(String correlationId, int n) {
+        return "{\"correlationId\":\"" + correlationId + "\",\"status\":200,\"result\":{\"n\":" + n + "}}";
+    }
+
+    private static BlinkyCommand command(int n) {
+        return BlinkyCommand.money(52, "a" + n, Map.of("amount", n));
+    }
+
+    @Test
+    @DisplayName("the token goes on the upgrade request; three answers in reverse order each reach their own command")
+    void answersInAnyOrder() {
+        //xxx: no take() on the inbound -- cancelling it closes the connection before the answers go out
+        URI uri = start((in, out) -> out.sendString(in.receive().asString().buffer(3)
+                .concatMap(frames -> {
+                    List<String> answers = new ArrayList<>();
+                    for (int i = 0; i < frames.size(); i++) {
+                        answers.add(answerFor(idOf(frames.get(i)), i));
+                    }
+                    Collections.reverse(answers);
+                    return Flux.fromIterable(answers);
+                })).then(Mono.never()));
+        try (BlinkyClient client = BlinkyClient.open(uri, "tok-1", Duration.ofSeconds(5), null)) {
+            List<CompletableFuture<BlinkyAnswer>> answers = new ArrayList<>();
+            for (int i = 0; i < 3; i++) {
+                answers.add(client.send(command(i)));
+            }
+            for (int i = 0; i < 3; i++) {
+                BlinkyAnswer answer = answers.get(i).orTimeout(5, TimeUnit.SECONDS).join();
+                assertTrue(answer.isOk());
+                assertEquals(i, answer.result().get("n"));
+            }
+        }
+        assertEquals("Bearer tok-1", authorization.get());
+    }
+
+    @Test
+    @DisplayName("a refused sign-in shows on closed() with 1008 and the reason; a command then fails")
+    void refusedSignIn() {
+        URI uri = start((in, out) -> out.sendClose(1008, "sign-in refused: no BLINKY role"));
+        try (BlinkyClient client = BlinkyClient.open(uri, "tok-2", Duration.ofSeconds(5), null)) {
+            BlinkyClosed how = client.closed().orTimeout(5, TimeUnit.SECONDS).join();
+            assertEquals(BlinkyClosed.REFUSED, how.code());
+            assertEquals("sign-in refused: no BLINKY role", how.reason());
+            CompletionException e = assertThrows(CompletionException.class, () -> client.send(command(0)).join());
+            assertInstanceOf(BlinkyException.class, e.getCause());
+        }
+    }
+
+    @Test
+    @DisplayName("a socket closed under a command fails the command with the close")
+    void closedUnderCommand() {
+        URI uri = start((in, out) -> in.receive().asString().concatMap(frame -> out.sendClose(1011, "gone")).then());
+        try (BlinkyClient client = BlinkyClient.open(uri, "tok-3", Duration.ofSeconds(5), null)) {
+            CompletableFuture<BlinkyAnswer> answer = client.send(command(0));
+            CompletionException e = assertThrows(CompletionException.class,
+                    () -> answer.orTimeout(5, TimeUnit.SECONDS).join());
+            assertInstanceOf(BlinkyException.class, e.getCause());
+            assertTrue(e.getCause().getMessage().contains("1011"), e.getCause().getMessage());
+        }
+    }
+
+    @Test
+    @DisplayName("no answer in time is a BlinkyException, not a bare timeout")
+    void noAnswerInTime() {
+        URI uri = start((in, out) -> in.receive().then(Mono.never()));
+        try (BlinkyClient client = BlinkyClient.open(uri, "tok-4", Duration.ofMillis(300), null)) {
+            CompletionException e = assertThrows(CompletionException.class, () -> client.send(command(0)).join());
+            assertInstanceOf(BlinkyException.class, e.getCause());
+            assertTrue(e.getCause().getMessage().startsWith("no answer within 300 ms"), e.getCause().getMessage());
+        }
+    }
+
+    @Test
+    @DisplayName("an error frame with no correlation id goes to the unmatched callback")
+    void unmatchedFrame() {
+        List<BlinkyAnswer> unmatched = new CopyOnWriteArrayList<>();
+        URI uri = start((in, out) -> out.sendString(in.receive().asString()
+                .concatMap(frame -> Flux.just("{\"status\":400,\"problem\":{\"detail\":\"bad\"}}",
+                        answerFor(idOf(frame), 7)))).then(Mono.never()));
+        try (BlinkyClient client = BlinkyClient.open(uri, "tok-5", Duration.ofSeconds(5), unmatched::add)) {
+            BlinkyAnswer answer = client.send(command(0)).orTimeout(5, TimeUnit.SECONDS).join();
+            assertEquals(7, answer.result().get("n"));
+        }
+        assertEquals(1, unmatched.size());
+        assertEquals(400, unmatched.get(0).status());
+    }
+}

@@ -1,0 +1,79 @@
+image:
+  repository: esquire.blinky-postern
+  tag: latest
+  pullPolicy: IfNotPresent
+
+# Each replica is its own rod-id on the biz bus (<app>.<instanceNo>, from the pod ordinal), so an answer comes
+# back to the replica that holds the socket. A socket stays on the replica it opened on.
+replicaCount: 1
+
+nodeSelector: {}
+topologySpread:
+  enabled: false
+
+service:
+  port: 7071
+  managementPort: 8090   # actuator/management port; the probes and MANAGEMENT_SERVER_PORT read this
+
+# The socket's own host: one host per app postern. The WebSocket timeouts are on this Ingress alone -- the
+# controller closes a connection idle longer than the read timeout.
+ingress:
+  enabled: true
+  className: nginx
+  host: blinky.esquire.localhost
+  timeoutSeconds: "3600"
+  annotations: {}
+  tls: []
+
+socket:
+  path: /socket
+  appRole: BLINKY
+
+keycloak:
+  host: esquire-infra-kc-keycloak
+  port: 8080
+  path: /kc-auth   # matches KC_HTTP_RELATIVE_PATH on the KC pod
+  realm: esquire
+
+# the claims come from keySmith; the claims bus evicts a user's claims on a change
+backends:
+  keysmithHost: esquire-keysmith-keysmith
+  keysmithPort: 3002
+
+oauth:
+  cacheIdleMs: "60000"
+
+# the biz bus (CLIENT) and the claims bus; the shared topology is the esquire-topology ConfigMap
+topologyImport: optional:file:/etc/esquire-topology/topology.yml
+topologyMountPath: /etc/esquire-topology
+biz:
+  busId: esquire.biz
+  slotId: biz
+
+logging:
+  levelRoot: ERROR
+  levelSf: ERROR
+  levelMir0n: DEBUG
+  levelDevelop: DEBUG
+  levelMsg: INFO
+  levelAmq: INFO
+  levelJms: INFO
+  developLogPath: /tmp/blinkyPostern-develop.log
+  msgLogPath: /tmp/blinkyPostern-msg.log
+
+# OFF by default, as every service; o11y-on enables it. Empty pillar switches follow the master.
+observability:
+  enabled: "false"
+  tracingEnabled: ""
+  metricsEnabled: ""
+  metricsHistograms: "false"
+  metricsBandwidth: "true"
+  metricsBusiness: "true"
+tracing:
+  otlpEndpoint: http://esquire-infra-otel-collector:4318/v1/traces
+  samplingRatio: "1.0"
+  marksEnabled: "true"
+  msgBusAliveTrace: "false"
+  excludedPaths: "/actuator"
+
+resources: {}

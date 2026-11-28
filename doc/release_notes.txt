@@ -1,6 +1,20 @@
 Esquire Frameworks(tm) 2.0
 Esquire services
 
+v2.0.4-2611.2817  v2.0.4 -- T1-T4: the socket face
+    :Feature:     blinkyPostern, a new service: a WebSocket where a user with the BLINKY role sends money
+                  commands and gets each answer back on the same socket
+                  blinky, simple CLI WebSocket client
+    Components:   blinkyPostern,
+                  blinky,
+                  keycloak,
+                  hauberk,
+                  compose,
+                  compose-compact,
+                  k8s,
+                  k8s-compact,
+                  o11y
+
 v2.0.4-2611.2712  v2.0.4 -- T0: the BLINKY role
     :Feature:     the access profile has an Apps tab, listing the apps a user may run
     :Feature:     a kind for app roles and permissions, next to the admin and tool ones

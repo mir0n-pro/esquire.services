@@ -486,6 +486,67 @@ services:
       - ./topology/esquire-topology.yml:/etc/esquire/topology.yml:ro
     networks:
       - esquirenet
+  # blinkyPostern -- the socket gate of the blinky app, its OWN process here as in classic: no process of the
+  # compact profile embeds it. The claims come from keySmith, which answers inside Mesnie.
+  blinky-postern:
+    container_name: esqc-blinky-postern
+    build:
+      context: ../blinkyPostern
+    image: esquire.blinky-postern
+    ports:
+      - "7071:7071"
+    healthcheck:
+      # TCP probe on :7071 -- Spring binds the port only when the app is ready.
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/7071' 2>/dev/null"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+    environment:
+      - BLINKY_POSTERN_PORT=7071
+      - LOG_LEVEL_ROOT=ERROR
+      - LOG_LEVEL_SF=ERROR
+      - LOG_LEVEL_MIR0N=${LOG_LEVEL_MIR0N:-DEBUG}
+      - LOG_LEVEL_DEVELOP=${LOG_LEVEL_DEVELOP:-DEBUG}
+      - LOG_LEVEL_MSG=${LOG_LEVEL_MSG:-INFO}
+      - LOG_LEVEL_AMQ=${LOG_LEVEL_AMQ:-INFO}
+      - LOG_LEVEL_JMS=${LOG_LEVEL_JMS:-INFO}
+      - DEVELOP_LOG_PATH=logs/blinkyPostern-develop.log
+      - MSG_LOG_PATH=logs/blinkyPostern-msg.log
+      - TOPOLOGY_IMPORT=optional:file:/etc/esquire/topology.yml
+      - BIZ_BUS_ID=esquire.biz
+      - BIZ_SLOT_ID=biz
+      - KEYSMITH_PORT=3003
+      - KEYSMITH_HOST=mesnie
+      - KEYCLOAK_HOST=host.docker.internal
+      - KEYCLOAK_PORT=8081
+      - KEYCLOAK_PATH=/kc-auth
+      - KEYCLOAK_REALM=esquire
+      - BLINKY_POSTERN_OAUTH_CACHE_IDLE_MS=${BLINKY_POSTERN_OAUTH_CACHE_IDLE_MS:-60000}
+      - ESQ_OBSERVABILITY_ENABLED=${ESQ_OBSERVABILITY_ENABLED:-false}
+      - ESQ_TRACING_ENABLED=${ESQ_TRACING_ENABLED:-${ESQ_OBSERVABILITY_ENABLED:-false}}
+      - ESQ_METRICS_ENABLED=${ESQ_METRICS_ENABLED:-${ESQ_OBSERVABILITY_ENABLED:-false}}
+      - ESQ_METRICS_HISTOGRAMS=${ESQ_METRICS_HISTOGRAMS:-false}
+      - ESQ_METRICS_BANDWIDTH=${ESQ_METRICS_BANDWIDTH:-true}
+      - ESQ_METRICS_BUSINESS=${ESQ_METRICS_BUSINESS:-true}
+      - ESQ_MSG_BUS_ALIVE_TRACE=${ESQ_MSG_BUS_ALIVE_TRACE:-false}
+      - ESQ_OTLP_ENDPOINT=${ESQ_OTLP_ENDPOINT:-http://otel-collector:4318/v1/traces}
+      - ESQ_TRACING_SAMPLING_RATIO=${ESQ_TRACING_SAMPLING_RATIO:-1.0}
+      - ESQ_TRACING_MARKS_ENABLED=${ESQ_TRACING_MARKS_ENABLED:-true}
+      - ESQ_TRACING_EXCLUDED_PATHS=${ESQ_TRACING_EXCLUDED_PATHS:-/actuator}
+    command: ["java", "--enable-native-access=ALL-UNNAMED", "-jar", "app.jar"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      activemq:
+        condition: service_healthy
+    volumes:
+      - ./logs:/app/logs
+      - ./topology/esquire-topology.yml:/etc/esquire/topology.yml:ro
+    networks:
+      - esquirenet
   # auKeep -- the audit sink, and it stays its OWN process on the compact profile. What compact composes is the
   # REQUEST path; the audit trail is not on it. Folding the sink into a request-serving process would put a write
   # that must not be lost behind the same crash as the request that caused it.

@@ -20,6 +20,8 @@
  *                   routines over it
  * 10/19/2026 mir0n  v2.0.1 -- the tx scenario on two random accounts: deposit A, transfer A->B, transfer B->A,
  *                   withdraw A (net-zero; the transfers skipped when A and B are the same)
+ * 11/28/2026 mir0n  v2.0.4 -- SOCKET_TX (load-socket-tx): the tx cycle over the socket, one socket per VU opened
+ *                   after the pool fetch
  */
 package pro.mir0n.esquire.hauberk.simulations;
 
@@ -191,6 +193,32 @@ public final class LoadScenarios {
                             .set("acctId2", session.getString("acctId")))
                 )
                 .exec(Withdrawal.chain)
+            );
+
+    // (k) the tx cycle of (e) over the blinkyPostern socket -- one socket per VU, opened once; the pool comes over REST
+    public static final ScenarioBuilder SOCKET_TX = scenario("load-socket-tx")
+            .exec(PoolFetchAccounts.chain)
+            .exec(SocketOpen.chain)
+            .exitHereIfFailed()                 // no accounts or no socket -> no work; leave rather than spin
+            .forever().on(
+                exec(PickRandomFromPool.acctChain)
+                .exec(session -> session
+                        .set("acctId",   session.getString("pickedAcctId"))
+                        .set("txAmount", TX_AMOUNT))
+                .exec(SocketDeposit.chain)
+                .exec(PickRandomFromPool.acctChain)
+                .exec(session -> session.set("acctId2", session.getString("pickedAcctId")))
+                .doIf(session -> !session.getString("acctId").equals(session.getString("acctId2"))).then(
+                    exec(SocketTransfer.chain)
+                    .exec(session -> session
+                            .set("acctId",  session.getString("acctId2"))
+                            .set("acctId2", session.getString("acctId")))
+                    .exec(SocketTransfer.chain)
+                    .exec(session -> session
+                            .set("acctId",  session.getString("acctId2"))
+                            .set("acctId2", session.getString("acctId")))
+                )
+                .exec(SocketWithdrawal.chain)
             );
 
     // (f) read the tree from the driver's own root

@@ -48,7 +48,7 @@ rem :tag image doesn't exist in the local Docker daemon, alias :latest to it.
 rem Lets the kubelet pull the image when the yaml references a stamp that
 rem only exists as :latest (typical for first-time install after a clean
 rem `docker compose build` with no prior k8s-rebuild stamping).
-for %%s in (gateward mesnie pacman paacman aukeep backend) do (
+for %%s in (gateward mesnie pacman paacman aukeep blinky-postern backend) do (
   call :ensure_tag %%s
 )
 
@@ -157,6 +157,10 @@ rem loaded from the database (the readiness group carries cacheReadiness), so th
 rem cache load, not just a Netty bind.
 echo Waiting for gateward...
 kubectl rollout status statefulset/esquire-gateward -n default --timeout=180s
+
+rem === blinkyPostern -- the socket gate of the blinky app, its own process here as in classic ===
+echo --- Installing blinky-postern...
+call helm upgrade --install esquire-blinky-postern charts\esquire-blinky-postern -f values\blinky-postern.yaml --reset-then-reuse-values --force-conflicts || exit /b 1
 
 rem === Backend / BFF ===
 rem Secrets passed via --set (same dev literals as compose.yaml + realm import).

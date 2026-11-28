@@ -15,7 +15,7 @@ rem   compose-rebuild.bat frontend         rebuild only the ng-serve container
 rem                                        (live-reload SPA on port 4200)
 rem   compose-rebuild.bat <service>        rebuild a single Spring service
 rem                                        (gateway, biztree, enyman, pacman, paacman,
-rem                                         keysmith, kcmaster)
+rem                                         keysmith, kcmaster, blinky-postern)
 rem
 rem Flags (must come AFTER the target):
 rem   --no-cache                           pass --no-cache to docker compose build
@@ -90,9 +90,10 @@ if /i "%TARGET%"=="paacman"  ( set "DIR=paacMan"&goto target_java )
 if /i "%TARGET%"=="keysmith" ( set "DIR=keySmith"&goto target_java )
 if /i "%TARGET%"=="kcmaster" ( set "DIR=kcMaster"&goto target_java )
 if /i "%TARGET%"=="aukeep"   ( set "DIR=auKeep"&goto target_java )
+if /i "%TARGET%"=="blinky-postern" ( set "DIR=blinkyPostern"&goto target_java )
 
 echo ERROR: unknown target "%TARGET%"
-echo Valid: all ^| backend ^| frontend ^| gateway ^| biztree ^| enyman ^| pacman ^| paacman ^| keysmith ^| kcmaster ^| aukeep
+echo Valid: all ^| backend ^| frontend ^| gateway ^| biztree ^| enyman ^| pacman ^| paacman ^| keysmith ^| kcmaster ^| aukeep ^| blinky-postern
 exit /b 1
 
 :target_all
@@ -116,6 +117,8 @@ if errorlevel 1 exit /b 1
 set "DIR=kcMaster" & call :build_java
 if errorlevel 1 exit /b 1
 set "DIR=auKeep" & call :build_java
+if errorlevel 1 exit /b 1
+set "DIR=blinkyPostern" & call :build_java
 if errorlevel 1 exit /b 1
 echo [docker] rebuilding backend (BFF + baked SPA)...
 docker compose build %NOCACHE% backend
@@ -148,7 +151,7 @@ goto end
 
 :build_java
 rem Subroutine: docker-build a single Spring service from its OWN compose.yaml -- the file that service owns.
-rem Caller sets DIR (camelCase: gateway, bizTree, enyMan, pacMan, paacMan, keySmith, kcMaster).
+rem Caller sets DIR (camelCase: gateway, bizTree, enyMan, pacMan, paacMan, keySmith, kcMaster, blinkyPostern).
 echo [docker] building %DIR% from services/%DIR%/...
 pushd ..\%DIR%
 docker compose build %NOCACHE%

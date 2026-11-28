@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Esquire Haubergeon -- logging.
+  Esquire Haubergeon: logging.
 
   Without this file logback logs everything at DEBUG, Gatling's per-request dump included: one 20 s load
   at 8 VUs printed 145 MB, and perf-matrix keeps each load's output in memory to parse the summary.

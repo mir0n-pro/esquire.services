@@ -13,6 +13,7 @@
  *                   connection the kc-reconcile utility reads. Every setting keeps its property NAME, so
  *                   hauberk.properties and every target overlay read exactly as they did.
  * 11/24/2026 mir0n  v2.0.3 -- javadoc: the root path is the access profile's, not a token claim
+ * 11/28/2026 mir0n  v2.0.4 -- POSTERN_SOCKET (postern.socket, optional)
  */
 package pro.mir0n.esquire.hauberk.config;
 
@@ -34,6 +35,10 @@ public final class EsqHauberkConfig {
 
     /** The BFF root -- the browser-tier login path the LoginViaBff chain walks. */
     public static final String BFF_BASE = HauberkConfig.require("bff.base");
+
+    /** The blinkyPostern socket (ws:// or wss://). Optional -- only the socket Simulations open it, so a target
+     *  without a postern needs no value. */
+    public static final String POSTERN_SOCKET = HauberkConfig.optional("postern.socket", "");
 
     /** enyMan reached DIRECTLY (not via the gateway) -- the R6 HA timeout smoke hits the flag-gated /test hook. */
     public static final String ENYMAN_BASE = HauberkConfig.require("enyman.base");

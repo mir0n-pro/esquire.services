@@ -118,6 +118,8 @@ METERS_EXPECTED = [        # present whenever o11y is on and the fleet has serve
                                                   # means -- so EXPECTED, like its inbound sibling.
 ]
 METERS_CONDITIONAL = [     # legitimately EMPTY until the condition happens -- WARN, never FAIL
+    "esq_biz_postern_oauth_total",                # blinkyPostern's claims cache (hit | miss | stale): only a
+                                                  # socket client fires it, and the e2e run has none
     "esq_biz_move_failed_total", "esq_biz_acct_tx_total", "esq_biz_acct_close_total",
     "esq_biz_move_refused_total",                 # the move queue would not take the command (full, or
                                                   # stopped during shutdown). The caller gets 503 and

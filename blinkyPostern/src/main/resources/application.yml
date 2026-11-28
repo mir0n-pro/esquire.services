@@ -1,0 +1,119 @@
+esq:
+  blinky-postern:
+    # The socket: ws://<host>:<port><socket-path>. A caller signs in with a Keycloak token on the upgrade
+    # request (Authorization: Bearer); the token is checked on the Keycloak keys (jwk-set-uri), and only a
+    # caller holding the app role gets in.
+    socket-path: ${BLINKY_POSTERN_SOCKET_PATH:/socket}
+    app-role:    ${BLINKY_POSTERN_APP_ROLE:BLINKY}
+    jwk-set-uri: http://${KEYCLOAK_HOST:keycloak}:${KEYCLOAK_PORT:8080}${KEYCLOAK_PATH:}/realms/${KEYCLOAK_REALM:esquire}/protocol/openid-connect/certs
+    # The claims: the token carries the login id only; the postern takes the Esquire claims from keySmith
+    # (claims-uri) into a cache kept while asked for. The claims bus evicts a user when keySmith or enyMan
+    # changes them.
+    oauth:
+      cache-idle-ms:      ${BLINKY_POSTERN_OAUTH_CACHE_IDLE_MS:60000}
+      claims-uri:         ${BLINKY_POSTERN_OAUTH_CLAIMS_URI:http://${KEYSMITH_HOST:biztree}:${KEYSMITH_PORT:3002}/esq-claims}
+      claims-timeout-ms:  ${BLINKY_POSTERN_OAUTH_CLAIMS_TIMEOUT_MS:5000}
+      connect-timeout-ms: ${BLINKY_POSTERN_OAUTH_CONNECT_TIMEOUT_MS:2000}
+    # The biz bus seam (BizBusClient): how long a command waits for its answer before the client gets an error
+    # frame (504), how many may wait at once (more is a 503), and how often the waiting ones are checked.
+    biz-bus:
+      timeout-seconds: ${BLINKY_POSTERN_BIZ_TIMEOUT_S:30}
+      max-pending:     ${BLINKY_POSTERN_BIZ_MAX_PENDING:10000}
+      sweep-ms:        ${BLINKY_POSTERN_BIZ_SWEEP_MS:500}
+esquire:
+  observability:
+    enabled: ${ESQ_OBSERVABILITY_ENABLED:false}
+    tracing:
+      enabled: ${ESQ_TRACING_ENABLED:${ESQ_OBSERVABILITY_ENABLED:false}}
+      otlp-endpoint: ${ESQ_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+      sampling-ratio: ${ESQ_TRACING_SAMPLING_RATIO:1.0}
+      marks-enabled: ${ESQ_TRACING_MARKS_ENABLED:true}
+      excluded-paths: ${ESQ_TRACING_EXCLUDED_PATHS:/actuator}
+      msg-bus-alive-trace: ${ESQ_MSG_BUS_ALIVE_TRACE:false}
+    metrics:
+      enabled: ${ESQ_METRICS_ENABLED:${ESQ_OBSERVABILITY_ENABLED:false}}
+      histograms-enabled: ${ESQ_METRICS_HISTOGRAMS:false}
+      bandwidth-enabled: ${ESQ_METRICS_BANDWIDTH:true}
+      business-enabled: ${ESQ_METRICS_BUSINESS:true}
+herald:
+  # the biz request-response bus (CLIENT): each command goes to paacMan here and its answer comes back on
+  # this instance's rod-id. transmit() only feeds the rod, so the event loop never waits on the broker.
+  biz-bus:
+    messaging-bus:
+      bus-id: ${BIZ_BUS_ID:esquire.biz}
+      slot-id: ${BIZ_SLOT_ID:biz}
+      role: CLIENT
+      x-rod:
+        feed-await-ms: ${BLINKY_POSTERN_BIZ_FEED_AWAIT_MS:100}   # never 0 here: 0 holds the event loop until the feed has room
+        receiver-pool:
+          size: ${BLINKY_POSTERN_BIZ_ANSWER_POOL_SIZE:2}
+          mode: ${BIZ_POOL_MODE:platform}   # platform | virtual | virtual-per-task
+        concurrency: ${BLINKY_POSTERN_BIZ_ANSWER_CONCURRENCY:1}
+        publisher-pool:
+          size: ${BLINKY_POSTERN_BIZ_PUBLISHER_POOL_SIZE:0}
+          mode: ${BLINKY_POSTERN_BIZ_PUBLISHER_POOL_MODE:platform}
+        send-retry: ${BIZ_SEND_RETRY:false}
+        send-retry-backoff-sec: ${BIZ_SEND_RETRY_BACKOFF_SEC:1,2,5}
+        send-retry-max-attempts: ${BIZ_SEND_RETRY_MAX_ATTEMPTS:3}
+  # the eviction topic -- keySmith and enyMan tell every postern replica to drop a user's claims
+  claims-bus:
+    messaging-bus:
+      bus-id: ${CLAIMS_BUS_ID:esquire.claims}
+      slot-id: ${CLAIMS_SLOT_ID:claims}
+      role: CLIENT
+      x-rod:
+        receiver-pool:
+          size: ${CLAIMS_RX_POOL_SIZE:1}
+          mode: ${CLAIMS_RX_POOL_MODE:platform}   # platform | virtual | virtual-per-task
+        concurrency: ${CLAIMS_RX_CONCURRENCY:1}
+server:
+  port: ${BLINKY_POSTERN_PORT:7071}
+spring:
+  config:
+    import: "${TOPOLOGY_IMPORT:optional:file:/etc/esquire/topology.yml}"
+  application:
+    # lowercase on purpose: the messaging-bus catalog binds this name as a CONFIG PROPERTY prefix
+    name: "blinkypostern"
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    time-zone: UTC
+info:
+  app:
+    name: "blinkyPostern"
+    description: "The socket gate of the blinky app"
+logging:
+  level:
+    root: ${LOG_LEVEL_ROOT:ERROR}
+    org:
+      springframework: ${LOG_LEVEL_SF:ERROR}
+      springframework.jms: ${LOG_LEVEL_JMS:ERROR}
+      apache:
+        activemq: ${LOG_LEVEL_AMQ:ERROR}
+    pro:
+      mir0n: ${LOG_LEVEL_MIR0N:ERROR}
+    develop: ${LOG_LEVEL_DEVELOP:DEBUG}
+    msg: ${LOG_LEVEL_MSG:INFO}
+  develop:
+    log-path: ${DEVELOP_LOG_PATH:logs/blinkyPostern-develop.log}
+  msg:
+    log-path: ${MSG_LOG_PATH:logs/blinkyPostern-msg.log}
+management:
+  # Actuator on its own internal port, as in every service
+  server:
+    port: ${MANAGEMENT_SERVER_PORT:8090}
+  tracing:
+    enabled: ${ESQ_TRACING_ENABLED:${ESQ_OBSERVABILITY_ENABLED:false}}
+  prometheus:
+    metrics:
+      export:
+        enabled: ${ESQ_METRICS_ENABLED:${ESQ_OBSERVABILITY_ENABLED:false}}
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: always
