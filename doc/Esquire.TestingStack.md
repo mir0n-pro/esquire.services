@@ -34,7 +34,7 @@ The Esquire framework spans Java microservices, a Node.js BFF, an Angular SPA + 
 
 ## Java unit + service tests — JUnit 5 / Mockito / AssertJ
 
-**Used in:** every `services/*` module (common, audit, bizTree, enyMan, pacMan, paacMan, keySmith, kcMaster, gateway, mesnie, gateWard, auKeep) and in the hauberk module's catalog contract test. The utilities, the recoverable cache, the messaging bus, its transports and the keep engine took their tests with them to [Armoury](https://github.com/mir0n-pro/armoury) and [Herald](https://github.com/mir0n-pro/herald).
+**Used in:** every `services/*` module (common, audit, bizTree, enyMan, pacMan, paacMan, keySmith, kcMaster, gateway, mesnie, gateWard, auKeep, blinkyPostern, blinky) and in the hauberk module's catalog contract test. The utilities, the recoverable cache, the messaging bus, its transports and the keep engine took their tests with them to [Armoury](https://github.com/mir0n-pro/armoury) and [Herald](https://github.com/mir0n-pro/herald).
 
 **What for:** classic unit + service-layer tests. Mock repositories, transaction templates, JMS publishers, KC clients; assert behavior against the mocked collaborators. Test files end in `Test.java` and live next to the production code under `src/test/java/`.
 
@@ -58,7 +58,9 @@ The Esquire framework spans Java microservices, a Node.js BFF, an Angular SPA + 
 | auKeep | 1 | the audit-bus consumer integration test (real Postgres + ActiveMQ via Testcontainers) |
 | mesnie | 5 | the composed write program: the composition itself and the identity gateway it hands to keySmith |
 | gateWard | 8 | the composed read program: the tree routes answered locally, and the gateway wiring around them |
-| **total** | **562** | across **81** classes |
+| blinkyPostern | 40 | the socket: sign-in and refusal, the frames, the commands in flight, the bus client, the claims cache and its keySmith client, the meters and the span per command |
+| blinky | 21 | the socket client and its command line: the sign-in, the frames, the answers matched back, the input lines |
+| **total** | **623** | across **92** classes |
 
 **Coverage tooling — JaCoCo.** Line / branch coverage of this Java tier is measured with **JaCoCo** (0.8.13, wired in the parent `pom.xml`: `prepare-agent` + `report`). It counts whatever runs in the forked test JVM — the unit tests **and** the in-JVM Testcontainers / `@SpringBootTest` integration tests; e2e and hauberk drive a separately deployed stack, so they fall outside its reach. Reports are written to `services/test/JaCoCo/<artifactId>` (deliberately outside module `target/`, so `mvn clean` keeps them). Run via `build-with-JaCoCo.bat` (`mvn clean test`) and browse `test/JaCoCo/framed.html`. Coverage is a signal, not a build gate; mutation testing (PIT) is not used.
 
@@ -95,7 +97,7 @@ Sits right beside the Haubergeon harness above — **same running stack, differe
 **Coverage:**
 
 - the **audit-smoke matrix** — ~27 cells = audit sink (`a` DB triggers / `b` in-process shared+dedicated / `c` ActiveMQ / `ck` Kafka / `d` Redis stream / `dk` Kafka stream) x primary DB (Postgres / Oracle) x environment (docker / local k8s). Proves the audit log lands in the right place for every combination: the relational `*_log` tables for the consumed sinks (a / b / c / ck), the stream itself for the producer-only sinks (d / dk).
-- the **health-smoke** chaos smoke — drives the broker up / down / back and asserts every service forwards its bus connection health to `/actuator/health`, that the indicator sits in the **readiness** group only (a broker outage depools the pod but never restarts it), and that an ActiveMQ leg recovers on its own through the `failover:` transport. The readiness-DOWN edge is asserted on docker (a clean `docker stop`) and observed on local k8s (a graceful `scale --replicas=0`); a separate capture kills the keep database to check the `keepDatasource` health dimension.
+- the **health-smoke** chaos smoke — drives the broker up / down / back and asserts every service forwards its bus connection health to `/actuator/health`, that the indicator sits in the **readiness** group only (a broker outage depools the pod but never restarts it), and that an ActiveMQ leg recovers on its own through the `failover:` transport. The readiness-DOWN edge is asserted on docker (a clean `docker stop`) and observed on local k8s (a graceful `scale --replicas=0`); a separate capture kills the keep database to check the `keepDatasource` health dimension. blinkyPostern is in the sweep too, and is asserted the other way round: it keeps its bus health out of readiness, so with the broker down it stays ready and its commands answer 503.
 - the **freshness-guard** smoke — republishes an entity event the tree cache has already applied, and an event carrying an older change number, then reads the cache back to prove both were skipped and the counter moved; a move follows, to prove path events are guarded on their own counter rather than the entity's. This is the tier that catches the failure the unit tests cannot see: a guard that silently drops a legitimate update leaves a stale cache, not a red test.
 
 ---

@@ -13,4 +13,4 @@ rem (esquire-mesnie); the classic charts append the service (esquire-enyman-enym
 rem Without this the log-stream sweep looks for streams that do not exist and FAILs
 rem every service while the logs are being shipped perfectly well. Mesnie is ONE
 rem workload for enyMan, keySmith and the identity work.
-set LOG_SERVICES=esquire-gateward,esquire-mesnie,esquire-pacman,esquire-aukeep,esquire-backend
+set LOG_SERVICES=esquire-gateward,esquire-mesnie,esquire-pacman,esquire-aukeep,esquire-blinky-postern,esquire-backend

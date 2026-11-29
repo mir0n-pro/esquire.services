@@ -9,6 +9,7 @@
  * 11/27/2026 mir0n  v2.0.4 -- created: the JSON text frames -- commandOf() reads a command frame (correlationId, op
  *                   esq-acct only, kind, id, cmd, fields), answer() and error() write the answer and the problem
  *                   frames
+ * 11/29/2026 mir0n  v2.0.4 -- statusOf(): the answer body's status, 502 when it has none; answer() reads it
  */
 
 package pro.mir0n.esquire.blinkyPostern.socket;
@@ -79,8 +80,7 @@ public class PosternFrames {
     public String answer(String correlationId, Map<String, Object> answerBody) {
         Map<String, Object> frame = new LinkedHashMap<>();
         frame.put(CORRELATION_ID, correlationId);
-        Object status = answerBody.get(EsqConstants.BIZ_KEY_STATUS);
-        frame.put(STATUS, status instanceof Number ? status : 502);
+        frame.put(STATUS, statusOf(answerBody));
         Object problem = answerBody.get(EsqConstants.BIZ_KEY_PROBLEM);
         if (problem != null) {
             frame.put(PROBLEM, problem);
@@ -90,6 +90,16 @@ public class PosternFrames {
         frame.put(INNER_MS, answerBody.get(EsqConstants.BIZ_KEY_INNER_MS));
         frame.put(OUTER_MS, answerBody.get(EsqConstants.BIZ_KEY_OUTER_MS));
         return write(frame);
+    }
+
+    //xxx: an answer with no numeric status is paacMan's fault, not the client's -- 502
+    public int statusOf(Map<String, Object> answerBody) {
+        int ret = 502;
+        Object status = answerBody.get(EsqConstants.BIZ_KEY_STATUS);
+        if (status instanceof Number number) {
+            ret = number.intValue();
+        }
+        return ret;
     }
 
     public String error(String correlationId, int status, String title, String detail) {

@@ -1,6 +1,27 @@
 Esquire Frameworks(tm) 2.0
 Esquire services
 
+v2.0.4-2611.2900  v2.0.4 -- the socket in o11y
+    :Feature:     blinkyPostern counts its sockets and commands and times each command
+    :Feature:     a socket command is one trace, from the postern through paacMan and back
+    :Feature:     the socket's answers carry paacMan's two service times
+    :Config:      Prometheus collects blinkyPostern on docker and local k8s, classic and compact
+    :Config:      the services board has a socket row; the topology board draws blinkyPostern under KeyCloak,
+                  with longer bus lanes and the broker below them
+    :Config:      the o11y switches, the o11y check and the health smoke include blinkyPostern
+    :Doc:         Esquire.ObservabilityStack.md
+                  Esquire.ObservabilityStack.Inventory.csv
+                  Esquire.ObservabilityStack.Inventory.Compact.csv
+                  Esquire.GrafanaGuide.md
+                  Esquire.TestingStack.md
+    Components:   blinkyPostern,
+                  common,
+                  compose,
+                  compose-compact,
+                  k8s,
+                  k8s-compact,
+                  o11y
+
 v2.0.4-2611.2817  v2.0.4 -- T1-T4: the socket face
     :Feature:     blinkyPostern, a new service: a WebSocket where a user with the BLINKY role sends money
                   commands and gets each answer back on the same socket

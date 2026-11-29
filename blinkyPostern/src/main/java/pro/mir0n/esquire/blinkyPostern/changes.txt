@@ -1,5 +1,25 @@
 Esquire blinkyPostern Microservice
 
+11/29/2026 mir0n  v2.0.4 -- the socket in o11y: meters, traces, the boards
+socket.PosternMeters  (new)
+  - v2.0.4 -- created: the socket's meters and its span per command -- the gauge esq.postern.sockets (through
+    Gauges), the counter esq.postern.commands.total (op, status), the timers esq.postern.outer (frame in to answer
+    out) and esq.postern.inner (the bus round trip), both by op; commandSpan() opens the span 'postern <op>'
+    (esq.op, esq.kind) and answered() tags esq.status and ends it. No registry or no tracer -> no-ops
+socket.PosternSocketHandler
+  - v2.0.4 -- PosternMeters and the service-times flag in the constructor: a socket counts open and closed, every
+    answered frame counts by status with its outer time, a bus answer records the inner time; a span per command
+    goes to the bus client, and with a span the bus correlation id is its trace id; capture follows service-times;
+    a bad frame counts under op bad-frame; statusOf() / detailOf() in place of errorFrame()
+socket.PosternFrames
+  - v2.0.4 -- statusOf(): the answer body's status, 502 when it has none; answer() reads it
+BlinkyPosternConfig
+  - v2.0.4 -- esq.blinky-postern.service-times (default true); the socket handler gets PosternMeters on the meter
+    registry and the tracer, each taken only when observability built it
+resources/application.yml
+  - esq.blinky-postern.service-times (BLINKY_POSTERN_SERVICE_TIMES, default true);
+    esquire.observability.metrics.histogram-timers: esq.postern.outer, esq.postern.inner
+
 11/28/2026 mir0n  v2.0.4 -- T1-T4: blinkyPostern, the socket face of the blinky app
 BlinkyPosternApplication  (new)
   - v2.0.4 -- created: the blinkyPostern process, the side gate of the blinky app; the bus health on

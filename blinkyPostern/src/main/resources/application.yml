@@ -20,6 +20,8 @@ esq:
       timeout-seconds: ${BLINKY_POSTERN_BIZ_TIMEOUT_S:30}
       max-pending:     ${BLINKY_POSTERN_BIZ_MAX_PENDING:10000}
       sweep-ms:        ${BLINKY_POSTERN_BIZ_SWEEP_MS:500}
+    # Each command asks paacMan for its two service times, and the answer frame carries them (innerMs, outerMs).
+    service-times: ${BLINKY_POSTERN_SERVICE_TIMES:true}
 esquire:
   observability:
     enabled: ${ESQ_OBSERVABILITY_ENABLED:false}
@@ -35,6 +37,8 @@ esquire:
       histograms-enabled: ${ESQ_METRICS_HISTOGRAMS:false}
       bandwidth-enabled: ${ESQ_METRICS_BANDWIDTH:true}
       business-enabled: ${ESQ_METRICS_BUSINESS:true}
+      # the socket's own timers, given percentile buckets when histograms-enabled is on
+      histogram-timers: esq.postern.outer, esq.postern.inner
 herald:
   # the biz request-response bus (CLIENT): each command goes to paacMan here and its answer comes back on
   # this instance's rod-id. transmit() only feeds the rod, so the event loop never waits on the broker.

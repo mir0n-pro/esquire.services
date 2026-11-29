@@ -9,10 +9,13 @@
  * 11/27/2026 mir0n  v2.0.4 -- created: the beans under esq.blinky-postern -- the biz bus client, the claims cache
  *                   over keySmith's /esq-claims with its eviction listener, the token decoder on the Keycloak keys
  *                   (jwk-set-uri), and the socket handler mapped on socket-path
+ * 11/29/2026 mir0n  v2.0.4 -- esq.blinky-postern.service-times (default true); the socket handler gets
+ *                   PosternMeters on the meter registry and the tracer, each taken only when observability built it
  */
 package pro.mir0n.esquire.blinkyPostern;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.tracing.Tracer;
 import io.netty.channel.ChannelOption;
 import org.slf4j.Logger;
@@ -34,6 +37,7 @@ import pro.mir0n.esquire.blinkyPostern.oauth.ClaimsCache;
 import pro.mir0n.esquire.blinkyPostern.oauth.EvictionListener;
 import pro.mir0n.esquire.blinkyPostern.oauth.WebClientUserClaimsClient;
 import pro.mir0n.esquire.blinkyPostern.socket.PosternFrames;
+import pro.mir0n.esquire.blinkyPostern.socket.PosternMeters;
 import pro.mir0n.esquire.blinkyPostern.socket.PosternSocketHandler;
 import reactor.netty.http.client.HttpClient;
 
@@ -79,6 +83,9 @@ public class BlinkyPosternConfig {
     @Value("${esq.blinky-postern.oauth.connect-timeout-ms:2000}")
     private int claimsConnectTimeoutMs;
 
+    @Value("${esq.blinky-postern.service-times:true}")
+    private boolean serviceTimes;
+
     @Bean(initMethod = "start", destroyMethod = "stop")
     public BizBusClient bizBusClient(ObjectProvider<Tracer> tracerProvider) {
         return new BizBusClient(bizTimeoutSeconds, bizMaxPending, bizSweepMs, tracerProvider);
@@ -111,11 +118,15 @@ public class BlinkyPosternConfig {
     }
 
     @Bean
+    //xxx: the registry and the tracer exist only while observability is on -- absent, the meters do nothing
     public PosternSocketHandler posternSocketHandler(ReactiveJwtDecoder jwtDecoder, ClaimsCache claimsCache,
-                                                     BizBusClient bizBusClient, ObjectMapper objectMapper) {
-        log.info("POSTERN | socketPath={} appRole={}", socketPath, appRole);
+                                                     BizBusClient bizBusClient, ObjectMapper objectMapper,
+                                                     ObjectProvider<MeterRegistry> registryProvider,
+                                                     ObjectProvider<Tracer> tracerProvider) {
+        log.info("POSTERN | socketPath={} appRole={} serviceTimes={}", socketPath, appRole, serviceTimes);
+        PosternMeters meters = new PosternMeters(registryProvider.getIfAvailable(), tracerProvider.getIfAvailable());
         return new PosternSocketHandler(jwtDecoder, claimsCache, bizBusClient, new PosternFrames(objectMapper),
-                appRole);
+                appRole, meters, serviceTimes);
     }
 
     @Bean

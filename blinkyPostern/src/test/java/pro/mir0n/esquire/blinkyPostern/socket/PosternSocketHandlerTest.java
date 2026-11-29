@@ -1,6 +1,7 @@
 package pro.mir0n.esquire.blinkyPostern.socket;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -36,6 +37,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 class PosternSocketHandlerTest {
@@ -48,6 +50,7 @@ class PosternSocketHandlerTest {
     private ClaimsCache claims;
     private BizBusClient bus;
     private PosternSocketHandler handler;
+    private SimpleMeterRegistry registry;
 
     private final AtomicReference<CloseStatus> closedWith = new AtomicReference<>();
     private final List<String> sent = new CopyOnWriteArrayList<>();
@@ -60,7 +63,9 @@ class PosternSocketHandlerTest {
         }, 60000);
         bus = mock(BizBusClient.class);
         ReactiveJwtDecoder decoder = token -> decode(token);
-        handler = new PosternSocketHandler(decoder, claims, bus, new PosternFrames(MAPPER), "BLINKY");
+        registry = new SimpleMeterRegistry();
+        handler = new PosternSocketHandler(decoder, claims, bus, new PosternFrames(MAPPER), "BLINKY",
+                new PosternMeters(registry, null), true);
     }
 
     private static Mono<Jwt> decode(String token) {
@@ -128,6 +133,29 @@ class PosternSocketHandlerTest {
         return ret;
     }
 
+    private double commands(String op, int status) {
+        double ret = 0;
+        io.micrometer.core.instrument.Counter counter = registry.find("esq.postern.commands.total")
+                .tag("op", op).tag("status", String.valueOf(status)).counter();
+        if (counter != null) {
+            ret = counter.count();
+        }
+        return ret;
+    }
+
+    private long timed(String name) {
+        long ret = 0;
+        io.micrometer.core.instrument.Timer timer = registry.find(name).tag("op", EsqConstants.BIZ_OP_ACCT).timer();
+        if (timer != null) {
+            ret = timer.count();
+        }
+        return ret;
+    }
+
+    private double openSockets() {
+        return registry.get("esq.postern.sockets").gauge().value();
+    }
+
     private void refusedWith(String authorization, String reasonPart) {
         handler.handle(socket(authorization, Flux.empty())).block(Duration.ofSeconds(5));
         CloseStatus status = closedWith.get();
@@ -167,7 +195,7 @@ class PosternSocketHandlerTest {
     void claimsDown() {
         ClaimsCache down = new ClaimsCache(loginId -> Mono.error(new IllegalStateException("keySmith down")), 60000);
         PosternSocketHandler h = new PosternSocketHandler(token -> decode(token), down, bus,
-                new PosternFrames(MAPPER), "BLINKY");
+                new PosternFrames(MAPPER), "BLINKY", PosternMeters.off(), true);
         h.handle(socket("Bearer good:mainadmin", Flux.empty())).block(Duration.ofSeconds(5));
         assertEquals(CloseStatus.SERVER_ERROR.getCode(), closedWith.get().getCode());
     }
@@ -252,5 +280,81 @@ class PosternSocketHandlerTest {
         handler.handle(dropped).block(Duration.ofSeconds(5));
         assertNull(closedWith.get(), "a dropped socket is not closed by the refusal path");
         verifyNoInteractions(bus);
+    }
+
+    @Test
+    @DisplayName("meters: an answered command counts under its status and records the outer and the bus times; "
+            + "the socket gauge is back to 0 once the socket ends")
+    void metersOnCommand() {
+        when(bus.send(any(), any())).thenAnswer(inv -> Mono.just(answer(inv.getArgument(0))));
+        handler.handle(socket("Bearer good:mainadmin", Flux.just(text(command("c-1")))))
+                .block(Duration.ofSeconds(5));
+        assertEquals(1.0, commands(EsqConstants.BIZ_OP_ACCT, 200));
+        assertEquals(1, timed("esq.postern.outer"));
+        assertEquals(1, timed("esq.postern.inner"));
+        assertEquals(0.0, openSockets());
+    }
+
+    @Test
+    @DisplayName("service times: the bus command asks paacMan for them (capture on)")
+    void serviceTimesAsked() {
+        AtomicReference<RodEvent> onBus = new AtomicReference<>();
+        when(bus.send(any(), any())).thenAnswer(inv -> {
+            onBus.set(inv.getArgument(0));
+            return Mono.just(answer(inv.getArgument(0)));
+        });
+        handler.handle(socket("Bearer good:mainadmin", Flux.just(text(command("c-1")))))
+                .block(Duration.ofSeconds(5));
+        assertEquals(Boolean.TRUE, onBus.get().body().get(EsqConstants.BIZ_KEY_CAPTURE));
+    }
+
+    @Test
+    @DisplayName("meters: a bad frame counts under op bad-frame, never under the op the client sent")
+    void metersOnBadFrame() {
+        String notMoney = "{\"correlationId\":\"c-9\",\"op\":\"anything-at-all\",\"kind\":52,\"id\":\"11\"}";
+        handler.handle(socket("Bearer good:mainadmin", Flux.just(text("nope"), text(notMoney))))
+                .block(Duration.ofSeconds(5));
+        assertEquals(1.0, commands("bad-frame", 400));
+        assertEquals(1.0, commands("bad-frame", 403));
+        assertNull(registry.find("esq.postern.commands.total").tag("op", "anything-at-all").counter());
+        verifyNoInteractions(bus);
+    }
+
+    @Test
+    @DisplayName("meters: a refused command and a duplicate count under their status; no bus time for either")
+    void metersOnRefused() {
+        when(bus.send(any(), any())).thenReturn(Mono.never());
+        handler.handle(socket("Bearer good:mainadmin", Flux.just(text(command("c-1")), text(command("c-1")))))
+                .block(Duration.ofSeconds(5));
+        assertEquals(1.0, commands(EsqConstants.BIZ_OP_ACCT, 409));
+        assertEquals(0, timed("esq.postern.inner"));
+    }
+
+    @Test
+    @DisplayName("tracing: the bus correlation id is the command span's trace id, so paacMan's spans join its trace; "
+            + "the span goes to the bus client and ends with the answer's status")
+    void busCorrelationIdIsTheTraceId() {
+        String traceId = "4bf92f3577b34da6a3ce929d0e0e4736";
+        io.micrometer.tracing.TraceContext context = mock(io.micrometer.tracing.TraceContext.class);
+        when(context.traceId()).thenReturn(traceId);
+        io.micrometer.tracing.Span span = mock(io.micrometer.tracing.Span.class, RETURNS_SELF);
+        when(span.context()).thenReturn(context);
+        io.micrometer.tracing.Tracer tracer = mock(io.micrometer.tracing.Tracer.class);
+        when(tracer.nextSpan()).thenReturn(span);
+        PosternSocketHandler traced = new PosternSocketHandler(token -> decode(token), claims, bus,
+                new PosternFrames(MAPPER), "BLINKY", new PosternMeters(null, tracer), true);
+        AtomicReference<RodEvent> onBus = new AtomicReference<>();
+        when(bus.send(any(), any())).thenAnswer(inv -> {
+            onBus.set(inv.getArgument(0));
+            return Mono.just(answer(inv.getArgument(0)));
+        });
+
+        traced.handle(socket("Bearer good:mainadmin", Flux.just(text(command("c-1")))))
+                .block(Duration.ofSeconds(5));
+
+        assertEquals(traceId, onBus.get().correlationId());
+        verify(bus).send(any(), eq(span));
+        verify(span).tag("esq.status", "200");
+        verify(span).end();
     }
 }

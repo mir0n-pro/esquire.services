@@ -1,5 +1,10 @@
 Esquire Backend common microservice classes
 
+11/29/2026 mir0n  v2.0.4 -- the socket in o11y: meters, traces, the boards
+o11y.ObservabilityConfig
+  - v2.0.4 -- esqLatencyHistograms(): a service names its own timers in
+    esquire.observability.metrics.histogram-timers, and they join the gated timers
+
 11/25/2026 mir0n  v2.0.3 -- code review: what the claims mode left behind
 
 11/24/2026 mir0n  v2.0.3 -- dead code out

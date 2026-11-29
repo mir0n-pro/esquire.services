@@ -103,7 +103,7 @@ JOB_ANY = 'job=~"esq-.*"'
 # not.
 #
 # Fully anchored by Loki, and covers both targets' naming (docker `esq-gateway`, k8s `gateway`).
-ESQ_SERVICES = ('container=~"(esqc?-)?(gateward|mesnie|pacman|paacman|aukeep|backend|frontend)"')
+ESQ_SERVICES = ('container=~"(esqc?-)?(gateward|mesnie|pacman|paacman|aukeep|blinky-postern|backend|frontend)"')
 
 
 def logs(title, x, y, w, expr, h=9, desc=None):
@@ -1209,6 +1209,46 @@ def build_panels():
                 desc="Whole-machine CPU load. Read it WITH 'Cores in use': the load generator and the "
                      "observability stack live on this same host, so a busy machine is not the same thing as a "
                      "busy Esquire."))
+    # ---- The socket -- blinkyPostern ----
+    # The second front door onto the biz bus: money commands over a WebSocket, beside the gateway's REST. Its own
+    # meters (esq.postern.*), so the gateway's bands above stay REST only. On OKE the postern is an option: with
+    # no postern running, this row is empty.
+    p.append(row("Socket -- blinkyPostern", 233))
+    p.append(ts("Sockets open (by replica)", 0, 234, 6, "short",
+                [tgt("sum by (instance) (esq_postern_sockets)", "{{instance}}")],
+                desc="Signed-in sockets held right now. A socket stays on the replica it opened on for its whole "
+                     "life, so an uneven split here is the opening order, not the load -- see the command rate "
+                     "beside it."))
+    p.append(ts("Socket commands (per s, by status)", 6, 234, 6, "ops",
+                [tgt(zero_line("sum by (status) (rate(esq_postern_commands_total[5m]))", "status", "500"),
+                     "{{status}}")],
+                desc="Every frame that got an answer, by the answer's status: 2xx served by paacMan, 4xx the "
+                     "client's (a bad frame counts as op bad-frame), 503 the bus down or full, 504 no answer in "
+                     "time, 500 the postern's own fault. A refused sign-in is not here -- it never became a "
+                     "command."))
+    p.append(ts("Socket latency (avg ms): frame to answer vs bus", 12, 234, 6, "ms",
+                [tgt(avg_ms("esq_postern_outer_seconds_sum", "esq_postern_outer_seconds_count"),
+                     "postern outer (frame in -> answer out)"),
+                 tgt(avg_ms("esq_postern_inner_seconds_sum", "esq_postern_inner_seconds_count"),
+                     "bus round trip (to paacMan and back)")],
+                desc="Outer is the whole command as the postern sees it: the claims, the bus, the answer frame. "
+                     "Inner is the bus round trip alone. The gap is the postern's own work plus a claims miss; "
+                     "paacMan's service time is on the latency bands row (esq.srv.*)."))
+    p.append(ts("Socket p95 (ms)", 18, 234, 6, "ms",
+                [tgt("1000 * histogram_quantile(0.95, sum by (le) (rate(esq_postern_outer_seconds_bucket[5m])))",
+                     "outer p95", exemplar=True),
+                 tgt("1000 * histogram_quantile(0.95, sum by (le) (rate(esq_postern_inner_seconds_bucket[5m])))",
+                     "bus p95")],
+                desc="Percentile buckets are opt-in: this panel needs "
+                     "esquire.observability.metrics.histograms-enabled=true (ESQ_METRICS_HISTOGRAMS). "
+                     "With it off the avg panel beside it stays populated."))
+    p.append(ts("OAuth claims -- postern cache hit rate", 0, 242, 6, "percent",
+                [tgt(ratio('sum(rate(esq_biz_postern_oauth_total{result="hit"}[5m]))',
+                           'sum(rate(esq_biz_postern_oauth_total[5m]))', scale="100 * "), "cache hit rate")],
+                minv=0,
+                desc="The postern reads the caller's claims again for every command, from its own cache -- the "
+                     "same cache as the gateway's, held apart. A miss is a claims query to keySmith inside the "
+                     "outer time; the keySmith query cost is on the identity row."))
     return p
 
 

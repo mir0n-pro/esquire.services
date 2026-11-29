@@ -18,7 +18,10 @@ set LOKI_URL=http://localhost:3100
 set TEMPO_URL=http://localhost:3200
 set GRAFANA_URL=http://localhost:3009
 set LOKI_JOB=esq-docker
-set SERVICES=gateway,biztree,enyman,pacman,keysmith,kcmaster,aukeep
+set SERVICES=gateway,biztree,enyman,pacman,keysmith,kcmaster,aukeep,blinkypostern
+rem The log streams by their Loki service_name, the COMPOSE service -- blinky-postern, where the metric
+rem label (spring.application.name) is blinkypostern -- so the two lists are not one.
+set LOG_SERVICES=gateway,biztree,enyman,pacman,keysmith,kcmaster,aukeep,blinky-postern,backend
 rem BOARDS = the dashboards THIS environment provisions. The dependency and band checks read the
 rem PANELS as the declaration of what must exist, so they have to read the boards that are actually
 rem deployed here -- not another topology's. Path is relative to services/.

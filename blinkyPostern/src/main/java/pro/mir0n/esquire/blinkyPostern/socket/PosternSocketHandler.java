@@ -12,10 +12,16 @@
  *                   correlation id and the user's claims; the answer goes back as a frame with the client's
  *                   correlation id; a repeated in-flight correlation id answers 409. A client gone with no close
  *                   frame logs as dropped (INFO), any other end of the socket as socket failed (ERROR)
+ * 11/29/2026 mir0n  v2.0.4 -- PosternMeters and the service-times flag in the constructor: a socket counts open and
+ *                   closed, every answered frame counts by status with its outer time, a bus answer records the
+ *                   inner time; a span per command goes to the bus client, and with a span the bus correlation id
+ *                   is its trace id; capture follows service-times; a bad frame counts under op bad-frame;
+ *                   statusOf() / detailOf() in place of errorFrame()
  */
 
 package pro.mir0n.esquire.blinkyPostern.socket;
 
+import io.micrometer.tracing.Span;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -61,20 +67,25 @@ public class PosternSocketHandler implements WebSocketHandler {
 
     private static final String BEARER = "Bearer ";
     private static final int REASON_MAX = 120;
+    private static final String OP_BAD_FRAME = "bad-frame";
 
     private final ReactiveJwtDecoder decoder;
     private final ClaimsCache claims;
     private final BizBusClient bus;
     private final PosternFrames frames;
     private final String appRole;
+    private final PosternMeters meters;
+    private final boolean serviceTimes;
 
     public PosternSocketHandler(ReactiveJwtDecoder decoder, ClaimsCache claims, BizBusClient bus,
-                                PosternFrames frames, String appRole) {
+                                PosternFrames frames, String appRole, PosternMeters meters, boolean serviceTimes) {
         this.decoder = decoder;
         this.claims = claims;
         this.bus = bus;
         this.frames = frames;
         this.appRole = appRole;
+        this.meters = meters;
+        this.serviceTimes = serviceTimes;
     }
 
     @Override
@@ -118,6 +129,7 @@ public class PosternSocketHandler implements WebSocketHandler {
 
     private Mono<Void> serve(WebSocketSession socket, String loginId) {
         PosternSession session = new PosternSession(socket.getId(), loginId);
+        meters.socketOpened();
         log.info("POSTERN | open | {} | {}", session.getSocketId(), loginId);
         Mono<Void> inbound = socket.receive()
                 .doOnNext(message -> onFrame(session, message))
@@ -154,37 +166,83 @@ public class PosternSocketHandler implements WebSocketHandler {
     private void close(PosternSession session) {
         int dropped = session.inFlightCount();
         session.close();
+        meters.socketClosed();
         log.info("POSTERN | close | {} | {} | dropped={}", session.getSocketId(), session.getLoginId(), dropped);
     }
 
+    //xxx: a bad frame is counted under op bad-frame, never under the op it named -- that text is the client's,
+    // and a tag value per client string would have no end
     private void onFrame(PosternSession session, WebSocketMessage message) {
+        long frameInMs = System.currentTimeMillis();
         try {
             SocketCommand command = frames.commandOf(message.getPayloadAsText());
-            send(session, command);
+            send(session, command, frameInMs);
         } catch (BadFrameException e) {
             devLog.debug("POSTERN | bad frame | {} | {}", session.getSocketId(), e.getMessage());
             session.emit(frames.error(e.getCorrelationId(), e.getStatus(), "Bad frame", e.getMessage()));
+            meters.answered(OP_BAD_FRAME, e.getStatus(), frameInMs, null);
         }
     }
 
     //xxx: the claims are read again for every command -- a user the claims bus evicted gets the new ones here.
     // The bus correlation id is a fresh one of 32 characters: it is stored with the posting (64 at most), so
     // the client's own id, of any length, never goes on the bus
-    private void send(PosternSession session, SocketCommand command) {
-        String busCorrelationId = UUID.randomUUID().toString().replace("-", "");
+    private void send(PosternSession session, SocketCommand command, long frameInMs) {
         Disposable.Swap slot = Disposables.swap();
         if (!session.track(command.correlationId(), slot)) {
             session.emit(frames.error(command.correlationId(), 409, "Command failed",
                     "a command with this correlationId is already waiting on this socket"));
+            meters.answered(command.op(), 409, frameInMs, null);
         } else {
+            Span span = meters.commandSpan(command);
+            String busCorrelationId = busCorrelationIdOf(span);
             Disposable subscription = claims.claimsOf(session.getLoginId())
-                    .flatMap(userClaims -> bus.send(commandOf(command, busCorrelationId, userClaims), null))
+                    .flatMap(userClaims -> sendTimed(commandOf(command, busCorrelationId, userClaims), command, span))
                     .doFinally(signal -> session.untrack(command.correlationId(), slot))
                     .subscribe(
-                            answer -> session.emit(frames.answer(command.correlationId(), bodyOf(answer))),
-                            error -> session.emit(errorFrame(command.correlationId(), error)));
+                            answer -> answered(session, command, answer, frameInMs, span),
+                            error -> failed(session, command, error, frameInMs, span));
             slot.update(subscription);
         }
+    }
+
+    //xxx: with a span, the bus correlation id IS its trace id -- Herald writes the correlation id as the trace id
+    // of the traceparent it puts on the message, so any other id would start paacMan's spans in a trace of their own
+    private static String busCorrelationIdOf(Span span) {
+        String ret;
+        if (span != null) {
+            ret = span.context().traceId();
+        } else {
+            ret = UUID.randomUUID().toString().replace("-", "");
+        }
+        return ret;
+    }
+
+    //xxx: the span goes to the bus client, which makes it current around the send -- Herald stamps the
+    // traceparent from it, so paacMan's work joins this trace
+    private Mono<RodEvent> sendTimed(RodEvent busCommand, SocketCommand command, Span span) {
+        long sentMs = System.currentTimeMillis();
+        return bus.send(busCommand, span).doOnNext(answer -> meters.busAnswered(command.op(), sentMs));
+    }
+
+    private void answered(PosternSession session, SocketCommand command, RodEvent answer, long frameInMs,
+                          Span span) {
+        Map<String, Object> body = bodyOf(answer);
+        session.emit(frames.answer(command.correlationId(), body));
+        meters.answered(command.op(), frames.statusOf(body), frameInMs, span);
+    }
+
+    private void failed(PosternSession session, SocketCommand command, Throwable error, long frameInMs,
+                        Span span) {
+        int status = statusOf(error);
+        if (status == 500) {
+            log.error("POSTERN | command failed | {} | {}", command.correlationId(), error.toString());
+        }
+        if (span != null) {
+            span.error(error);
+        }
+        session.emit(frames.error(command.correlationId(), status, "Command failed", detailOf(error)));
+        meters.answered(command.op(), status, frameInMs, span);
     }
 
     private RodEvent commandOf(SocketCommand command, String busCorrelationId, EsqUserClaims userClaims) {
@@ -200,7 +258,7 @@ public class PosternSocketHandler implements WebSocketHandler {
         body.put(EsqConstants.BIZ_KEY_FIELDS, command.fields());
         body.put(EsqConstants.BIZ_KEY_ROOT_PATH, userClaims.rootPath());
         body.put(EsqConstants.BIZ_KEY_ROLES, userClaims.roles());
-        body.put(EsqConstants.BIZ_KEY_CAPTURE, Boolean.FALSE);
+        body.put(EsqConstants.BIZ_KEY_CAPTURE, serviceTimes);
         return new RodEvent(null, command.kind(), command.id(), null, null, System.currentTimeMillis(),
                 busCorrelationId, UUID.randomUUID().toString(), userClaims.uid(), null,
                 BusConstants.MSG_TYPE_REQUEST, body);
@@ -214,23 +272,28 @@ public class PosternSocketHandler implements WebSocketHandler {
         return ret;
     }
 
-    private String errorFrame(String correlationId, Throwable error) {
-        int status;
-        String detail = error.getMessage();
+    private static int statusOf(Throwable error) {
+        int ret;
         if (error instanceof ResponseStatusException rse) {
-            status = rse.getStatusCode().value();
-            detail = rse.getReason();
+            ret = rse.getStatusCode().value();
         } else if (error instanceof TimeoutException) {
-            status = 504;
+            ret = 504;
         } else if (error instanceof AuthenticationException) {
-            status = 403;
+            ret = 403;
         } else if (error instanceof WebClientRequestException) {
-            status = 503;
+            ret = 503;
         } else {
-            status = 500;
-            log.error("POSTERN | command failed | {} | {}", correlationId, error.toString());
+            ret = 500;
         }
-        return frames.error(correlationId, status, "Command failed", detail);
+        return ret;
+    }
+
+    private static String detailOf(Throwable error) {
+        String ret = error.getMessage();
+        if (error instanceof ResponseStatusException rse) {
+            ret = rse.getReason();
+        }
+        return ret;
     }
 
     //xxx: a refused sign-in closes with POLICY_VIOLATION and the reason; anything else (keySmith down, the keys
