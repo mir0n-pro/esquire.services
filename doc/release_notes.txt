@@ -1,6 +1,19 @@
 Esquire Frameworks(tm) 2.0
 Esquire services
 
+v2.0.4-2611.2923  v2.0.4 -- T7: the postern's edge
+    :Feature:     blinkyPostern can take its sockets on its own load balancer, with no ingress in front and
+                  its own TLS (wss://); each deployment picks this or the ingress in its settings
+    :Config:      local k8s keeps the ingress; a script makes the local certificate for the other way
+    :Config:      blinky scripts send a deposit and a withdrawal on docker and local k8s, either way in
+    :Doc:         Esquire.WebSocket.md
+    Components:   blinkyPostern,
+                  blinky,
+                  compose,
+                  compose-compact,
+                  k8s,
+                  k8s-compact
+
 v2.0.4-2611.2919  v2.0.4 -- T6: code review
     :Feature:     blinkyPostern limits how many commands one socket has waiting at once; a command over the
                   limit waits for a free place, or is refused after a set time

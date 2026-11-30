@@ -47,7 +47,7 @@ spec:
           # a Netty runtime, as the gateway: Netty loads a native library, a restricted method on Java 25
           args: ["java", "--enable-native-access=ALL-UNNAMED", "-jar", "app.jar"]
           ports:
-            - containerPort: {{ .Values.service.port }}
+            - containerPort: {{ .Values.containerPort }}
           envFrom:
             - configMapRef:
                 name: {{ .Release.Name }}-config
@@ -82,7 +82,17 @@ spec:
             - name: esquire-topology
               mountPath: {{ .Values.topologyMountPath }}
               readOnly: true
+            {{- if .Values.tls.secret }}
+            - name: postern-tls
+              mountPath: {{ .Values.tls.mountPath }}
+              readOnly: true
+            {{- end }}
       volumes:
         - name: esquire-topology
           configMap:
             name: esquire-topology
+        {{- if .Values.tls.secret }}
+        - name: postern-tls
+          secret:
+            secretName: {{ .Values.tls.secret }}
+        {{- end }}

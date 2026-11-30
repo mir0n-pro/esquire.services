@@ -5,6 +5,23 @@
 image:
   tag: "latest"
 
+# The edge, one of two for this environment.
+# ingress (this one): ws://blinky.esquire.localhost/socket through ingress-nginx.
+# loadBalancer: wss://blinky.esquire.localhost:7443/socket -- its own load balancer and TLS in the postern;
+# run blinkyPostern\k8s-tls.bat first for the Secret, then:
+#   service: {type: LoadBalancer, port: 7443}
+#   ingress: {enabled: false}
+#   springProfilesActive: "tls"
+#   tls: {secret: esquire-blinky-postern-tls}
+service:
+  type: ClusterIP
+  port: 7071
+ingress:
+  enabled: true
+springProfilesActive: ""
+tls:
+  secret: ""
+
 # two replicas, as the gateway (StatefulSet ordinal identity = each its own rod-id)
 replicaCount: 2
 

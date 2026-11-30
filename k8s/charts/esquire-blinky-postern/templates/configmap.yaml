@@ -5,7 +5,8 @@ metadata:
   labels:
     app: {{ .Release.Name }}-blinky-postern
 data:
-  BLINKY_POSTERN_PORT:        {{ .Values.service.port | quote }}
+  BLINKY_POSTERN_PORT:        {{ .Values.containerPort | quote }}
+  SPRING_PROFILES_ACTIVE:     {{ .Values.springProfilesActive | default "" | quote }}
   MANAGEMENT_SERVER_PORT:     {{ .Values.service.managementPort | quote }}
   BLINKY_POSTERN_SOCKET_PATH: {{ .Values.socket.path | quote }}
   BLINKY_POSTERN_APP_ROLE:    {{ .Values.socket.appRole | quote }}
@@ -49,3 +50,5 @@ data:
   BLINKY_POSTERN_MAX_IN_FLIGHT:             {{ .Values.socket.maxInFlight | quote }}
   BLINKY_POSTERN_OVER_LIMIT_WAIT_MS:        {{ .Values.socket.overLimitWaitMs | quote }}
   BLINKY_POSTERN_SERVICE_TIMES:             {{ .Values.socket.serviceTimes | quote }}
+  BLINKY_POSTERN_TLS_CERT:                  {{ printf "file:%s/tls.crt" .Values.tls.mountPath | quote }}
+  BLINKY_POSTERN_TLS_KEY:                   {{ printf "file:%s/tls.key" .Values.tls.mountPath | quote }}

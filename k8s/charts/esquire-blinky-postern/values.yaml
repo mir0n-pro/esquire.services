@@ -11,9 +11,25 @@ nodeSelector: {}
 topologySpread:
   enabled: false
 
+# the socket's port in the container (BLINKY_POSTERN_PORT)
+containerPort: 7071
+
+# The Service in front of the socket. The environment's overlay sets the edge with these values alone:
+#   ingress      -- type ClusterIP, port 7071, ingress.enabled true; ws://, or the ingress's TLS
+#   loadBalancer -- type LoadBalancer, port 7443, ingress.enabled false, springProfilesActive "tls",
+#                   tls.secret set; its own load balancer, no ingress hop, TLS in the postern: wss://
 service:
+  type: ClusterIP
   port: 7071
   managementPort: 8090   # actuator/management port; the probes and MANAGEMENT_SERVER_PORT read this
+
+# "tls" turns on the postern's own TLS (the tls profile in application.yml), on the Secret below
+springProfilesActive: ""
+
+tls:
+  # a kubernetes.io/tls Secret (tls.crt, tls.key), made outside the chart; empty = nothing mounted
+  secret: ""
+  mountPath: /etc/esquire-tls
 
 # The socket's own host: one host per app postern. The WebSocket timeouts are on this Ingress alone -- the
 # controller closes a connection idle longer than the read timeout.

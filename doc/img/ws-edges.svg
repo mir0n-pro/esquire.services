@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 470" font-family="Calibri, Segoe UI, sans-serif">
+  <defs>
+    <marker id="arw" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="9" refX="10" refY="4.5" orient="auto">
+      <path d="M0,0 L10,4.5 L0,9 Z" fill="#6ca43d"/>
+    </marker>
+  </defs>
+  <style>
+    .msg{stroke:#6ca43d;stroke-width:1.7;fill:none;marker-end:url(#arw)}
+    .title{fill:#1f3864;font-size:18px;font-weight:bold}
+    .sec{fill:#1f3864;font-size:13.5px;font-weight:bold}
+    .grp{fill:#f4f8fc;stroke:#9dc3e6;stroke-width:1}
+    .box{fill:#5b9bd5;stroke:#41719c;stroke-width:1.5}
+    .hdrtxt{fill:#ffffff;font-weight:bold;font-size:14px}
+    .boxs{fill:#dbe9f7;font-size:11px}
+    .stk1{fill:#9ec3e6;stroke:#5a8bc0;stroke-width:1}
+    .stk2{fill:#c5daf0;stroke:#7ba7d4;stroke-width:1}
+    .ext{fill:#e7e6e6;stroke:#a5a5a5;stroke-width:1.2}
+    .extt{fill:#404040;font-weight:bold;font-size:14px}
+    .exts{fill:#595959;font-size:11px}
+    .addr{fill:#1f3864;font-size:11.5px;font-family:Consolas, monospace}
+    .lbl{fill:#2b2b2b;font-size:11.5px}
+    .note{fill:#fff3cd;stroke:#e0c068;stroke-width:1}
+    .nt{fill:#5b4a00;font-size:11.5px}
+  </style>
+
+  <text class="title" x="20" y="28">Where the socket is reached: one way per deployment</text>
+
+  <!-- docker -->
+  <rect class="grp" x="20" y="45" width="300" height="320" rx="6"/>
+  <text class="sec" x="170" y="68" text-anchor="middle">docker (compose)</text>
+  <rect class="ext" x="70" y="85" width="200" height="44" rx="5"/>
+  <text class="extt" x="170" y="112" text-anchor="middle">blinky or hauberk</text>
+  <polyline class="msg" points="170,129 170,246"/>
+  <text class="addr" x="180" y="170">ws://localhost:7071</text>
+  <text class="addr" x="180" y="185">/socket</text>
+  <text class="lbl" x="180" y="205">no edge, no TLS</text>
+  <rect class="box" x="70" y="250" width="200" height="50" rx="5"/>
+  <text class="hdrtxt" x="170" y="272" text-anchor="middle">blinkyPostern</text>
+  <text class="boxs" x="170" y="289" text-anchor="middle">one container, port 7071</text>
+  <text class="lbl" x="170" y="335" text-anchor="middle">one TCP connection per socket</text>
+
+  <!-- k8s ingress -->
+  <rect class="grp" x="345" y="45" width="310" height="320" rx="6"/>
+  <text class="sec" x="500" y="68" text-anchor="middle">local k8s: the ingress (default)</text>
+  <rect class="ext" x="400" y="85" width="200" height="44" rx="5"/>
+  <text class="extt" x="500" y="112" text-anchor="middle">blinky or hauberk</text>
+  <polyline class="msg" points="500,129 500,161"/>
+  <rect class="ext" x="400" y="165" width="200" height="50" rx="5"/>
+  <text class="extt" x="500" y="187" text-anchor="middle">ingress-nginx</text>
+  <text class="exts" x="500" y="204" text-anchor="middle">host blinky.esquire.localhost</text>
+  <polyline class="msg" points="500,215 500,246"/>
+  <text class="lbl" x="510" y="236">a ClusterIP Service</text>
+  <rect class="stk2" x="408" y="240" width="200" height="50" rx="5"/>
+  <rect class="stk1" x="404" y="245" width="200" height="50" rx="5"/>
+  <rect class="box" x="400" y="250" width="200" height="50" rx="5"/>
+  <text class="hdrtxt" x="500" y="272" text-anchor="middle">blinkyPostern x2</text>
+  <text class="boxs" x="500" y="289" text-anchor="middle">plain, port 7071</text>
+  <text class="addr" x="500" y="320" text-anchor="middle">ws://blinky.esquire.localhost/socket</text>
+  <text class="lbl" x="500" y="340" text-anchor="middle">two TCP connections per socket</text>
+  <text class="lbl" x="500" y="355" text-anchor="middle">(client to nginx, nginx to a pod)</text>
+
+  <!-- k8s loadBalancer -->
+  <rect class="grp" x="680" y="45" width="300" height="320" rx="6"/>
+  <text class="sec" x="830" y="68" text-anchor="middle">local k8s: its own load balancer</text>
+  <rect class="ext" x="730" y="85" width="200" height="44" rx="5"/>
+  <text class="extt" x="830" y="112" text-anchor="middle">blinky or hauberk</text>
+  <polyline class="msg" points="830,129 830,161"/>
+  <rect class="ext" x="730" y="165" width="200" height="50" rx="5"/>
+  <text class="extt" x="830" y="187" text-anchor="middle">LoadBalancer Service</text>
+  <text class="exts" x="830" y="204" text-anchor="middle">port 7443 to 7071, no ingress</text>
+  <polyline class="msg" points="830,215 830,246"/>
+  <rect class="stk2" x="738" y="240" width="200" height="50" rx="5"/>
+  <rect class="stk1" x="734" y="245" width="200" height="50" rx="5"/>
+  <rect class="box" x="730" y="250" width="200" height="50" rx="5"/>
+  <text class="hdrtxt" x="830" y="272" text-anchor="middle">blinkyPostern x2</text>
+  <text class="boxs" x="830" y="289" text-anchor="middle">TLS on: the profile tls</text>
+  <text class="addr" x="830" y="320" text-anchor="middle">wss://blinky.esquire.localhost:7443</text>
+  <text class="addr" x="830" y="335" text-anchor="middle">/socket</text>
+  <text class="lbl" x="830" y="355" text-anchor="middle">one TCP connection per socket</text>
+
+  <rect class="note" x="20" y="385" width="960" height="72" rx="4"/>
+  <text class="nt" x="32" y="405">The environment's overlay (values/blinky-postern.yaml) picks the way with five plain values: service.type, service.port,</text>
+  <text class="nt" x="32" y="422">ingress.enabled, springProfilesActive, and tls.secret. The chart has no switch of its own. The loadBalancer way needs the</text>
+  <text class="nt" x="32" y="439">certificate Secret first (blinkyPostern/k8s-tls.bat). OKE is planned on the ingress way, where the OKE ingress holds TLS.</text>
+</svg>

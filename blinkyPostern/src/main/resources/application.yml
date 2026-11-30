@@ -125,3 +125,27 @@ management:
       probes:
         enabled: true
       show-details: always
+---
+# The postern's own TLS, for the loadBalancer edge (no ingress in front): on under the profile tls
+# (SPRING_PROFILES_ACTIVE=tls), the socket becomes wss://. Without the profile the bundle is not defined at all:
+# Boot reads a bundle's files at startup, even with server.ssl off. The files are watched and a renewed
+# certificate is taken without a restart. Actuator stays plain on its own port.
+spring:
+  config:
+    activate:
+      on-profile: tls
+  ssl:
+    bundle:
+      pem:
+        postern:
+          reload-on-update: true
+          keystore:
+            certificate: ${BLINKY_POSTERN_TLS_CERT:file:/etc/esquire-tls/tls.crt}
+            private-key: ${BLINKY_POSTERN_TLS_KEY:file:/etc/esquire-tls/tls.key}
+server:
+  ssl:
+    bundle: postern
+management:
+  server:
+    ssl:
+      enabled: false
