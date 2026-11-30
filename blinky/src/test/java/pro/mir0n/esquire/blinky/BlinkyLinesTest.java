@@ -1,5 +1,6 @@
 package pro.mir0n.esquire.blinky;
 
+import pro.mir0n.esquire.blinky.dto.BlinkyCommand;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

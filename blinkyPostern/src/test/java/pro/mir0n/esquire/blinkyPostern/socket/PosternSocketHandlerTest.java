@@ -16,18 +16,20 @@ import org.springframework.web.reactive.socket.HandshakeInfo;
 import org.springframework.web.reactive.socket.WebSocketMessage;
 import org.springframework.web.reactive.socket.WebSocketSession;
 import pro.mir0n.esquire.backend.dto.access.EsqUserClaims;
-import pro.mir0n.esquire.blinkyPostern.bus.BizBusClient;
-import pro.mir0n.esquire.blinkyPostern.oauth.ClaimsCache;
+import pro.mir0n.esquire.backend.messaging.biz.BizBusClient;
+import pro.mir0n.esquire.backend.security.claims.ClaimsCache;
 import pro.mir0n.esquire.common.EsqConstants;
 import pro.mir0n.messaging.BusConstants;
 import pro.mir0n.messaging.RodEvent;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import reactor.core.publisher.Sinks;
 import reactor.netty.channel.AbortedException;
 
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -60,12 +62,12 @@ class PosternSocketHandlerTest {
         claims = new ClaimsCache(loginId -> {
             fetches.incrementAndGet();
             return Mono.just(new EsqUserClaims(loginId, UID, "1.5.", rolesNow, fetches.get()));
-        }, 60000);
+        }, 60000, "esq.biz.postern.oauth.total");
         bus = mock(BizBusClient.class);
         ReactiveJwtDecoder decoder = token -> decode(token);
         registry = new SimpleMeterRegistry();
         handler = new PosternSocketHandler(decoder, claims, bus, new PosternFrames(MAPPER), "BLINKY",
-                new PosternMeters(registry, null), true);
+                new PosternMeters(registry, null), true, 0, 0);
     }
 
     private static Mono<Jwt> decode(String token) {
@@ -193,9 +195,10 @@ class PosternSocketHandlerTest {
     @Test
     @DisplayName("keySmith failing at sign-in is the server's fault: closed 1011")
     void claimsDown() {
-        ClaimsCache down = new ClaimsCache(loginId -> Mono.error(new IllegalStateException("keySmith down")), 60000);
+        ClaimsCache down = new ClaimsCache(loginId -> Mono.error(new IllegalStateException("keySmith down")), 60000,
+                "esq.biz.postern.oauth.total");
         PosternSocketHandler h = new PosternSocketHandler(token -> decode(token), down, bus,
-                new PosternFrames(MAPPER), "BLINKY", PosternMeters.off(), true);
+                new PosternFrames(MAPPER), "BLINKY", PosternMeters.off(), true, 0, 0);
         h.handle(socket("Bearer good:mainadmin", Flux.empty())).block(Duration.ofSeconds(5));
         assertEquals(CloseStatus.SERVER_ERROR.getCode(), closedWith.get().getCode());
     }
@@ -342,7 +345,7 @@ class PosternSocketHandlerTest {
         io.micrometer.tracing.Tracer tracer = mock(io.micrometer.tracing.Tracer.class);
         when(tracer.nextSpan()).thenReturn(span);
         PosternSocketHandler traced = new PosternSocketHandler(token -> decode(token), claims, bus,
-                new PosternFrames(MAPPER), "BLINKY", new PosternMeters(null, tracer), true);
+                new PosternFrames(MAPPER), "BLINKY", new PosternMeters(null, tracer), true, 0, 0);
         AtomicReference<RodEvent> onBus = new AtomicReference<>();
         when(bus.send(any(), any())).thenAnswer(inv -> {
             onBus.set(inv.getArgument(0));
@@ -356,5 +359,94 @@ class PosternSocketHandlerTest {
         verify(bus).send(any(), eq(span));
         verify(span).tag("esq.status", "200");
         verify(span).end();
+    }
+
+    @Test
+    @DisplayName("tracing: a command still waiting when its socket closes ends its span as cancelled, and is not counted")
+    void cancelledCommandEndsItsSpan() {
+        io.micrometer.tracing.TraceContext context = mock(io.micrometer.tracing.TraceContext.class);
+        when(context.traceId()).thenReturn("4bf92f3577b34da6a3ce929d0e0e4736");
+        io.micrometer.tracing.Span span = mock(io.micrometer.tracing.Span.class, RETURNS_SELF);
+        when(span.context()).thenReturn(context);
+        io.micrometer.tracing.Tracer tracer = mock(io.micrometer.tracing.Tracer.class);
+        when(tracer.nextSpan()).thenReturn(span);
+        PosternSocketHandler traced = new PosternSocketHandler(token -> decode(token), claims, bus,
+                new PosternFrames(MAPPER), "BLINKY", new PosternMeters(registry, tracer), true, 0, 0);
+        when(bus.send(any(), any())).thenReturn(Mono.never());
+
+        traced.handle(socket("Bearer good:mainadmin", Flux.just(text(command("c-1")))))
+                .block(Duration.ofSeconds(5));
+
+        verify(span).tag("esq.status", "cancelled");
+        verify(span).end();
+        assertEquals(0.0, commands(EsqConstants.BIZ_OP_ACCT, 200));
+        assertTrue(sent.isEmpty(), "no answer frame for a cancelled command");
+    }
+
+    private PosternSocketHandler limited(int maxInFlight, long overLimitWaitMs) {
+        return new PosternSocketHandler(token -> decode(token), claims, bus, new PosternFrames(MAPPER), "BLINKY",
+                new PosternMeters(registry, null), true, maxInFlight, overLimitWaitMs);
+    }
+
+    //xxx: the inbound stays open after the frames -- a completed inbound closes the socket and drops what is held
+    private static Flux<WebSocketMessage> openWith(String... correlationIds) {
+        List<WebSocketMessage> messages = new ArrayList<>();
+        for (String id : correlationIds) {
+            messages.add(text(command(id)));
+        }
+        return Flux.fromIterable(messages).concatWith(Mono.never());
+    }
+
+    @Test
+    @DisplayName("limit: a command over the socket's limit is held, and goes on the bus when the first one's answer comes")
+    void heldUntilAPlaceFrees() {
+        Sinks.One<RodEvent> first = Sinks.one();
+        AtomicInteger calls = new AtomicInteger();
+        when(bus.send(any(), any())).thenAnswer(inv -> {
+            RodEvent command = inv.getArgument(0);
+            return calls.incrementAndGet() == 1 ? first.asMono() : Mono.just(answer(command));
+        });
+        reactor.core.Disposable running = limited(1, 0)
+                .handle(socket("Bearer good:mainadmin", openWith("c-1", "c-2"))).subscribe();
+        try {
+            verify(bus, timeout(2000).times(1)).send(any(), any());
+            assertEquals(0, sent.size(), "c-2 is held while c-1 is on the bus");
+
+            first.tryEmitValue(answer(new RodEvent(null, 52, "11", null, null, 0L, "x", "r", null, null,
+                    BusConstants.MSG_TYPE_REQUEST, Map.of())));
+
+            verify(bus, timeout(2000).times(2)).send(any(), any());
+            assertTimeout(Duration.ofSeconds(2), () -> {
+                while (sent.size() < 2) {
+                    Thread.sleep(10);
+                }
+            });
+            assertEquals(200, frame(sent.get(0)).get("status"));
+            assertEquals(200, frame(sent.get(1)).get("status"));
+        } finally {
+            running.dispose();
+        }
+    }
+
+    @Test
+    @DisplayName("limit: with a wait, a command still held when it runs out is answered 429 and never reaches the bus")
+    void heldTooLongIs429() {
+        when(bus.send(any(), any())).thenReturn(Mono.never());
+        reactor.core.Disposable running = limited(1, 100)
+                .handle(socket("Bearer good:mainadmin", openWith("c-1", "c-2"))).subscribe();
+        try {
+            assertTimeout(Duration.ofSeconds(3), () -> {
+                while (sent.isEmpty()) {
+                    Thread.sleep(10);
+                }
+            });
+            Map<String, Object> refused = frame(sent.get(0));
+            assertEquals("c-2", refused.get("correlationId"));
+            assertEquals(429, refused.get("status"));
+            verify(bus, times(1)).send(any(), any());
+            assertEquals(1.0, commands(EsqConstants.BIZ_OP_ACCT, 429));
+        } finally {
+            running.dispose();
+        }
     }
 }

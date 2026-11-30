@@ -11,10 +11,14 @@
  *                   input, prints each answer; exit 0 when every answer is a 2xx, 1 when one is not, 2 when the
  *                   client could not run. The password and the secret come from the environment or a prompt, never
  *                   the command line
+ * 11/29/2026 mir0n  v2.0.4 -- the frame types from blinky.dto
  */
 
 package pro.mir0n.esquire.blinky;
 
+import pro.mir0n.esquire.blinky.dto.BlinkyCommand;
+import pro.mir0n.esquire.blinky.dto.BlinkyAnswer;
+import pro.mir0n.esquire.blinky.dto.BlinkyClosed;
 import picocli.CommandLine;
 import picocli.CommandLine.ArgGroup;
 import picocli.CommandLine.Command;

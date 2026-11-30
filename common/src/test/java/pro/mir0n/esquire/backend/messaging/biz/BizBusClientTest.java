@@ -1,4 +1,4 @@
-package pro.mir0n.esquire.gateway.bus;
+package pro.mir0n.esquire.backend.messaging.biz;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -47,7 +47,7 @@ class BizBusClientTest {
     private static RodEvent answer(String correlationId) {
         Map<String, Object> body = new HashMap<>();
         body.put(EsqConstants.BIZ_KEY_STATUS, 200);
-        return new RodEvent(null, 52, "a1", null, null, 0L, correlationId, "r1", null, "gateway.0",
+        return new RodEvent(null, 52, "a1", null, null, 0L, correlationId, "r1", null, "client.0",
                 BusConstants.MSG_TYPE_RESPONSE, body);
     }
 

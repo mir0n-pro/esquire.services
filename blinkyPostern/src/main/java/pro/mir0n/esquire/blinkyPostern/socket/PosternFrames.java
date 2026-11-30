@@ -10,10 +10,12 @@
  *                   esq-acct only, kind, id, cmd, fields), answer() and error() write the answer and the problem
  *                   frames
  * 11/29/2026 mir0n  v2.0.4 -- statusOf(): the answer body's status, 502 when it has none; answer() reads it
+ * 11/29/2026 mir0n  v2.0.4 -- SocketCommand from blinkyPostern.dto
  */
 
 package pro.mir0n.esquire.blinkyPostern.socket;
 
+import pro.mir0n.esquire.blinkyPostern.dto.SocketCommand;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import pro.mir0n.esquire.common.EsqConstants;
 

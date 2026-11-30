@@ -9,10 +9,16 @@
  * 11/27/2026 mir0n  v2.0.4 -- created: IBlinkyClient on the JDK WebSocket -- the Bearer token on the upgrade, a
  *                   correlation id per command, the answers matched back by it, the sends put in a line; the
  *                   HttpClient pinned to HTTP/1.1
+ * 11/29/2026 mir0n  v2.0.4 -- send(): the command waits in the map before the closed check; the deadline is
+ *                   orTimeout(), and its TimeoutException becomes the BlinkyException 'no answer within N ms';
+ *                   closed() returns a copy; BlinkyCommand, BlinkyAnswer and BlinkyClosed from blinky.dto
  */
 
 package pro.mir0n.esquire.blinky;
 
+import pro.mir0n.esquire.blinky.dto.BlinkyCommand;
+import pro.mir0n.esquire.blinky.dto.BlinkyAnswer;
+import pro.mir0n.esquire.blinky.dto.BlinkyClosed;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.WebSocket;
@@ -24,6 +30,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
@@ -99,18 +106,25 @@ public class BlinkyClient implements IBlinkyClient, WebSocket.Listener {
     @Override
     public CompletableFuture<BlinkyAnswer> send(BlinkyCommand command) {
         String correlationId = prefix + counter.incrementAndGet();
-        CompletableFuture<BlinkyAnswer> ret = new CompletableFuture<>();
+        CompletableFuture<BlinkyAnswer> waits = new CompletableFuture<>();
+        //xxx: waiting BEFORE the send -- a fast answer must find its correlation id
+        waiting.put(correlationId, waits);
+        waits.whenComplete((answer, error) -> waiting.remove(correlationId));
+        //xxx: the closed check comes AFTER the put -- a close racing this send either finds the command in the
+        // map or is seen here, so the command fails as closed, not as no answer
         if (closed.isDone()) {
-            ret.completeExceptionally(new BlinkyException("the socket is closed: " + closed.join()));
+            waits.completeExceptionally(new BlinkyException("the socket is closed: " + closed.join()));
         } else {
-            String frame = frames.commandFrame(correlationId, command);
-            //xxx: waiting BEFORE the send -- a fast answer must find its correlation id
-            waiting.put(correlationId, ret);
-            ret.whenComplete((answer, error) -> waiting.remove(correlationId));
-            CompletableFuture.delayedExecutor(answerTimeoutMs, TimeUnit.MILLISECONDS).execute(
-                    () -> ret.completeExceptionally(new BlinkyException("no answer within " + answerTimeoutMs
-                            + " ms: " + correlationId)));
-            queue(frame, correlationId);
+            waits.orTimeout(answerTimeoutMs, TimeUnit.MILLISECONDS);
+            queue(frames.commandFrame(correlationId, command), correlationId);
+        }
+        return waits.exceptionallyCompose(error -> CompletableFuture.failedFuture(answerError(error, correlationId)));
+    }
+
+    private Throwable answerError(Throwable error, String correlationId) {
+        Throwable ret = error;
+        if (error instanceof TimeoutException) {
+            ret = new BlinkyException("no answer within " + answerTimeoutMs + " ms: " + correlationId);
         }
         return ret;
     }
@@ -131,9 +145,11 @@ public class BlinkyClient implements IBlinkyClient, WebSocket.Listener {
         }
     }
 
+    //xxx: a copy -- a caller that times it out or completes it must not mark this socket closed, or close() would
+    // skip the close frame and the postern would see the connection dropped
     @Override
     public CompletableFuture<BlinkyClosed> closed() {
-        return closed;
+        return closed.copy();
     }
 
     @Override

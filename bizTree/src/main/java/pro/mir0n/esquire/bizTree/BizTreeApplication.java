@@ -21,6 +21,8 @@
  *                   @EnableAutoConfiguration + @Import(BizTreeCacheConfig) + a @ComponentScan naming only the
  *                   PROCESS packages (bizTree.controller, backend.security, backend.exception,
  *                   backend.service); @EntityScan / @EnableJpaRepositories moved to BizTreeCacheConfig
+ * 11/29/2026 mir0n  v2.0.4 -- the scan names backend.error in place of backend.exception (GlobalExceptionHandler
+ *                   moved)
  */
 
 package pro.mir0n.esquire.bizTree;
@@ -52,7 +54,7 @@ import pro.mir0n.messaging.MessagingBus;
 @ComponentScan(basePackages = {
         "pro.mir0n.esquire.bizTree.controller",
         "pro.mir0n.esquire.backend.security",
-        "pro.mir0n.esquire.backend.exception",
+        "pro.mir0n.esquire.backend.error",
         "pro.mir0n.esquire.backend.service"
 })
 

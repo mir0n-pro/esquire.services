@@ -17,10 +17,15 @@
  *                   inner time; a span per command goes to the bus client, and with a span the bus correlation id
  *                   is its trace id; capture follows service-times; a bad frame counts under op bad-frame;
  *                   statusOf() / detailOf() in place of errorFrame()
+ * 11/29/2026 mir0n  v2.0.4 -- maxInFlight and overLimitWaitMs in the constructor: a command over the socket's limit
+ *                   is held until a place frees up, or with a wait answered 429 once it runs out (counted under its
+ *                   op); doOnCancel ends the span of a command its socket closed under; BizBusClient and ClaimsCache
+ *                   from common, SocketCommand from blinkyPostern.dto
  */
 
 package pro.mir0n.esquire.blinkyPostern.socket;
 
+import pro.mir0n.esquire.blinkyPostern.dto.SocketCommand;
 import io.micrometer.tracing.Span;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,8 +42,8 @@ import org.springframework.web.reactive.socket.WebSocketMessage;
 import org.springframework.web.reactive.socket.WebSocketSession;
 import org.springframework.web.server.ResponseStatusException;
 import pro.mir0n.esquire.backend.dto.access.EsqUserClaims;
-import pro.mir0n.esquire.blinkyPostern.bus.BizBusClient;
-import pro.mir0n.esquire.blinkyPostern.oauth.ClaimsCache;
+import pro.mir0n.esquire.backend.messaging.biz.BizBusClient;
+import pro.mir0n.esquire.backend.security.claims.ClaimsCache;
 import pro.mir0n.esquire.common.EsqConstants;
 import pro.mir0n.messaging.BusConstants;
 import pro.mir0n.messaging.RodEvent;
@@ -49,6 +54,7 @@ import reactor.core.publisher.Mono;
 import reactor.netty.channel.AbortedException;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -76,9 +82,12 @@ public class PosternSocketHandler implements WebSocketHandler {
     private final String appRole;
     private final PosternMeters meters;
     private final boolean serviceTimes;
+    private final int maxInFlight;
+    private final long overLimitWaitMs;
 
     public PosternSocketHandler(ReactiveJwtDecoder decoder, ClaimsCache claims, BizBusClient bus,
-                                PosternFrames frames, String appRole, PosternMeters meters, boolean serviceTimes) {
+                                PosternFrames frames, String appRole, PosternMeters meters, boolean serviceTimes,
+                                int maxInFlight, long overLimitWaitMs) {
         this.decoder = decoder;
         this.claims = claims;
         this.bus = bus;
@@ -86,6 +95,8 @@ public class PosternSocketHandler implements WebSocketHandler {
         this.appRole = appRole;
         this.meters = meters;
         this.serviceTimes = serviceTimes;
+        this.maxInFlight = maxInFlight;
+        this.overLimitWaitMs = overLimitWaitMs;
     }
 
     @Override
@@ -128,7 +139,7 @@ public class PosternSocketHandler implements WebSocketHandler {
     }
 
     private Mono<Void> serve(WebSocketSession socket, String loginId) {
-        PosternSession session = new PosternSession(socket.getId(), loginId);
+        PosternSession session = new PosternSession(socket.getId(), loginId, maxInFlight);
         meters.socketOpened();
         log.info("POSTERN | open | {} | {}", session.getSocketId(), loginId);
         Mono<Void> inbound = socket.receive()
@@ -194,16 +205,53 @@ public class PosternSocketHandler implements WebSocketHandler {
                     "a command with this correlationId is already waiting on this socket"));
             meters.answered(command.op(), 409, frameInMs, null);
         } else {
-            Span span = meters.commandSpan(command);
-            String busCorrelationId = busCorrelationIdOf(span);
-            Disposable subscription = claims.claimsOf(session.getLoginId())
-                    .flatMap(userClaims -> sendTimed(commandOf(command, busCorrelationId, userClaims), command, span))
-                    .doFinally(signal -> session.untrack(command.correlationId(), slot))
-                    .subscribe(
-                            answer -> answered(session, command, answer, frameInMs, span),
-                            error -> failed(session, command, error, frameInMs, span));
-            slot.update(subscription);
+            Runnable start = () -> start(session, command, frameInMs, slot);
+            if (session.admit()) {
+                start.run();
+            } else {
+                hold(session, command, frameInMs, slot, start);
+            }
         }
+    }
+
+    //xxx: over the socket's limit -- held until a place frees up; with a wait, answered 429 once it runs out
+    private void hold(PosternSession session, SocketCommand command, long frameInMs, Disposable.Swap slot,
+                      Runnable start) {
+        session.hold(start);
+        devLog.debug("POSTERN | held | {} | {} | held={}", session.getSocketId(), command.correlationId(),
+                session.heldCount());
+        if (overLimitWaitMs > 0) {
+            Mono.delay(Duration.ofMillis(overLimitWaitMs))
+                    .subscribe(tick -> expired(session, command, frameInMs, slot, start));
+        }
+    }
+
+    private void expired(PosternSession session, SocketCommand command, long frameInMs, Disposable.Swap slot,
+                         Runnable start) {
+        if (session.unhold(start)) {
+            session.untrack(command.correlationId(), slot);
+            session.emit(frames.error(command.correlationId(), 429, "Command failed",
+                    "too many commands in flight on this socket: none finished within " + overLimitWaitMs + " ms"));
+            meters.answered(command.op(), 429, frameInMs, null);
+        }
+    }
+
+    private void start(PosternSession session, SocketCommand command, long frameInMs, Disposable.Swap slot) {
+        Span span = meters.commandSpan(command);
+        String busCorrelationId = busCorrelationIdOf(span);
+        Disposable subscription = claims.claimsOf(session.getLoginId())
+                .flatMap(userClaims -> sendTimed(commandOf(command, busCorrelationId, userClaims), command, span))
+                .doOnCancel(() -> meters.cancelled(span))
+                .doFinally(signal -> finished(session, command, slot))
+                .subscribe(
+                        answer -> answered(session, command, answer, frameInMs, span),
+                        error -> failed(session, command, error, frameInMs, span));
+        slot.update(subscription);
+    }
+
+    private void finished(PosternSession session, SocketCommand command, Disposable.Swap slot) {
+        session.untrack(command.correlationId(), slot);
+        session.release();
     }
 
     //xxx: with a span, the bus correlation id IS its trace id -- Herald writes the correlation id as the trace id

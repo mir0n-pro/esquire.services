@@ -40,3 +40,12 @@ data:
   ESQ_TRACING_MARKS_ENABLED:  {{ .Values.tracing.marksEnabled | quote }}
   ESQ_MSG_BUS_ALIVE_TRACE:    {{ .Values.tracing.msgBusAliveTrace | quote }}
   ESQ_TRACING_EXCLUDED_PATHS: {{ .Values.tracing.excludedPaths | quote }}
+  # the service's own knobs from application.yml, at its defaults; the bus legs' values are the topology's
+  BLINKY_POSTERN_BIZ_TIMEOUT_S:             {{ .Values.biz.timeoutSeconds | quote }}
+  BLINKY_POSTERN_BIZ_MAX_PENDING:           {{ .Values.biz.maxPending | quote }}
+  BLINKY_POSTERN_BIZ_SWEEP_MS:              {{ .Values.biz.sweepMs | quote }}
+  BLINKY_POSTERN_OAUTH_CLAIMS_TIMEOUT_MS:   {{ .Values.oauth.claimsTimeoutMs | quote }}
+  BLINKY_POSTERN_OAUTH_CONNECT_TIMEOUT_MS:  {{ .Values.oauth.connectTimeoutMs | quote }}
+  BLINKY_POSTERN_MAX_IN_FLIGHT:             {{ .Values.socket.maxInFlight | quote }}
+  BLINKY_POSTERN_OVER_LIMIT_WAIT_MS:        {{ .Values.socket.overLimitWaitMs | quote }}
+  BLINKY_POSTERN_SERVICE_TIMES:             {{ .Values.socket.serviceTimes | quote }}

@@ -1,16 +1,19 @@
 /*
  *  Esquire frameworks (tm)
- *  blinkyPostern service
+ *  common library
  *
  *  Copyright(c) 2001, 2026 mir0n&co www.mir0n.pro
  *  mailto:mir0n.the.programmer@gmail.com
  *
  *  History:
- * 11/27/2026 mir0n  v2.0.4 -- created: copied from the gateway's -- an access-profile DELETE on the claims bus
- *                   evicts the user from the claims cache
+ * 11/21/2026 mir0n  created (v2.0.2): pure OAuth (lab) -- the claims-bus worker: a DELETE of an access profile
+ *                   evicts its uid from PureOAuthClaimsCache; off, it takes no rod
+ * 11/22/2026 mir0n  v2.0.3 -- lab.pureoauth.PureOAuthEvictionListener -> oauth.EvictionListener; always takes
+ *                   the claims rod (the on / off flag out); log prefix OAUTH
+ * 11/29/2026 mir0n  v2.0.4 -- moved from gateway.oauth to common backend.security.claims
  */
 
-package pro.mir0n.esquire.blinkyPostern.oauth;
+package pro.mir0n.esquire.backend.security.claims;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

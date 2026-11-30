@@ -8,14 +8,21 @@
  *  History:
  * 08/14/2026 mir0n  created: the gateway's @ComponentScan and @ConfigurationPropertiesScan, the one place its
  *                   packages are named; excludes GatewayApplication
+ * 11/29/2026 mir0n  v2.0.4 -- bizBusClient() @Bean: common's BizBusClient on esq.gateway.biz-bus.timeout-seconds /
+ *                   max-pending / sweep-ms, start / stop
  */
 
 package pro.mir0n.esquire.gateway;
 
+import io.micrometer.tracing.Tracer;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.FilterType;
+import pro.mir0n.esquire.backend.messaging.biz.BizBusClient;
 
 /**
  * The gateway, as a set of beans: the route predicate factory, the filters and the reactive security chain.
@@ -36,4 +43,12 @@ import org.springframework.context.annotation.FilterType;
                 classes = GatewayApplication.class))
 @ConfigurationPropertiesScan(basePackages = "pro.mir0n.esquire.gateway")
 public class GatewayConfig {
+
+    @Bean(initMethod = "start", destroyMethod = "stop")
+    public BizBusClient bizBusClient(@Value("${esq.gateway.biz-bus.timeout-seconds:30}") long timeoutSeconds,
+                                     @Value("${esq.gateway.biz-bus.max-pending:10000}") int maxPending,
+                                     @Value("${esq.gateway.biz-bus.sweep-ms:500}") long sweepMs,
+                                     ObjectProvider<Tracer> tracerProvider) {
+        return new BizBusClient(timeoutSeconds, maxPending, sweepMs, tracerProvider);
+    }
 }

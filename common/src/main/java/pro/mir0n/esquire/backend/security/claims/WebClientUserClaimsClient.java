@@ -1,6 +1,6 @@
 /*
  *  Esquire frameworks (tm)
- *  Gateway
+ *  common library
  *
  *  Copyright(c) 2001, 2026 mir0n&co www.mir0n.pro
  *  mailto:mir0n.the.programmer@gmail.com
@@ -9,9 +9,10 @@
  * 11/17/2026 mir0n  created (v2.0.2): pure OAuth (lab) -- GET claims-uri?loginId= (the login id strictly
  *                   encoded); a 404 is a BadCredentialsException
  * 11/22/2026 mir0n  v2.0.3 -- moved from lab.pureoauth to oauth
+ * 11/29/2026 mir0n  v2.0.4 -- moved from gateway.oauth to common backend.security.claims
  */
 
-package pro.mir0n.esquire.gateway.oauth;
+package pro.mir0n.esquire.backend.security.claims;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;

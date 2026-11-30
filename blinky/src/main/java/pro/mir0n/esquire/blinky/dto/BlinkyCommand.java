@@ -7,9 +7,10 @@
  *
  *  History:
  * 11/27/2026 mir0n  v2.0.4 -- created: one command -- op, kind, id, cmd, fields; money() for an op esq-acct command
+ * 11/29/2026 mir0n  v2.0.4 -- moved from blinky to blinky.dto
  */
 
-package pro.mir0n.esquire.blinky;
+package pro.mir0n.esquire.blinky.dto;
 
 import java.util.Map;
 

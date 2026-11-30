@@ -1,5 +1,8 @@
 package pro.mir0n.esquire.blinky;
 
+import pro.mir0n.esquire.blinky.dto.BlinkyCommand;
+import pro.mir0n.esquire.blinky.dto.BlinkyAnswer;
+import pro.mir0n.esquire.blinky.dto.BlinkyClosed;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -150,5 +153,21 @@ class BlinkyClientTest {
         }
         assertEquals(1, unmatched.size());
         assertEquals(400, unmatched.get(0).status());
+    }
+
+    @Test
+    @DisplayName("closed() hands out a copy: a caller that completes it does not stop close() sending the close frame")
+    void closedIsACopy() {
+        AtomicReference<Integer> closeCode = new AtomicReference<>();
+        URI uri = start((in, out) -> in.receiveCloseStatus()
+                .doOnNext(status -> closeCode.set(status.code()))
+                .then());
+        BlinkyClient client = BlinkyClient.open(uri, "tok-1", Duration.ofSeconds(5), null);
+        client.closed().complete(new BlinkyClosed(BlinkyClosed.BROKEN, "a caller's own value"));
+        assertFalse(client.closed().isDone());
+        client.close();
+        BlinkyClosed how = client.closed().orTimeout(5, TimeUnit.SECONDS).join();
+        assertEquals(BlinkyClosed.NORMAL, how.code());
+        assertEquals(BlinkyClosed.NORMAL, closeCode.get());
     }
 }

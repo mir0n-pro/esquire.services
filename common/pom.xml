@@ -65,6 +65,13 @@
             <artifactId>spring-webmvc</artifactId>
             <scope>provided</scope>
         </dependency>
+        <!-- the claims cache's WebClient (backend.security.claims): provided, like webmvc. The reactive services that use
+             it bring their own; a servlet service's classpath does not change. -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-webflux</artifactId>
+            <scope>provided</scope>
+        </dependency>
 
         <!-- Netty edge bandwidth (v1.2.11 O1/T5-C): reactor.netty.http.server.HttpServer is needed only to COMPILE
              the NettyServerCustomizer in ObservabilityConfig (the gateway's byte counters; it runs on Netty, so the

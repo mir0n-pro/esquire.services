@@ -1,5 +1,25 @@
 Esquire blinky -- the socket client and its command line
 
+11/29/2026 mir0n  v2.0.4 -- T6: code review -- the shared code in common, the per-socket limit
+BlinkyClient
+  - v2.0.4 -- send(): the command waits in the map before the closed check; the deadline is orTimeout(), and its
+    TimeoutException becomes the BlinkyException 'no answer within N ms'; closed() returns a copy; BlinkyCommand,
+    BlinkyAnswer and BlinkyClosed from blinky.dto
+IBlinkyClient
+  - v2.0.4 -- closed() returns a new copy each call; BlinkyCommand, BlinkyAnswer and BlinkyClosed from blinky.dto
+Blinky
+  - v2.0.4 -- the frame types from blinky.dto
+BlinkyFrames
+  - v2.0.4 -- the frame types from blinky.dto
+BlinkyLines
+  - v2.0.4 -- the frame types from blinky.dto
+dto.BlinkyAnswer  (moved)
+  - v2.0.4 -- moved from blinky to blinky.dto
+dto.BlinkyClosed  (moved)
+  - v2.0.4 -- moved from blinky to blinky.dto
+dto.BlinkyCommand  (moved)
+  - v2.0.4 -- moved from blinky to blinky.dto
+
 11/28/2026 mir0n  v2.0.4 -- T2-T3: blinky, the client of blinkyPostern
 Blinky  (new)
   - v2.0.4 -- created: the picocli command line -- signs in (a login id and password on esq-socket, or a client id

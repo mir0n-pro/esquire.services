@@ -11,6 +11,9 @@
  *                   (jwk-set-uri), and the socket handler mapped on socket-path
  * 11/29/2026 mir0n  v2.0.4 -- esq.blinky-postern.service-times (default true); the socket handler gets
  *                   PosternMeters on the meter registry and the tracer, each taken only when observability built it
+ * 11/29/2026 mir0n  v2.0.4 -- BizBusClient, ClaimsCache, EvictionListener and WebClientUserClaimsClient from common;
+ *                   the claims cache counts under esq.biz.postern.oauth.total; esq.blinky-postern.max-in-flight
+ *                   (default 100) and over-limit-wait-ms (default 0) to the socket handler
  */
 package pro.mir0n.esquire.blinkyPostern;
 
@@ -32,10 +35,10 @@ import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.handler.SimpleUrlHandlerMapping;
 import org.springframework.web.reactive.socket.WebSocketHandler;
 import org.springframework.web.reactive.socket.server.support.WebSocketHandlerAdapter;
-import pro.mir0n.esquire.blinkyPostern.bus.BizBusClient;
-import pro.mir0n.esquire.blinkyPostern.oauth.ClaimsCache;
-import pro.mir0n.esquire.blinkyPostern.oauth.EvictionListener;
-import pro.mir0n.esquire.blinkyPostern.oauth.WebClientUserClaimsClient;
+import pro.mir0n.esquire.backend.messaging.biz.BizBusClient;
+import pro.mir0n.esquire.backend.security.claims.ClaimsCache;
+import pro.mir0n.esquire.backend.security.claims.EvictionListener;
+import pro.mir0n.esquire.backend.security.claims.WebClientUserClaimsClient;
 import pro.mir0n.esquire.blinkyPostern.socket.PosternFrames;
 import pro.mir0n.esquire.blinkyPostern.socket.PosternMeters;
 import pro.mir0n.esquire.blinkyPostern.socket.PosternSocketHandler;
@@ -86,6 +89,12 @@ public class BlinkyPosternConfig {
     @Value("${esq.blinky-postern.service-times:true}")
     private boolean serviceTimes;
 
+    @Value("${esq.blinky-postern.max-in-flight:100}")
+    private int maxInFlight;
+
+    @Value("${esq.blinky-postern.over-limit-wait-ms:0}")
+    private long overLimitWaitMs;
+
     @Bean(initMethod = "start", destroyMethod = "stop")
     public BizBusClient bizBusClient(ObjectProvider<Tracer> tracerProvider) {
         return new BizBusClient(bizTimeoutSeconds, bizMaxPending, bizSweepMs, tracerProvider);
@@ -102,7 +111,8 @@ public class BlinkyPosternConfig {
                 .build();
         log.info("OAUTH | claimsUri={} cacheIdleMs={} connectTimeoutMs={} claimsTimeoutMs={}",
                 claimsUri, claimsCacheIdleMs, claimsConnectTimeoutMs, claimsTimeoutMs);
-        return new ClaimsCache(new WebClientUserClaimsClient(webClient, claimsUri), claimsCacheIdleMs);
+        return new ClaimsCache(new WebClientUserClaimsClient(webClient, claimsUri), claimsCacheIdleMs,
+                "esq.biz.postern.oauth.total");
     }
 
     @Bean(initMethod = "start")
@@ -117,16 +127,17 @@ public class BlinkyPosternConfig {
         return NimbusReactiveJwtDecoder.withJwkSetUri(jwkSetUri).build();
     }
 
-    @Bean
     //xxx: the registry and the tracer exist only while observability is on -- absent, the meters do nothing
+    @Bean
     public PosternSocketHandler posternSocketHandler(ReactiveJwtDecoder jwtDecoder, ClaimsCache claimsCache,
                                                      BizBusClient bizBusClient, ObjectMapper objectMapper,
                                                      ObjectProvider<MeterRegistry> registryProvider,
                                                      ObjectProvider<Tracer> tracerProvider) {
-        log.info("POSTERN | socketPath={} appRole={} serviceTimes={}", socketPath, appRole, serviceTimes);
+        log.info("POSTERN | socketPath={} appRole={} serviceTimes={} maxInFlight={} overLimitWaitMs={}", socketPath,
+                appRole, serviceTimes, maxInFlight, overLimitWaitMs);
         PosternMeters meters = new PosternMeters(registryProvider.getIfAvailable(), tracerProvider.getIfAvailable());
         return new PosternSocketHandler(jwtDecoder, claimsCache, bizBusClient, new PosternFrames(objectMapper),
-                appRole, meters, serviceTimes);
+                appRole, meters, serviceTimes, maxInFlight, overLimitWaitMs);
     }
 
     @Bean

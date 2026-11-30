@@ -7,10 +7,15 @@
  *
  *  History:
  * 11/27/2026 mir0n  v2.0.4 -- created: a signed-in socket to blinkyPostern -- send(), closed(), close()
+ * 11/29/2026 mir0n  v2.0.4 -- closed() returns a new copy each call; BlinkyCommand, BlinkyAnswer and BlinkyClosed
+ *                   from blinky.dto
  */
 
 package pro.mir0n.esquire.blinky;
 
+import pro.mir0n.esquire.blinky.dto.BlinkyCommand;
+import pro.mir0n.esquire.blinky.dto.BlinkyAnswer;
+import pro.mir0n.esquire.blinky.dto.BlinkyClosed;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -29,7 +34,8 @@ public interface IBlinkyClient extends AutoCloseable {
 
     /**
      * @return completes when the socket closes, with the close code and reason. A refused sign-in shows here:
-     *         the postern accepts the socket, then closes it with 1008 and the reason
+     *         the postern accepts the socket, then closes it with 1008 and the reason. Each call returns a new
+     *         copy; completing it, or timing it out, does not touch the socket
      */
     CompletableFuture<BlinkyClosed> closed();
 

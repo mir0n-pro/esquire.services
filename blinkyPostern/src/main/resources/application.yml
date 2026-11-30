@@ -22,6 +22,10 @@ esq:
       sweep-ms:        ${BLINKY_POSTERN_BIZ_SWEEP_MS:500}
     # Each command asks paacMan for its two service times, and the answer frame carries them (innerMs, outerMs).
     service-times: ${BLINKY_POSTERN_SERVICE_TIMES:true}
+    # How many commands one socket may have on the bus at once (0 = no limit), and what a command over it does:
+    # over-limit-wait-ms 0 = held until a place frees up; N > 0 = held up to N ms, then answered 429.
+    max-in-flight:      ${BLINKY_POSTERN_MAX_IN_FLIGHT:100}
+    over-limit-wait-ms: ${BLINKY_POSTERN_OVER_LIMIT_WAIT_MS:0}
 esquire:
   observability:
     enabled: ${ESQ_OBSERVABILITY_ENABLED:false}

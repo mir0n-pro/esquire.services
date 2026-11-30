@@ -1,4 +1,4 @@
-package pro.mir0n.esquire.blinkyPostern.oauth;
+package pro.mir0n.esquire.backend.security.claims;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

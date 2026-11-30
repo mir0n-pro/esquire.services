@@ -26,6 +26,8 @@
  * 07/08/2026 mir0n  @Import(TracingConfig.class): the common distributed-tracing wiring (v1.2.11 O2)
  * 10/19/2026 mir0n  v2.0.1 -- MessagingBusLifecycleRegistrar.busKeys(): the buses the process builds (entity,
  *                   audit), protected so a service built on pacMan adds its own
+ * 11/29/2026 mir0n  v2.0.4 -- the scan names backend.error in place of backend.exception (GlobalExceptionHandler
+ *                   moved)
  */
 
 package pro.mir0n.esquire.pacMan;
@@ -60,7 +62,7 @@ import pro.mir0n.esquire.pacMan.service.BizValidatorFactory;
         "pro.mir0n.esquire.pacMan",
         "pro.mir0n.esquire.backend.service",
         "pro.mir0n.esquire.backend.security",
-        "pro.mir0n.esquire.backend.exception"
+        "pro.mir0n.esquire.backend.error"
 })
 @Import(ObservabilityConfig.class)
 @EntityScan(basePackages = {"pro.mir0n.esquire.backend.jpa", "pro.mir0n.esquire.pacMan.acct.jpa"})

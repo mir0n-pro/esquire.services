@@ -9,6 +9,7 @@
  * 08/15/2026 mir0n  created: the domain exceptions of a locally answered tree route mapped to the same statuses
  *                   the servlet services give them. Without it they reach the gateway's error handler, which
  *                   knows nothing about them and renders a generic 503 without logging anything
+ * 11/29/2026 mir0n  v2.0.4 -- the doc names backend.error.GlobalExceptionHandler
  */
 
 package pro.mir0n.esquire.gateWard;
@@ -40,7 +41,7 @@ import java.util.List;
  * <p><b>Why it is needed.</b> The cache read raises the ordinary Esquire domain exceptions --
  * {@code BizTreeService} throws {@code ResourceNotFoundException} for {@code /esq}, {@code /esq-tree} and
  * {@code /esq-enode} alike. Standing alone, bizTree turns those into a status through
- * {@code backend.exception.GlobalExceptionHandler}, and that package is one of the four servlet-bound ones
+ * {@code backend.error.GlobalExceptionHandler}, and that package is one of the four servlet-bound ones
  * this process deliberately does not have. So the exception ran all the way out to the gateway's
  * {@code GatewayErrorWebExceptionHandler}, which has no idea what it is: it rendered its own
  * <i>"could not find an active instance of the requested service"</i> as a <b>503</b> and, because that handler

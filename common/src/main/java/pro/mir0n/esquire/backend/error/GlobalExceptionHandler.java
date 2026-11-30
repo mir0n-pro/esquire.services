@@ -10,9 +10,10 @@
  * 03/10/2026 mir0n  moved to common; handleMethodArgumentNotValid, handleException implemented inline;
  *                   one canonical GlobalExceptionHandler shared by all services via scanBasePackages
  * 03/21/2026 mir0n  devLog added; dual error pattern (no stacktrace on console); unused imports removed
+ * 11/29/2026 mir0n  v2.0.4 -- moved from backend.exception to backend.error
  */
 
-package pro.mir0n.esquire.backend.exception;
+package pro.mir0n.esquire.backend.error;
 //properties
 //# For Spring MVC (Servlet-based)
 //spring.mvc.problemdetails.enabled=true

@@ -9,6 +9,7 @@
  * 08/14/2026 mir0n  created: the CACHE half of bizTree as a set of beans -- the one place its packages are
  *                   named. Excludes BizTreeApplication; leaves the web layer (bizTree.controller) and the
  *                   servlet security (backend.security) to the standalone process
+ * 11/29/2026 mir0n  v2.0.4 -- the doc names backend.error in place of backend.exception
  */
 
 package pro.mir0n.esquire.bizTree;
@@ -30,7 +31,8 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
  * <p>
  * <b>What is deliberately NOT here: every package that is bound to the SERVLET stack.</b>
  * {@code bizTree.controller} (an MVC controller), {@code backend.security} (a servlet security chain),
- * {@code backend.exception} (a {@code ResponseEntityExceptionHandler}, which exists only in servlet MVC),
+ * {@code backend.error} (its {@code GlobalExceptionHandler} is a {@code ResponseEntityExceptionHandler}, which
+ * exists only in servlet MVC; the exceptions in it are plain classes and need no scanning),
  * and {@code backend.service} -- whose beans are a {@code jakarta.servlet} filter, an aspect, and a
  * {@code @RequestScope} bean; request scope does not exist in WebFlux, so resolving it throws on every
  * request. The classes the cache actually uses from that package ({@code EsqContextHolder},

@@ -397,6 +397,38 @@ services:
       retries: 10
       start_period: 60s          # longer than the gateway's: the cache loads from the database first
     environment:
+      # the service's own knobs from application.yml, at its defaults; the bus legs' values are the topology's
+      - GW_BIZ_MAX_PENDING=10000
+      - GW_BIZ_SWEEP_MS=500
+      - ESQ_GW_OAUTH_CLAIMS_TIMEOUT_MS=5000
+      - GW_CONNECT_TIMEOUT_MS=2000
+      - GW_RESPONSE_TIMEOUT=35s
+      - GW_RETRY_READ=3
+      - GW_RETRY_WRITE=1
+      - GW_CB_WINDOW_TYPE=TIME_BASED
+      - GW_CB_WINDOW=30
+      - GW_CB_MIN_CALLS=10
+      - GW_CB_FAILURE_RATE=50
+      - GW_CB_SLOW_RATE=100
+      - GW_CB_SLOW_DURATION_S=8
+      - GW_CB_SLOW_TIMEOUT_S=30
+      - GW_CB_OPEN_WAIT_S=10
+      - GW_CB_HALFOPEN_CALLS=20
+      - GW_CB_TIMEOUT_S=10
+      - GW_BULKHEAD_MAX_CONCURRENT=0
+      - GW_BULKHEAD_MAX_WAIT_MS=0
+      - GW_BULKHEAD_QUEUE_PER_CONN=16
+      - BIZTREE_CACHE_LOAD_TX_TIMEOUT_S=0
+      - BIZTREE_H2_QUERY_TIMEOUT_S=0
+      - ESQ_TX_TIMEOUT_S=-1
+      - ESQ_DB_POOL_MAX=20
+      - ESQ_DB_POOL_MIN_IDLE=20
+      - ESQ_DB_CONNECT_TIMEOUT_MS=30000
+      - ESQ_DB_SOCKET_TIMEOUT_S=0
+      - ESQ_DB_TCP_KEEPALIVE=false
+      - GW_POOL_MAX_CONNECTIONS=16
+      - GW_POOL_ACQUIRE_TIMEOUT_MS=45000
+      - MANAGEMENT_SERVER_PORT=8090
       - GATEWARD_PORT=7070
       - LOG_LEVEL_ROOT=ERROR
       - LOG_LEVEL_SF=ERROR
@@ -503,6 +535,18 @@ services:
       retries: 10
       start_period: 30s
     environment:
+      # the service's own knobs from application.yml, at its defaults; the bus legs' values are the topology's
+      - BLINKY_POSTERN_BIZ_TIMEOUT_S=30
+      - BLINKY_POSTERN_BIZ_MAX_PENDING=10000
+      - BLINKY_POSTERN_BIZ_SWEEP_MS=500
+      - BLINKY_POSTERN_OAUTH_CLAIMS_TIMEOUT_MS=5000
+      - BLINKY_POSTERN_OAUTH_CONNECT_TIMEOUT_MS=2000
+      - BLINKY_POSTERN_SERVICE_TIMES=true
+      - BLINKY_POSTERN_MAX_IN_FLIGHT=100
+      - BLINKY_POSTERN_OVER_LIMIT_WAIT_MS=0
+      - BLINKY_POSTERN_APP_ROLE=BLINKY
+      - BLINKY_POSTERN_SOCKET_PATH=/socket
+      - MANAGEMENT_SERVER_PORT=8090
       - BLINKY_POSTERN_PORT=7071
       - LOG_LEVEL_ROOT=ERROR
       - LOG_LEVEL_SF=ERROR

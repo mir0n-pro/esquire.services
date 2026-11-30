@@ -1,5 +1,6 @@
 package pro.mir0n.esquire.blinkyPostern.socket;
 
+import pro.mir0n.esquire.blinkyPostern.dto.SocketCommand;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

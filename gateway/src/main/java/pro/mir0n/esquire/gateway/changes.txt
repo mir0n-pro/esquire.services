@@ -1,5 +1,27 @@
 Esquire Gateway Microservice
 
+11/29/2026 mir0n  v2.0.4 -- T6: code review -- the shared code in common, the per-socket limit
+GatewayConfig
+  - v2.0.4 -- bizBusClient() @Bean: common's BizBusClient on esq.gateway.biz-bus.timeout-seconds / max-pending /
+    sweep-ms, start / stop
+bus.BizBusRoutingFilter
+  - v2.0.4 -- BizBusClient from common (backend.messaging.biz)
+config.SecurityConfig
+  - v2.0.4 -- ClaimsCache, EvictionListener and WebClientUserClaimsClient from common (backend.security.claims); the
+    cache counts under esq.biz.gw.oauth.total
+oauth.AuthenticationConverter
+  - v2.0.4 -- ClaimsCache from common (backend.security.claims)
+bus.BizBusClient  (removed)
+  - v2.0.4 -- moved to common backend.messaging.biz
+oauth.ClaimsCache  (removed)
+  - v2.0.4 -- moved to common backend.security.claims
+oauth.EvictionListener  (removed)
+  - v2.0.4 -- moved to common backend.security.claims
+oauth.IUserClaimsClient  (removed)
+  - v2.0.4 -- moved to common backend.security.claims
+oauth.WebClientUserClaimsClient  (removed)
+  - v2.0.4 -- moved to common backend.security.claims
+
 11/25/2026 mir0n  v2.0.3 -- code review: what the claims mode left behind
 config.SecurityConfig
   - v2.0.3 -- .oauth2Client() out;

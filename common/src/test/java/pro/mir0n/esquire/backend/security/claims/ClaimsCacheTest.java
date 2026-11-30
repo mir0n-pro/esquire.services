@@ -1,4 +1,4 @@
-package pro.mir0n.esquire.blinkyPostern.oauth;
+package pro.mir0n.esquire.backend.security.claims;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,9 +18,10 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-class OAuthTest {
+class ClaimsCacheTest {
 
     private static final Duration WAIT = Duration.ofSeconds(2);
+    private static final String METER = "esq.biz.test.oauth.total";
     private static final EsqUserClaims ADMIN =
             new EsqUserClaims("mainadmin", "5", "1.", List.of("SUPERVIZOR", "BLINKY"), 1L);
 
@@ -45,7 +46,7 @@ class OAuthTest {
     @DisplayName("cache: a miss asks keySmith once, the next request is a hit and asks nothing")
     void cache_missThenHit() {
         CountingClient client = new CountingClient(Mono.just(ADMIN));
-        ClaimsCache cache = new ClaimsCache(client, 60_000L);
+        ClaimsCache cache = new ClaimsCache(client, 60_000L, METER);
 
         assertThat(cache.claimsOf("mainadmin").block(WAIT)).isEqualTo(ADMIN);
         assertThat(cache.claimsOf("mainadmin").block(WAIT)).isEqualTo(ADMIN);
@@ -56,7 +57,7 @@ class OAuthTest {
     @DisplayName("cache: the login id goes in lower case -- one user whatever the token's case, keySmith asked in lower case")
     void cache_loginIdLowerCase() {
         CountingClient client = new CountingClient(Mono.just(ADMIN));
-        ClaimsCache cache = new ClaimsCache(client, 60_000L);
+        ClaimsCache cache = new ClaimsCache(client, 60_000L, METER);
 
         cache.claimsOf("Esq-Hauberk@mir0n.pro").block(WAIT);
         cache.claimsOf("esq-hauberk@mir0n.pro").block(WAIT);
@@ -69,7 +70,7 @@ class OAuthTest {
     @DisplayName("cache: evict by uid removes the user, so the next request asks keySmith again")
     void cache_evict() {
         CountingClient client = new CountingClient(Mono.just(ADMIN));
-        ClaimsCache cache = new ClaimsCache(client, 60_000L);
+        ClaimsCache cache = new ClaimsCache(client, 60_000L, METER);
 
         cache.claimsOf("mainadmin").block(WAIT);
         cache.evict("5");
@@ -83,7 +84,7 @@ class OAuthTest {
     void cache_evictByUidScans() {
         EsqUserClaims other = new EsqUserClaims("teller", "9", "1.3.", List.of("BLINKY"), 1L);
         IUserClaimsClient client = loginId -> Mono.just("teller".equals(loginId) ? other : ADMIN);
-        ClaimsCache cache = new ClaimsCache(client, 60_000L);
+        ClaimsCache cache = new ClaimsCache(client, 60_000L, METER);
         cache.claimsOf("mainadmin").block(WAIT);
         cache.claimsOf("main.admin@mir0n.pro").block(WAIT);
         cache.claimsOf("teller").block(WAIT);
@@ -98,7 +99,7 @@ class OAuthTest {
     @DisplayName("cache: a failed lookup is not cached -- the next request asks again")
     void cache_failureNotStored() {
         CountingClient client = new CountingClient(Mono.error(new BadCredentialsException("none")));
-        ClaimsCache cache = new ClaimsCache(client, 60_000L);
+        ClaimsCache cache = new ClaimsCache(client, 60_000L, METER);
 
         assertThatThrownBy(() -> cache.claimsOf("nobody").block(WAIT)).isInstanceOf(BadCredentialsException.class);
         assertThat(cache.size()).isZero();
@@ -120,7 +121,7 @@ class OAuthTest {
             }
             return ret;
         });
-        ClaimsCache cache = new ClaimsCache(client, 60_000L);
+        ClaimsCache cache = new ClaimsCache(client, 60_000L, METER);
         holder.set(cache);
 
         assertThat(cache.claimsOf("mainadmin").block(WAIT)).isEqualTo(moved);
@@ -133,7 +134,7 @@ class OAuthTest {
     @DisplayName("listener: an access-profile DELETE evicts the uid; any other event is ignored")
     void listener_evicts() {
         CountingClient client = new CountingClient(Mono.just(ADMIN));
-        ClaimsCache cache = new ClaimsCache(client, 60_000L);
+        ClaimsCache cache = new ClaimsCache(client, 60_000L, METER);
         EvictionListener listener = new EvictionListener(cache);
         cache.claimsOf("mainadmin").block(WAIT);
 

@@ -8,9 +8,10 @@
  *  History:
  * 11/27/2026 mir0n  v2.0.4 -- created: how a socket closed -- the close code and reason; NORMAL 1000, REFUSED 1008,
  *                   BROKEN -1
+ * 11/29/2026 mir0n  v2.0.4 -- moved from blinky to blinky.dto
  */
 
-package pro.mir0n.esquire.blinky;
+package pro.mir0n.esquire.blinky.dto;
 
 /**
  * How a socket closed: the WebSocket close code and reason. 1000 is a normal close; 1008 is a refused

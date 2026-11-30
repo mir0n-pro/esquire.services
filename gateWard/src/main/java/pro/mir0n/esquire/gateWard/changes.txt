@@ -1,5 +1,9 @@
 Esquire gateWard Microservice
 
+11/29/2026 mir0n  v2.0.4 -- T6: code review -- the shared code in common, the per-socket limit
+BizTreeCacheErrorAdvice
+  - v2.0.4 -- the doc names backend.error.GlobalExceptionHandler
+
 11/25/2026 mir0n  v2.0.3 -- code review: what the claims mode left behind
  -- TokenRelay= out of every route; the spring.security.oauth2.client registration (keycloak,
     KEYCLOAK_CLIENT_ID) out

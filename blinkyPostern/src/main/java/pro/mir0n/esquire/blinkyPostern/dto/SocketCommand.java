@@ -7,9 +7,10 @@
  *
  *  History:
  * 11/27/2026 mir0n  v2.0.4 -- created: one command frame as it came in -- correlationId, op, kind, id, cmd, fields
+ * 11/29/2026 mir0n  v2.0.4 -- moved from blinkyPostern.socket to blinkyPostern.dto
  */
 
-package pro.mir0n.esquire.blinkyPostern.socket;
+package pro.mir0n.esquire.blinkyPostern.dto;
 
 import java.util.Map;
 

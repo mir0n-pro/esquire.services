@@ -3,7 +3,7 @@
 #
 # image.tag is restamped per rebuild here -- k8s-rebuild.bat patches it.
 image:
-  tag: "v2.0.4-2611.2819"
+  tag: "v2.0.4-2611.291845"
 
 # two replicas, as the gateway (StatefulSet ordinal identity = each its own rod-id)
 replicaCount: 2

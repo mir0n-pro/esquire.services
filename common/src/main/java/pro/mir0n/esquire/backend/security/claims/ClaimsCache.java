@@ -1,16 +1,22 @@
 /*
  *  Esquire frameworks (tm)
- *  blinkyPostern service
+ *  common library
  *
  *  Copyright(c) 2001, 2026 mir0n&co www.mir0n.pro
  *  mailto:mir0n.the.programmer@gmail.com
  *
  *  History:
- * 11/27/2026 mir0n  v2.0.4 -- created: copied from the gateway's -- the user claims keyed by login id, evicted by
- *                   uid, kept while asked for; counts esq.biz.postern.oauth.total (hit / miss / stale)
+ * 11/21/2026 mir0n  created (v2.0.2): pure OAuth (lab) -- the claims keyed by the lower-cased login id in an
+ *                   Armoury KeyedExpiringCache (AFTER_ACCESS, evicted by uid); a miss asks keySmith through the
+ *                   read-through get, and an answer an eviction overtook is asked again; meter
+ *                   esq.biz.gw.pureoauth.total, result hit / miss / stale
+ * 11/22/2026 mir0n  v2.0.3 -- lab.pureoauth.PureOAuthClaimsCache -> oauth.ClaimsCache; meter
+ *                   esq.biz.gw.oauth.total
+ * 11/29/2026 mir0n  v2.0.4 -- moved from gateway.oauth to common backend.security.claims; the meter name from the
+ *                   constructor (ClaimsCache(delegate, idleMs, meterName)); size() public
  */
 
-package pro.mir0n.esquire.blinkyPostern.oauth;
+package pro.mir0n.esquire.backend.security.claims;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,16 +30,23 @@ import reactor.core.publisher.Mono;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 
+/**
+ * A user's claims (uid, root path, roles) by login id, kept while asked for and evicted by uid when the
+ * claims bus says they changed. Counts hit / miss / stale under the meter name its service gives it.
+ */
 public class ClaimsCache {
 
     private static final Logger devLog = LoggerFactory.getLogger("develop." + ClaimsCache.class.getName());
 
     private final IUserClaimsClient delegate;
+    private final String meterName;
     //xxx: keyed by login id, evicted by uid
     private final KeyedExpiringCache<String, String, EsqUserClaims> cache;
 
-    public ClaimsCache(IUserClaimsClient delegate, long idleMs) {
+    //xxx: the meter name is the service's -- the framework counts under it and names no service itself
+    public ClaimsCache(IUserClaimsClient delegate, long idleMs, String meterName) {
         this.delegate = delegate;
+        this.meterName = meterName;
         this.cache = new KeyedExpiringCache<>(devLog, idleMs, IExpiringCache.Expiry.AFTER_ACCESS, EsqUserClaims::uid);
     }
 
@@ -50,10 +63,10 @@ public class ClaimsCache {
         String loginId = EsqUtils.loginIdOf(tokenLoginId);
         EsqUserClaims hit = cache.get(loginId);
         if (hit != null) {
-            BizMeters.count("esq.biz.postern.oauth.total", "result", "hit");
+            BizMeters.count(meterName, "result", "hit");
             ret = Mono.just(hit);
         } else {
-            BizMeters.count("esq.biz.postern.oauth.total", "result", "miss");
+            BizMeters.count(meterName, "result", "miss");
             devLog.debug("claimsOf: cache MISS for [{}] -- asking keySmith", loginId);
             AtomicInteger asks = new AtomicInteger();
             ret = Mono.fromFuture(() -> cache.get(loginId, id -> ask(id, asks)));
@@ -65,7 +78,7 @@ public class ClaimsCache {
     // keySmith was asked
     private CompletableFuture<EsqUserClaims> ask(String loginId, AtomicInteger asks) {
         if (asks.incrementAndGet() > 1) {
-            BizMeters.count("esq.biz.postern.oauth.total", "result", "stale");
+            BizMeters.count(meterName, "result", "stale");
             devLog.debug("ask: [{}] was evicted while asked for -- asking keySmith again", loginId);
         }
         return delegate.fetch(loginId).toFuture();
@@ -78,7 +91,7 @@ public class ClaimsCache {
         devLog.debug("evict: uid [{}], removed {}", uid, removed);
     }
 
-    int size() {
+    public int size() {
         return cache.size();
     }
 }

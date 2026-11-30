@@ -1,5 +1,9 @@
 Esquire paacMan Microservice
 
+11/29/2026 mir0n  v2.0.4 -- T6: code review -- the shared code in common, the per-socket limit
+PaacManApplication
+  - v2.0.4 -- the scan names backend.error in place of backend.exception (GlobalExceptionHandler moved)
+
 10/22/2026 mir0n  v2.0.1 -- paacMan: pacMan's commands served over the biz bus
 paacMan  (new project, esquire-paac-man)
   - pacMan's code, from its classes jar, with a bus face and no REST face

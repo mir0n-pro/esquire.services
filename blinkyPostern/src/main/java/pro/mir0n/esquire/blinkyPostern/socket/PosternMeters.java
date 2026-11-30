@@ -11,10 +11,13 @@
  *                   timers esq.postern.outer (frame in to answer out) and esq.postern.inner (the bus round trip),
  *                   both by op; commandSpan() opens the span 'postern <op>' (esq.op, esq.kind) and answered() tags
  *                   esq.status and ends it. No registry or no tracer -> no-ops
+ * 11/29/2026 mir0n  v2.0.4 -- cancelled(span): a command its socket closed under tags esq.status=cancelled and ends
+ *                   its span, nothing counted; openSockets() out; SocketCommand from blinkyPostern.dto
  */
 
 package pro.mir0n.esquire.blinkyPostern.socket;
 
+import pro.mir0n.esquire.blinkyPostern.dto.SocketCommand;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.Tracer;
@@ -53,10 +56,6 @@ public class PosternMeters {
         open.decrementAndGet();
     }
 
-    public int openSockets() {
-        return open.get();
-    }
-
     public Span commandSpan(SocketCommand command) {
         Span ret = null;
         if (tracer != null) {
@@ -82,9 +81,18 @@ public class PosternMeters {
         }
     }
 
+    //xxx: a command its socket closed under -- no answer frame goes out, so nothing is counted; only its span ends
+    public void cancelled(Span span) {
+        if (span != null) {
+            span.tag("esq.status", "cancelled");
+            span.end();
+        }
+    }
+
     public void busAnswered(String op, long sentMs) {
         if (registry != null) {
-            registry.timer("esq.postern.inner", "op", op).record(System.currentTimeMillis() - sentMs, TimeUnit.MILLISECONDS);
+            long elapsed = System.currentTimeMillis() - sentMs;
+            registry.timer("esq.postern.inner", "op", op).record(elapsed, TimeUnit.MILLISECONDS);
         }
     }
 }

@@ -1,5 +1,39 @@
 Esquire blinkyPostern Microservice
 
+11/29/2026 mir0n  v2.0.4 -- T6: code review -- the shared code in common, the per-socket limit
+BlinkyPosternConfig
+  - v2.0.4 -- BizBusClient, ClaimsCache, EvictionListener and WebClientUserClaimsClient from common; the claims cache
+    counts under esq.biz.postern.oauth.total; esq.blinky-postern.max-in-flight (default 100) and over-limit-wait-ms
+    (default 0) to the socket handler
+socket.PosternSocketHandler
+  - v2.0.4 -- maxInFlight and overLimitWaitMs in the constructor: a command over the socket's limit is held until a
+    place frees up, or with a wait answered 429 once it runs out (counted under its op); doOnCancel ends the span of a
+    command its socket closed under; BizBusClient and ClaimsCache from common, SocketCommand from blinkyPostern.dto
+socket.PosternSession
+  - v2.0.4 -- the per-socket limit: maxInFlight in the constructor (0 = no limit); admit(), hold(), unhold(),
+    heldCount(), release() -- a command over the limit is held, and each command leaving the bus starts the oldest
+    held one; close() drops the held ones
+socket.PosternMeters
+  - v2.0.4 -- cancelled(span): a command its socket closed under tags esq.status=cancelled and ends its span, nothing
+    counted; openSockets() out; SocketCommand from blinkyPostern.dto
+socket.PosternFrames
+  - v2.0.4 -- SocketCommand from blinkyPostern.dto
+dto.SocketCommand  (moved)
+  - v2.0.4 -- moved from blinkyPostern.socket to blinkyPostern.dto
+bus.BizBusClient  (removed)
+  - v2.0.4 -- the copy out; common's backend.messaging.biz.BizBusClient in its place
+oauth.ClaimsCache  (removed)
+  - v2.0.4 -- the copy out; common's backend.security.claims.ClaimsCache in its place
+oauth.EvictionListener  (removed)
+  - v2.0.4 -- the copy out; common's backend.security.claims.EvictionListener in its place
+oauth.IUserClaimsClient  (removed)
+  - v2.0.4 -- the copy out; common's backend.security.claims.IUserClaimsClient in its place
+oauth.WebClientUserClaimsClient  (removed)
+  - v2.0.4 -- the copy out; common's backend.security.claims.WebClientUserClaimsClient in its place
+resources/application.yml
+  - esq.blinky-postern.max-in-flight (BLINKY_POSTERN_MAX_IN_FLIGHT, default 100); esq.blinky-postern.over-limit-wait-ms
+     (BLINKY_POSTERN_OVER_LIMIT_WAIT_MS, default 0)
+
 11/29/2026 mir0n  v2.0.4 -- the socket in o11y: meters, traces, the boards
 socket.PosternMeters  (new)
   - v2.0.4 -- created: the socket's meters and its span per command -- the gauge esq.postern.sockets (through

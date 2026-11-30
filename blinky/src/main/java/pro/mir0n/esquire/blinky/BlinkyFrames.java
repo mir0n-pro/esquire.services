@@ -8,10 +8,13 @@
  *  History:
  * 11/27/2026 mir0n  v2.0.4 -- created: the JSON text frames, the client's side -- commandFrame() and answerOf(),
  *                   the field names of blinkyPostern
+ * 11/29/2026 mir0n  v2.0.4 -- the frame types from blinky.dto
  */
 
 package pro.mir0n.esquire.blinky;
 
+import pro.mir0n.esquire.blinky.dto.BlinkyCommand;
+import pro.mir0n.esquire.blinky.dto.BlinkyAnswer;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.util.LinkedHashMap;

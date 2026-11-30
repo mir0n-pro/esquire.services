@@ -906,6 +906,18 @@ or move focus in again once loading ends.
 
 **Raised:** 2026-10-18, the v2.0.0 OKE e2e run.
 
+### CD-35 -- The Explorer on the socket
+
+blinkyPostern serves money commands over a WebSocket, and blinky is its client for programs and the command line.
+The Explorer still sends every money command over REST. The browser could open the socket too.
+
+- The browser holds only a session cookie, never the token. So the BFF has to read the session at the upgrade
+  request and pass the token on, the way it does for `/api/*`.
+- explorer `backend` and `frontend`; a TypeScript client with the same interface as blinky's `IBlinkyClient`.
+
+What it would cost: a second path for the same commands in the browser, and a socket held per open Explorer tab.
+What it would give: the money dialogs could send several commands without waiting for each answer.
+
 ### CD-24 -- Biz-domain isolation: the account's fast state kept apart from the account as an entity
 
 **An account carries two states at once, and they have different meanings and different behaviour.** The

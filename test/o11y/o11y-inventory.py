@@ -24,6 +24,7 @@
 #                   HERALD_TREE), a missing Herald tree an error; _stream_name() reads LOG_SERVICES from the
 #                   profile's launcher when the env has none and matches with the hyphens ignored; the five
 #                   blinkyPostern signals described
+# 11/29/2026 mir0n  v2.0.4 -- CALL_PATTERNS: new ClaimsCache( -- a counter under the name its service passes
 """
 The Esquire o11y ASSET INVENTORY -- one row per signal we collect, with its coverage.
 
@@ -503,6 +504,8 @@ CALL_PATTERNS = [
     (r'(?:registry|meterRegistry)\.gauge\s*\(', "gauge"),
     # Gauges owns Gauge.builder (T7), so Gauges.register IS the gauge call site (EsqGauge.register on 1.2).
     (r'(?:EsqGauge|Gauges)\.register\s*\(', "gauge"),
+    # the claims cache (common) counts hit / miss / stale under the name its service passes to the constructor
+    (r'new ClaimsCache\s*\(', "counter"),
     (r'@EsqTraced\s*\(', "span"),
     (r'(?:Esq)?TraceMark\.around\w*\s*\(', "span"),
 ]

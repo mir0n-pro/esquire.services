@@ -874,6 +874,18 @@ services:
       retries: 10
       start_period: 30s
     environment:
+      # the service's own knobs from application.yml, at its defaults; the bus legs' values are the topology's
+      - BLINKY_POSTERN_BIZ_TIMEOUT_S=30
+      - BLINKY_POSTERN_BIZ_MAX_PENDING=10000
+      - BLINKY_POSTERN_BIZ_SWEEP_MS=500
+      - BLINKY_POSTERN_OAUTH_CLAIMS_TIMEOUT_MS=5000
+      - BLINKY_POSTERN_OAUTH_CONNECT_TIMEOUT_MS=2000
+      - BLINKY_POSTERN_SERVICE_TIMES=true
+      - BLINKY_POSTERN_MAX_IN_FLIGHT=100
+      - BLINKY_POSTERN_OVER_LIMIT_WAIT_MS=0
+      - BLINKY_POSTERN_APP_ROLE=BLINKY
+      - BLINKY_POSTERN_SOCKET_PATH=/socket
+      - MANAGEMENT_SERVER_PORT=8090
       - BLINKY_POSTERN_PORT=7071
       - LOG_LEVEL_DEVELOP=${LOG_LEVEL_DEVELOP:-DEBUG}
       - LOG_LEVEL_MSG=${LOG_LEVEL_MSG:-INFO}

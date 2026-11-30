@@ -1,5 +1,6 @@
 package pro.mir0n.esquire.gateway.bus;
 
+import pro.mir0n.esquire.backend.messaging.biz.BizBusClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.PlainJWT;

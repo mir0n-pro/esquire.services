@@ -8,10 +8,12 @@
  *  History:
  * 11/27/2026 mir0n  v2.0.4 -- created: one input line as a command -- a JSON command or a money verb (deposit,
  *                   withdrawal, transfer) with the amount typed positive; null for a blank or # line
+ * 11/29/2026 mir0n  v2.0.4 -- the frame types from blinky.dto
  */
 
 package pro.mir0n.esquire.blinky;
 
+import pro.mir0n.esquire.blinky.dto.BlinkyCommand;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;

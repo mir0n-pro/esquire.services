@@ -6,6 +6,7 @@ import reactor.core.Disposable;
 import reactor.core.Disposables;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -15,7 +16,7 @@ class PosternSessionTest {
     @Test
     @DisplayName("a correlation id already in flight is refused; untracked, it can be used again")
     void track() {
-        PosternSession session = new PosternSession("s1", "mainadmin");
+        PosternSession session = new PosternSession("s1", "mainadmin", 0);
         Disposable first = Disposables.single();
         assertTrue(session.track("c-1", first));
         assertFalse(session.track("c-1", Disposables.single()));
@@ -26,7 +27,7 @@ class PosternSessionTest {
     @Test
     @DisplayName("closing drops the commands in flight, ends the frames, and nothing goes out after")
     void close() {
-        PosternSession session = new PosternSession("s1", "mainadmin");
+        PosternSession session = new PosternSession("s1", "mainadmin", 0);
         Disposable a = Disposables.single();
         Disposable b = Disposables.single();
         session.track("c-1", a);
@@ -39,5 +40,24 @@ class PosternSessionTest {
         assertEquals(0, session.inFlightCount());
         List<String> frames = session.frames().collectList().block(Duration.ofSeconds(2));
         assertEquals(List.of("one"), frames);
+    }
+
+    @Test
+    @DisplayName("limit: places on the bus go to held commands oldest first; a closed socket drops the held ones")
+    void limitOrder() {
+        PosternSession session = new PosternSession("s1", "mainadmin", 1);
+        List<String> started = new ArrayList<>();
+        assertTrue(session.admit());
+        assertFalse(session.admit());
+        Runnable second = () -> started.add("second");
+        Runnable third = () -> started.add("third");
+        session.hold(second);
+        session.hold(third);
+        session.release();
+        assertEquals(List.of("second"), started);
+        session.close();
+        session.release();
+        assertEquals(List.of("second"), started, "a closed socket starts nothing more");
+        assertEquals(0, session.heldCount());
     }
 }

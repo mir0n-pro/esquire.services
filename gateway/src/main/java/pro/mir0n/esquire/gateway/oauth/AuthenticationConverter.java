@@ -15,10 +15,12 @@
  *                   and the claims-mode converter out
  * 11/23/2026 mir0n  v2.0.3 -- the preferred_username claim name is EsqConstants.JWT_CLAIM_PREFERRED_USERNAME;
  *                   the own CLAIM_PREFERRED_USERNAME out
+ * 11/29/2026 mir0n  v2.0.4 -- ClaimsCache from common (backend.security.claims)
  */
 
 package pro.mir0n.esquire.gateway.oauth;
 
+import pro.mir0n.esquire.backend.security.claims.ClaimsCache;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationServiceException;
