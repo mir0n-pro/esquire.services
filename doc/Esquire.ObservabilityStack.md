@@ -231,6 +231,8 @@ Beyond the header identity, Esquire emits an actual distributed trace. Every ser
 
 The Gateway is the root of the trace. From there the id flows to every downstream service and, crucially, **across the messaging bus**: a bus hop is recorded as a *producer* span on the sender and a *consumer* span on the receiver, so a message's journey -- an entity broadcast fanning out to every replica, an audit write, a KeyCloak sync -- reads as one connected trace rather than disjoint fragments.
 
+The socket is a second root. blinkyPostern opens one span per command (`postern esq-acct`, tagged with the op, the kind and the answer's status) and sends that span's trace id over the biz bus as the command's correlation id. Herald writes the correlation id as the trace id of the traceparent it puts on the message. So paacMan's work, auKeep's audit write and the answer coming back all land in the trace the postern opened. A command sent with any other id would leave paacMan's spans in a trace of their own, with a parent that lives in another one. The rule is the gateway's rule: **traceId == Correlation ID**.
+
 Which instance did the work is visible per span: in the trace view each span is badged by the service **instance** (its rod-id, `<app>.<instance>`), so the two replicas of a service are told apart -- while logs and metrics keep the plain, logical service name for aggregation.
 
 Services opt individual operations into the trace with a single mark (an `@EsqTraced` annotation or an `EsqTraceMark` call), which shows up as its own span nested in the request: the service transaction, the cache apply, the account posting, the KeyCloak call.
@@ -321,6 +323,19 @@ The four headers come from two pairs of filters at two tiers. Each timer answers
 
 The derived bands (`net`, `gw_self`, `in_cluster`, `srv_self`, `srv_inner`) are not headers; they're computed at consumption time by subtracting adjacent layer values. The hauberk harness's `PerformanceMatrix` does this automatically and prints per-URL summary blocks; see `services/doc/Esquire.Haubergeon.md` for the consumer view.
 
+#### The socket's timers
+
+blinkyPostern has no response headers to carry the four timers: an answer is a frame on a socket. It measures its own pair instead, and the frame carries the service's.
+
+-   **`esq.postern.outer`**: from the command frame in to its answer frame out. It holds the claims read, the bus round trip and the answer.
+-   **`esq.postern.inner`**: the bus round trip alone, from the send to paacMan's answer. The gap between the two is the postern's own work plus a claims-cache miss.
+-   **`esq.postern.commands.total`**: every frame that got an answer, by op and status. A frame that is not a command counts under the op `bad-frame`, whatever op it named. That text comes from the client, and a tag value per client string would have no end.
+-   **`esq.postern.sockets`**: the signed-in sockets open now, per replica.
+
+The service's two times come back in the answer frame, as `outerMs` and `innerMs`. The postern asks paacMan for them on every command. The switch is `esq.blinky-postern.service-times`, on by default on every shape. The gateway's Master Switch, below, stays off outside docker. The cost is the same as there: paacMan times its JPA work for each command.
+
+Both timers ride the histogram switch like the four bands, so their p95 needs `ESQ_METRICS_HISTOGRAMS`. The framework does not know them by name: blinkyPostern lists them in its own `application.yml`, under `esquire.observability.metrics.histogram-timers`. Any service can give its own timers percentiles the same way.
+
 #### Selective Visibility
 
 To avoid leaking internal timing data and saving on overhead, the four timer headers are optional.
@@ -344,6 +359,7 @@ To avoid leaking internal timing data and saving on overhead, the four timer hea
 | *Esq-Srv-Inner-{X}-Time*                           | *Header.* <br>Optional inner-aspect decomposition (e.g., -DB-, -JMS-, -Cache-).      | Added alongside the umbrella `Esq-Srv-Inner-Time`, not in place of it.     |
 | *esquire. gateway.<br>service-metrics<br>.enabled* | *Gateway configuration.*<br>The "Master Switch".                                     | Disabled by default                                                        |
 | *processingTime*                                   | *Error Problem Detail.* <br>Request processing time                                  | Same value as for *X-Response-Time*, does not require to be "triggered.*"* |
+| *esq.blinky-postern.<br>service-times*             | *blinkyPostern configuration.*<br>Ask paacMan for its two service times.            | On by default. The answer frame carries *outerMs* and *innerMs*.           |
 
 ### 4. Error Report (The RFC 7807/9457)
 
@@ -394,10 +410,12 @@ Here is a breakdown of the error handling essentials that were established:
 
 Every signal Esquire collects is catalogued -- one row per asset, with what emits it, what it is for, and whether it is drawn on a dashboard -- regenerated by `test/o11y/o11y-inventory.py`. **One sheet per deployment**, because a deployment decides who carries the signals:
 
-- [`Esquire.ObservabilityStack.Inventory.csv`](Esquire.ObservabilityStack.Inventory.csv) -- the classic stack. **128 assets:** 102 metrics (20 counters, 9 timers, 3 gauges, 2 histograms, 1 summary, 7 scrape jobs, 60 dependency metrics from the JVM / DB / broker / Keycloak / BFF), 18 traced operations (named spans -- each is both a span and a metric), and **8 log streams**.
-- [`Esquire.ObservabilityStack.Inventory.Compact.csv`](Esquire.ObservabilityStack.Inventory.Compact.csv) -- the compact stack. **125 assets:** the same metrics and the same traced operations, and **5 log streams**.
+- [`Esquire.ObservabilityStack.Inventory.csv`](Esquire.ObservabilityStack.Inventory.csv) -- the classic stack. **135 assets:** 107 metrics (22 counters, 10 timers, 5 gauges, 2 histograms, 1 summary, 7 scrape jobs, 60 dependency metrics from the JVM / DB / broker / Keycloak / BFF), 19 traced operations (named spans -- each is both a span and a metric), and **9 log streams**.
+- [`Esquire.ObservabilityStack.Inventory.Compact.csv`](Esquire.ObservabilityStack.Inventory.Compact.csv) -- the compact stack. **132 assets:** the same metrics and the same traced operations, and **6 log streams**.
 
-The metrics are identical because the code is identical. What differs is the log pillar: a stdout stream belongs to a PROCESS, and the compact stack runs five of them.
+The metrics are identical because the code is identical. What differs is the log pillar: a stdout stream belongs to a PROCESS, and the compact stack runs six of them.
+
+The scan reads the services and the Herald modules their poms declare. Herald is a tree of its own, so its location is `HERALD_TREE` or the sibling `herald` folder. Without it the script stops: the keep sink's meters are Herald's code, and a sheet without them would look complete.
 
 Consult it before adding a signal: the odds are the one you want already exists.
 
@@ -476,7 +494,7 @@ A meter carries two tags, because a reader asks two different questions:
 
 | tag | answers | example |
 |---|---|---|
-| `application` | which **process** emitted it | `mesnie`, `gateward`, `pacman`, `aukeep` |
+| `application` | which **process** emitted it | `mesnie`, `gateward`, `pacman`, `aukeep`, `blinkypostern` |
 | `service` | which **Esquire service** did the work | `enyman`, `keysmith`, `kcmaster`, `gateway`, `biztree` |
 
 On the classic stack the two are equal, and every board reads exactly as it always did. On the compact stack

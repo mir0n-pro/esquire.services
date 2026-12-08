@@ -1,6 +1,120 @@
 Esquire Frameworks(tm) 2.0
 Esquire services
 
+v2.0.4-2612.0813  v2.0.4 -- finalization: the docs describe the WebSocket face
+    :Doc:         Esquire.Auth.md
+                  Esquire.ContinuingDev.md
+                  Esquire.DevProcess.md
+                  Esquire.DevSetup.md
+                  Esquire.GrafanaGuide.md
+                  Esquire.Haubergeon.md
+                  Esquire.HighAvailability.md
+                  Esquire.TestingStack.md
+                  Esquire.WebSocket.md
+                  services.configuring.md
+                  v2.0.x.Goals.md
+                  v2.0.x.Planning.md
+    Components:   doc,
+                  compose,
+                  compose-compact,
+                  k8s,
+                  k8s-compact
+
+v2.0.4-2612.0800  v2.0.4 -- T8: blinkyPostern on OKE
+    :Feature:     blinkyPostern runs on OKE, two instances behind the OKE ingress, at
+                  wss://blinky.esquire.mir0n.pro/socket
+    :Doc:         Esquire.WebSocket.md
+    Components:   blinky,
+                  hauberk,
+                  k8s-oci,
+                  k8s-oci-compact,
+                  o11y
+
+v2.0.4-2611.2923  v2.0.4 -- T7: the postern's edge
+    :Feature:     blinkyPostern can take its sockets on its own load balancer, with no ingress in front and
+                  its own TLS (wss://); each deployment picks this or the ingress in its settings
+    :Config:      local k8s keeps the ingress; a script makes the local certificate for the other way
+    :Config:      blinky scripts send a deposit and a withdrawal on docker and local k8s, either way in
+    :Doc:         Esquire.WebSocket.md
+    Components:   blinkyPostern,
+                  blinky,
+                  compose,
+                  compose-compact,
+                  k8s,
+                  k8s-compact
+
+v2.0.4-2611.2919  v2.0.4 -- T6: code review
+    :Feature:     blinkyPostern limits how many commands one socket has waiting at once; a command over the
+                  limit waits for a free place, or is refused after a set time
+    :Fix:         a socket command cut off by its socket closing ends its trace
+    :Fix:         blinky reports a command sent while the socket closes as closed, not as unanswered
+    :Fix:         blinky's socket stays open when a caller times out its wait for the close
+    :Refactoring: the user claims cache and the money command client are one shared copy, used by the
+                  gateway, gateWard and blinkyPostern
+    :Refactoring: the error handler of the services sits with the errors it handles
+    :Config:      blinkyPostern and gateWard's deploy files list each of the service's own settings; the
+                  message bus settings stay in the bus topology
+    :Doc:         Esquire.ContinuingDev.md
+    Components:   common,
+                  gateway,
+                  gateWard,
+                  blinkyPostern,
+                  blinky,
+                  bizTree,
+                  enyMan,
+                  keySmith,
+                  pacMan,
+                  paacMan,
+                  compose,
+                  compose-compact,
+                  k8s,
+                  k8s-compact,
+                  o11y
+
+v2.0.4-2611.2900  v2.0.4 -- the socket in o11y
+    :Feature:     blinkyPostern counts its sockets and commands and times each command
+    :Feature:     a socket command is one trace, from the postern through paacMan and back
+    :Feature:     the socket's answers carry paacMan's two service times
+    :Config:      Prometheus collects blinkyPostern on docker and local k8s, classic and compact
+    :Config:      the services board has a socket row; the topology board draws blinkyPostern under KeyCloak,
+                  with longer bus lanes and the broker below them
+    :Config:      the o11y switches, the o11y check and the health smoke include blinkyPostern
+    :Doc:         Esquire.ObservabilityStack.md
+                  Esquire.ObservabilityStack.Inventory.csv
+                  Esquire.ObservabilityStack.Inventory.Compact.csv
+                  Esquire.GrafanaGuide.md
+                  Esquire.TestingStack.md
+    Components:   blinkyPostern,
+                  common,
+                  compose,
+                  compose-compact,
+                  k8s,
+                  k8s-compact,
+                  o11y
+
+v2.0.4-2611.2817  v2.0.4 -- T1-T4: the socket face
+    :Feature:     blinkyPostern, a new service: a WebSocket where a user with the BLINKY role sends money
+                  commands and gets each answer back on the same socket
+                  blinky, simple CLI WebSocket client
+    Components:   blinkyPostern,
+                  blinky,
+                  keycloak,
+                  hauberk,
+                  compose,
+                  compose-compact,
+                  k8s,
+                  k8s-compact,
+                  o11y
+
+v2.0.4-2611.2712  v2.0.4 -- T0: the BLINKY role
+    :Feature:     the access profile has an Apps tab, listing the apps a user may run
+    :Feature:     a kind for app roles and permissions, next to the admin and tool ones
+    :Config:      the database image pin moves to v2.0.4-2611.2712, the release of the BLINKY role
+    :Doc:         Esquire.ContinuingDev.md
+    Components:   common,
+                  postgres,
+                  doc
+
 v2.0.3-2611.2602  v2.0.3 -- finalization: the docs describe one kind of sign-in
     :Doc:         README.md
                   Releases.md

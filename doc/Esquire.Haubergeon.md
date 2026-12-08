@@ -123,7 +123,7 @@ other gateways; Esquire's hauberk leaves it at the default.
 
 ## Simulation catalog
 
-The hauberk ships 20 Simulations. Discover at runtime via
+The hauberk ships 21 Simulations. Discover at runtime via
 `hauberk.cmd list`; each is a Java class under
 `src/main/java/.../hauberk/simulations/`.
 
@@ -145,8 +145,9 @@ The hauberk ships 20 Simulations. Discover at runtime via
 | `UpdateLoadSimulation` | Random `POST /esq-cmd-save` postal-address updates |
 | `CreateLoadSimulation` | `CreateUser + DeleteEntity` at the deepest office in the playground |
 | `MoveLoadSimulation` | Oscillates `w1-l3` between L1 and `w1-l2` (move-concurrency stress) |
-| `TxLoadSimulation` | Deposit + Withdrawal cycles against random accounts (net-zero per iter) |
-| `SuperLoadSimulation` | Runs all 5 above scenarios in parallel against a shared playground (a "super" sim that orchestrates 5 sims; per-scenario output) |
+| `TxLoadSimulation` | Deposit, a transfer A -> B -> A, and a withdrawal, on random accounts (net-zero per iter) |
+| `SocketTxLoadSimulation` | The `tx-load` cycle over the blinkyPostern WebSocket: one socket per worker, signed in as the Test Driver, one command in flight per socket. Needs `postern.socket` in the target's properties. See [Esquire.WebSocket.md](Esquire.WebSocket.md#the-load-test) |
+| `SuperLoadSimulation` | Runs the REST load scenarios above in parallel against a shared playground (a "super" sim that orchestrates them; per-scenario output). The socket sim is not part of it |
 
 ### Setup / teardown
 
@@ -206,6 +207,9 @@ everything else from `hauberk.properties`.
 
 `hauberk-compact.properties` and `hauberk-k8s-compact.properties` -- the
 same overlays for the compact shape, on docker and on local k8s.
+
+Each target sets `postern.socket`, the blinkyPostern socket's address
+(`wss://blinky.esquire.mir0n.pro/socket` on OKE). Only the socket sim reads it.
 
 The utility has no per-client flags.
 

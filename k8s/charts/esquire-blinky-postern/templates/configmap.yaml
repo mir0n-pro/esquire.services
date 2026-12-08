@@ -1,0 +1,54 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-blinky-postern-config
+  labels:
+    app: {{ .Release.Name }}-blinky-postern
+data:
+  BLINKY_POSTERN_PORT:        {{ .Values.containerPort | quote }}
+  SPRING_PROFILES_ACTIVE:     {{ .Values.springProfilesActive | default "" | quote }}
+  MANAGEMENT_SERVER_PORT:     {{ .Values.service.managementPort | quote }}
+  BLINKY_POSTERN_SOCKET_PATH: {{ .Values.socket.path | quote }}
+  BLINKY_POSTERN_APP_ROLE:    {{ .Values.socket.appRole | quote }}
+  KEYCLOAK_HOST:              {{ .Values.keycloak.host | quote }}
+  KEYCLOAK_PORT:              {{ .Values.keycloak.port | quote }}
+  KEYCLOAK_PATH:              {{ .Values.keycloak.path | default "" | quote }}
+  KEYCLOAK_REALM:             {{ .Values.keycloak.realm | quote }}
+  KEYSMITH_HOST:              {{ .Values.backends.keysmithHost | quote }}
+  KEYSMITH_PORT:              {{ .Values.backends.keysmithPort | quote }}
+  BLINKY_POSTERN_OAUTH_CACHE_IDLE_MS: {{ .Values.oauth.cacheIdleMs | quote }}
+  TOPOLOGY_IMPORT:            {{ .Values.topologyImport | quote }}
+  BIZ_BUS_ID:                 {{ .Values.biz.busId | quote }}
+  BIZ_SLOT_ID:                {{ .Values.biz.slotId | quote }}
+  LOG_LEVEL_ROOT:             {{ .Values.logging.levelRoot | quote }}
+  LOG_LEVEL_SF:               {{ .Values.logging.levelSf | quote }}
+  LOG_LEVEL_MIR0N:            {{ .Values.logging.levelMir0n | quote }}
+  LOG_LEVEL_DEVELOP:          {{ .Values.logging.levelDevelop | quote }}
+  LOG_LEVEL_MSG:              {{ .Values.logging.levelMsg | quote }}
+  LOG_LEVEL_AMQ:              {{ .Values.logging.levelAmq | quote }}
+  LOG_LEVEL_JMS:              {{ .Values.logging.levelJms | quote }}
+  DEVELOP_LOG_PATH:           {{ .Values.logging.developLogPath | quote }}
+  MSG_LOG_PATH:               {{ .Values.logging.msgLogPath | quote }}
+  ESQ_OBSERVABILITY_ENABLED:  {{ .Values.observability.enabled | quote }}
+  # an empty pillar switch follows the master; any explicit value (false included) wins
+  ESQ_TRACING_ENABLED:        {{ if eq (toString .Values.observability.tracingEnabled) "" }}{{ .Values.observability.enabled | quote }}{{ else }}{{ .Values.observability.tracingEnabled | quote }}{{ end }}
+  ESQ_METRICS_ENABLED:        {{ if eq (toString .Values.observability.metricsEnabled) "" }}{{ .Values.observability.enabled | quote }}{{ else }}{{ .Values.observability.metricsEnabled | quote }}{{ end }}
+  ESQ_METRICS_HISTOGRAMS:     {{ .Values.observability.metricsHistograms | quote }}
+  ESQ_METRICS_BANDWIDTH:      {{ .Values.observability.metricsBandwidth | quote }}
+  ESQ_METRICS_BUSINESS:       {{ .Values.observability.metricsBusiness | quote }}
+  ESQ_OTLP_ENDPOINT:          {{ .Values.tracing.otlpEndpoint | quote }}
+  ESQ_TRACING_SAMPLING_RATIO: {{ .Values.tracing.samplingRatio | quote }}
+  ESQ_TRACING_MARKS_ENABLED:  {{ .Values.tracing.marksEnabled | quote }}
+  ESQ_MSG_BUS_ALIVE_TRACE:    {{ .Values.tracing.msgBusAliveTrace | quote }}
+  ESQ_TRACING_EXCLUDED_PATHS: {{ .Values.tracing.excludedPaths | quote }}
+  # the service's own knobs from application.yml, at its defaults; the bus legs' values are the topology's
+  BLINKY_POSTERN_BIZ_TIMEOUT_S:             {{ .Values.biz.timeoutSeconds | quote }}
+  BLINKY_POSTERN_BIZ_MAX_PENDING:           {{ .Values.biz.maxPending | quote }}
+  BLINKY_POSTERN_BIZ_SWEEP_MS:              {{ .Values.biz.sweepMs | quote }}
+  BLINKY_POSTERN_OAUTH_CLAIMS_TIMEOUT_MS:   {{ .Values.oauth.claimsTimeoutMs | quote }}
+  BLINKY_POSTERN_OAUTH_CONNECT_TIMEOUT_MS:  {{ .Values.oauth.connectTimeoutMs | quote }}
+  BLINKY_POSTERN_MAX_IN_FLIGHT:             {{ .Values.socket.maxInFlight | quote }}
+  BLINKY_POSTERN_OVER_LIMIT_WAIT_MS:        {{ .Values.socket.overLimitWaitMs | quote }}
+  BLINKY_POSTERN_SERVICE_TIMES:             {{ .Values.socket.serviceTimes | quote }}
+  BLINKY_POSTERN_TLS_CERT:                  {{ printf "file:%s/tls.crt" .Values.tls.mountPath | quote }}
+  BLINKY_POSTERN_TLS_KEY:                   {{ printf "file:%s/tls.key" .Values.tls.mountPath | quote }}

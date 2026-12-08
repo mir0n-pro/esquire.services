@@ -8,6 +8,8 @@
  *  History:
  * 08/12/2026 mir0n  created: keySmith's @ComponentScan / @EntityScan / @EnableJpaRepositories, the one place its
  *                   packages are named; excludes KeySmithApplication and AuditConfig from the scan
+ * 11/29/2026 mir0n  v2.0.4 -- the scan names backend.error in place of backend.exception (GlobalExceptionHandler
+ *                   moved)
  */
 
 package pro.mir0n.esquire.keySmith;
@@ -41,7 +43,7 @@ import pro.mir0n.esquire.keySmith.audit.AuditConfig;
                 "pro.mir0n.esquire.keySmith",
                 "pro.mir0n.esquire.backend.service",
                 "pro.mir0n.esquire.backend.security",
-                "pro.mir0n.esquire.backend.exception"
+                "pro.mir0n.esquire.backend.error"
         },
         excludeFilters = @ComponentScan.Filter(
                 type = FilterType.ASSIGNABLE_TYPE,

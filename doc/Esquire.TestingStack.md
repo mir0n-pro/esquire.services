@@ -19,10 +19,10 @@ The Esquire framework spans Java microservices, a Node.js BFF, an Angular SPA + 
       <td width="8%"><img src="logo/junit.svg" alt="Alt text" height="24"></td>
       <td>Java unit + service</td><td><b>JUnit 5</b> + <b>Mockito</b> + <b>AssertJ</b></td>
       <td><code>services/*</code></td>
-      <td><b>562</b> <code>@Test</code> methods across <b>81</b> classes</td>
+      <td><b>616</b> <code>@Test</code> methods across <b>92</b> classes</td>
   </tr>
-  <tr><td><img src="logo/jacoco.svg" alt="Alt text" height="24"></td><td>Java code coverage (a test of the tests)</td><td><b>JaCoCo</b></td><td><code>services/*</code> &rarr; <code>test/JaCoCo</code></td><td><b>12</b> per-module line / branch reports (unit + in-JVM ITs)</td></tr>
-  <tr><td><img src="logo/hauberk.svg" alt="Alt text" height="24"> <img src="logo/gatling.svg" alt="Alt text" height="24"></td><td>Running-stack load / stress / race-repro</td><td><b>Haubergeon</b> (on <b>Gatling 3.13</b> Java DSL)</td><td><code>services/hauberk</code></td><td><b>20</b> self-validating Simulations (smoke / load / super / race-repro / message-loss / HA) + 3 JUnit catalog tests</td></tr>
+  <tr><td><img src="logo/jacoco.svg" alt="Alt text" height="24"></td><td>Java code coverage (a test of the tests)</td><td><b>JaCoCo</b></td><td><code>services/*</code> &rarr; <code>test/JaCoCo</code></td><td><b>14</b> per-module line / branch reports (unit + in-JVM ITs)</td></tr>
+  <tr><td><img src="logo/hauberk.svg" alt="Alt text" height="24"> <img src="logo/gatling.svg" alt="Alt text" height="24"></td><td>Running-stack load / stress / race-repro</td><td><b>Haubergeon</b> (on <b>Gatling 3.13</b> Java DSL)</td><td><code>services/hauberk</code></td><td><b>21</b> self-validating Simulations (smoke / load / super / socket / race-repro / message-loss / HA) + 3 JUnit catalog tests</td></tr>
   <tr><td><img src="logo/hauberk.svg" alt="Alt text" height="24"> <img src="logo/gatling.svg" alt="Alt text" height="24"></td><td>Running-stack integration matrices</td><td><b>Bash</b> driver + <code>psql</code> / <code>sqlplus</code> / <code>kubectl</code> (drives the <b>hauberk</b> <code>EntitySmoke</code> workload)</td><td><code>services/test</code></td><td><b>~27-cell</b> audit matrix (audit sink x primary DB x environment) + a <b>bus health</b> readiness/liveness chaos smoke</td></tr>
   <tr><td><img src="logo/vitest.svg" alt="Alt text" height="24"></td><td>Node.js (BFF)</td><td><b>Vitest</b> + <b>Supertest</b></td><td><code>explorer/backend</code></td><td><b>47</b> specs across <b>5</b> files (config / cache / trace / tokens / W3C trace-id conformance)</td></tr>
   <tr><td><img src="logo/karma.svg" alt="Alt text" height="24"> <img src="logo/jasmine.svg" alt="Alt text" height="24"></td><td>Angular SPA</td><td><b>Karma</b> + <b>Jasmine</b> (<code>ng test</code>)</td><td><code>explorer/frontend</code></td><td><b>25</b> <code>it()</code> specs in <b>4</b> files</td></tr>
@@ -34,7 +34,7 @@ The Esquire framework spans Java microservices, a Node.js BFF, an Angular SPA + 
 
 ## Java unit + service tests — JUnit 5 / Mockito / AssertJ
 
-**Used in:** every `services/*` module (common, audit, bizTree, enyMan, pacMan, paacMan, keySmith, kcMaster, gateway, mesnie, gateWard, auKeep) and in the hauberk module's catalog contract test. The utilities, the recoverable cache, the messaging bus, its transports and the keep engine took their tests with them to [Armoury](https://github.com/mir0n-pro/armoury) and [Herald](https://github.com/mir0n-pro/herald).
+**Used in:** every `services/*` module (common, audit, bizTree, enyMan, pacMan, paacMan, keySmith, kcMaster, gateway, mesnie, gateWard, auKeep, blinkyPostern, blinky) and in the hauberk module's catalog contract test. The utilities, the recoverable cache, the messaging bus, its transports and the keep engine took their tests with them to [Armoury](https://github.com/mir0n-pro/armoury) and [Herald](https://github.com/mir0n-pro/herald).
 
 **What for:** classic unit + service-layer tests. Mock repositories, transaction templates, JMS publishers, KC clients; assert behavior against the mocked collaborators. Test files end in `Test.java` and live next to the production code under `src/test/java/`.
 
@@ -46,7 +46,7 @@ The Esquire framework spans Java microservices, a Node.js BFF, an Angular SPA + 
 
 | Module | `@Test` methods | Notes |
 |---|---|---|
-| common | 215 | core framework: entity / field utils, roles storage, access profile, validators, request-context guard, the metrics and trace-context checks |
+| common | 234 | core framework: entity / field utils, roles storage, access profile, validators, request-context guard, the metrics and trace-context checks, and the code the gates share: the claims cache, its keySmith client, and the biz bus client |
 | audit | 22 | the audit rules on the generic keep engine: `AuditSqlTest`, `AuditKeepDirectorTest`, `AuditBusBridgeTest`, `AuditKindsTest` |
 | bizTree | 67 | includes the receiver-side freshness guard (`MessageHandlerHubGuardTest`) and the cache-statement arity check (`InsertNodeArityTest`) |
 | enyMan | 75 | -- |
@@ -54,11 +54,13 @@ The Esquire framework spans Java microservices, a Node.js BFF, an Angular SPA + 
 | paacMan | 4 | the bus face: a command in, the claims checked, the answer and its status out (`BizRequestHandlerTest`); the account code is pacMan's and is tested there |
 | keySmith | 29 | -- |
 | kcMaster | 21 | the request handler and the KeyCloak calls: create, update, delete |
-| gateway | 61 | gateway typically light on JUnit; reactive WebFlux code is harder to mock-test cleanly |
+| gateway | 47 | gateway typically light on JUnit; reactive WebFlux code is harder to mock-test cleanly |
 | auKeep | 1 | the audit-bus consumer integration test (real Postgres + ActiveMQ via Testcontainers) |
 | mesnie | 5 | the composed write program: the composition itself and the identity gateway it hands to keySmith |
 | gateWard | 8 | the composed read program: the tree routes answered locally, and the gateway wiring around them |
-| **total** | **562** | across **81** classes |
+| blinkyPostern | 27 | the socket: sign-in and refusal, the frames, the commands in flight, the meters and the span per command; the claims cache and the bus client are tested in common |
+| blinky | 22 | the socket client and its command line: the sign-in, the frames, the answers matched back, the input lines |
+| **total** | **616** | across **92** classes |
 
 **Coverage tooling — JaCoCo.** Line / branch coverage of this Java tier is measured with **JaCoCo** (0.8.13, wired in the parent `pom.xml`: `prepare-agent` + `report`). It counts whatever runs in the forked test JVM — the unit tests **and** the in-JVM Testcontainers / `@SpringBootTest` integration tests; e2e and hauberk drive a separately deployed stack, so they fall outside its reach. Reports are written to `services/test/JaCoCo/<artifactId>` (deliberately outside module `target/`, so `mvn clean` keeps them). Run via `build-with-JaCoCo.bat` (`mvn clean test`) and browse `test/JaCoCo/framed.html`. Coverage is a signal, not a build gate; mutation testing (PIT) is not used.
 
@@ -76,7 +78,7 @@ The Esquire framework spans Java microservices, a Node.js BFF, an Angular SPA + 
 
 **Pattern:** Each Simulation extends `HauberkSimulation` (abstract base — pulls up lazy KC token, instrumented `httpProtocol`, perf-matrix flush). Reusable `ChainBuilder` atoms compose into `ScenarioBuilder` flows. `@SimulationInfo("...")` annotation supplies the catalog description; presence enforced by `SimulationCatalogContractTest` (JUnit 5).
 
-**Coverage:** 20 Simulations + 36 reusable Chains + 3 JUnit catalog-contract tests. `@SimulationInfo` descriptions are held under a 90-char `hauberk list` cap enforced by `SimulationCatalogContractTest`.
+**Coverage:** 21 Simulations + 41 reusable Chains + 3 JUnit catalog-contract tests. `@SimulationInfo` descriptions are held under a 90-char `hauberk list` cap enforced by `SimulationCatalogContractTest`.
 
 **Esquire-org standard:** Gatling is the chosen framework for all integration / stress / load / race-repro testing across the project (see *Why this many frameworks* below for the rationale). See [Esquire.Haubergeon.md](Esquire.Haubergeon.md) for the harness reference — build / run / catalog / vocabulary.
 
@@ -84,7 +86,7 @@ The Esquire framework spans Java microservices, a Node.js BFF, an Angular SPA + 
 
 ## Running-stack integration matrices — Bash-driven over the running stack
 
-Sits right beside the Haubergeon harness above — **same running stack, different question.** Haubergeon asks *how fast / does it survive concurrency*; these matrices ask *did the data land where the configuration says it should*. They reuse ONE hauberk workload (`EntitySmoke`) as the probe and assert the result in the database across a grid of configurations. (This is the tier that can look like a hauberk duplicate but is not: Haubergeon = 22 Gatling Simulations under `services/hauberk`; this = ~27 Bash-orchestrated **config cells** under `services/test`.)
+Sits right beside the Haubergeon harness above — **same running stack, different question.** Haubergeon asks *how fast / does it survive concurrency*; these matrices ask *did the data land where the configuration says it should*. They reuse ONE hauberk workload (`EntitySmoke`) as the probe and assert the result in the database across a grid of configurations. (This is the tier that can look like a hauberk duplicate but is not: Haubergeon = 21 Gatling Simulations under `services/hauberk`; this = ~27 Bash-orchestrated **config cells** under `services/test`.)
 
 **Used in:** `services/test/` — three scenario sets: `audit-smoke/`, `health-smoke/` and `freshness-guard/`.
 
@@ -95,7 +97,7 @@ Sits right beside the Haubergeon harness above — **same running stack, differe
 **Coverage:**
 
 - the **audit-smoke matrix** — ~27 cells = audit sink (`a` DB triggers / `b` in-process shared+dedicated / `c` ActiveMQ / `ck` Kafka / `d` Redis stream / `dk` Kafka stream) x primary DB (Postgres / Oracle) x environment (docker / local k8s). Proves the audit log lands in the right place for every combination: the relational `*_log` tables for the consumed sinks (a / b / c / ck), the stream itself for the producer-only sinks (d / dk).
-- the **health-smoke** chaos smoke — drives the broker up / down / back and asserts every service forwards its bus connection health to `/actuator/health`, that the indicator sits in the **readiness** group only (a broker outage depools the pod but never restarts it), and that an ActiveMQ leg recovers on its own through the `failover:` transport. The readiness-DOWN edge is asserted on docker (a clean `docker stop`) and observed on local k8s (a graceful `scale --replicas=0`); a separate capture kills the keep database to check the `keepDatasource` health dimension.
+- the **health-smoke** chaos smoke — drives the broker up / down / back and asserts every service forwards its bus connection health to `/actuator/health`, that the indicator sits in the **readiness** group only (a broker outage depools the pod but never restarts it), and that an ActiveMQ leg recovers on its own through the `failover:` transport. The readiness-DOWN edge is asserted on docker (a clean `docker stop`) and observed on local k8s (a graceful `scale --replicas=0`); a separate capture kills the keep database to check the `keepDatasource` health dimension. blinkyPostern is in the sweep too, and is asserted the other way round: it keeps its bus health out of readiness, so with the broker down it stays ready and its commands answer 503.
 - the **freshness-guard** smoke — republishes an entity event the tree cache has already applied, and an event carrying an older change number, then reads the cache back to prove both were skipped and the counter moved; a move follows, to prove path events are guarded on their own counter rather than the entity's. This is the tier that catches the failure the unit tests cannot see: a guard that silently drops a legitimate update leaves a stale cache, not a red test.
 
 ---
@@ -148,6 +150,7 @@ their own.
 | `test/util/trace.test.ts` | 14 | UUID generation when `X-Request-ID` absent; preserves client-supplied id; `X-Correlation-ID` propagated only when client sets it; first-of-array headers; empty string treated as absent |
 | `test/proxy/cache.test.ts` | 10 | `keyForRequest` shape for `/esq-kinds` + `/esq-dict` (incl. array-shaped kind); null for missing kind / non-dictionary paths; HIT/MISS round-trip; distinct keys per kind (no cross-pollination); size accounting; LRU eviction past `maxEntries`; TTL eviction past `ttlMs` |
 | `test/auth/tokens.test.ts` | 12 | `NoSessionError` on missing tokens; returns current `access_token` when fresh; refresh within the 30s leeway window; refresh after expiry; `NoSessionError` when expiring without a `refresh_token`; `RefreshFailedError` wraps upstream KC failures; `RefreshFailedError` when the refresh response omits `access_token`; old `refresh_token` preserved when the response omits a new one; the session-expiry additions (`refreshExpiresAt` derived from `refresh_expires_in`) |
+| `test/util/w3c-id.conformance.test.ts` | 3 | the W3C trace-id shape matches the Java side (`EsqUtils`): `toW3cTraceId`, `isW3cTraceId`, and `settleCorrelationId` keeping, converting, or generating an id |
 | **total** | **47** | across 5 files |
 
 ---

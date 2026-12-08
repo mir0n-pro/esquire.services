@@ -84,6 +84,9 @@ class O11yMeterDriftTest {
             "meterRegistry.summary",
             "meterRegistry.gauge",
             "Gauges.register",
+            // The claims cache counts under the name its service passes in -- the literal sits in the constructor
+            // call, in the service's own config.
+            "new ClaimsCache",
             // Cross-pillar marks -- a span AND a timer. @EsqTraced names itself with a NAMED parameter
             // (name = "..."), which is why the argument span is read rather than the first literal.
             "@EsqTraced",

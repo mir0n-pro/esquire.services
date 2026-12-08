@@ -21,6 +21,8 @@ topologyImport: optional:file:/etc/esquire/topology.yml
 biz:
   busId: esquire.biz
   slotId: biz
+  maxPending:                "10000"   # GW_BIZ_MAX_PENDING
+  sweepMs:                   "500"   # GW_BIZ_SWEEP_MS
 
 # ClusterIP, fronted by ingress-nginx exactly as the standalone gateway is.
 service:
@@ -58,6 +60,7 @@ cors:
 # and keeps the claims while they are asked for.
 oauth:
   cacheIdleMs: "60000"
+  claimsTimeoutMs:           "5000"   # ESQ_GW_OAUTH_CLAIMS_TIMEOUT_MS
 
 # R1 outbound HTTP client connection pool (gate -> backend services).
 # Defaults here = the Reactor Netty pool behavior we ran before HA work.
@@ -73,6 +76,25 @@ resilience:
   dbConnectTimeoutMs: "30000"     # R3 Hikari connection-timeout (Hikari default)
   dbSocketTimeoutSeconds: "0"     # R5 pgjdbc socketTimeout (0 = none)
   dbTcpKeepAlive: "false"         # R5 pgjdbc tcpKeepAlive
+  gwConnectTimeoutMs:        "2000"   # GW_CONNECT_TIMEOUT_MS
+  gwResponseTimeout:         "35s"   # GW_RESPONSE_TIMEOUT
+  retryRead:                 "3"   # GW_RETRY_READ
+  retryWrite:                "1"   # GW_RETRY_WRITE
+  cbWindowType:              "TIME_BASED"   # GW_CB_WINDOW_TYPE
+  cbWindow:                  "30"   # GW_CB_WINDOW
+  cbMinCalls:                "10"   # GW_CB_MIN_CALLS
+  cbFailureRate:             "50"   # GW_CB_FAILURE_RATE
+  cbSlowRate:                "100"   # GW_CB_SLOW_RATE
+  cbSlowDurationSeconds:     "8"   # GW_CB_SLOW_DURATION_S
+  cbSlowTimeoutSeconds:      "30"   # GW_CB_SLOW_TIMEOUT_S
+  cbOpenWaitSeconds:         "10"   # GW_CB_OPEN_WAIT_S
+  cbHalfOpenCalls:           "20"   # GW_CB_HALFOPEN_CALLS
+  cbTimeoutSeconds:          "10"   # GW_CB_TIMEOUT_S
+  bulkheadMaxConcurrent:     "0"   # GW_BULKHEAD_MAX_CONCURRENT
+  bulkheadMaxWaitMs:         "0"   # GW_BULKHEAD_MAX_WAIT_MS
+  bulkheadQueuePerConn:      "16"   # GW_BULKHEAD_QUEUE_PER_CONN
+  cacheLoadTxTimeoutSeconds: "0"   # BIZTREE_CACHE_LOAD_TX_TIMEOUT_S
+  h2QueryTimeoutSeconds:     "0"   # BIZTREE_H2_QUERY_TIMEOUT_S
 
 # The database the cache loads ITSELF from at start-up. This is what makes the gate stateful: it cannot
 # serve a tree read until this read has completed, which is what the readiness gate below is for.
@@ -122,6 +144,9 @@ taijitu:
   sweepTimeoutMs: "10000"
   queueCapacity: "4096"
   bulkThreshold: "10"
+
+serviceMetrics:
+  enabled:                   "false"   # GW_SERVICE_METRICS_ENABLED
 
 logging:
   levelRoot: ERROR

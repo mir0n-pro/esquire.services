@@ -16,10 +16,12 @@
  *                   (tokenOf, rolesOf(Map) and the JwtClaimPeek use out)
  * 11/23/2026 mir0n  v2.0.3 -- the roles header parse is EsqRequestScope.rolesOf(); the private rolesOf(String)
  *                   out
+ * 11/29/2026 mir0n  v2.0.4 -- BizBusClient from common (backend.messaging.biz)
  */
 
 package pro.mir0n.esquire.gateway.bus;
 
+import pro.mir0n.esquire.backend.messaging.biz.BizBusClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;

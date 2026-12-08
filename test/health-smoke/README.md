@@ -17,8 +17,9 @@ tests; this harness covers the live end-to-end behavior they cannot.
 ./run.sh k8s        # local-k8s mode (kubectl context must be docker-desktop)
 ```
 
-Asserts: (1) a readiness sweep of all six services = UP; (2) the broker down -> liveness stays `200` (the pod is
-depooled, never restarted); (3) the broker back -> readiness recovers to `200` on its own (`failover:`). Records
+Asserts: (1) a readiness sweep of every service = UP; (2) the broker down -> liveness stays `200` (the pod is
+depooled, never restarted), and blinky-postern stays ready (its bus health is kept out of readiness: with the
+broker down each socket command answers 503 instead); (3) the broker back -> readiness recovers to `200` on its own (`failover:`). Records
 PASS/FAIL to `results-<stamp>-<mode>.md` and exits non-zero on any failed assertion.
 
 The **readiness DOWN** edge is asserted in **docker** mode (`docker stop` is a clean drop -> readiness `503` in
@@ -61,6 +62,7 @@ goes through the bash `/dev/tcp` builtin); `run.sh` does this for you.
 | kcmaster | kc-bus, entity-bus |
 | biztree  | entity-bus (+ its own `cacheReadiness`) |
 | aukeep   | audit-bus (+ `keepDatasource`, the keep `*_log` DB) |
+| blinky-postern | biz-bus, claims-bus -- on `/actuator/health` only, NOT in readiness |
 
 Endpoints per service (on `:8090`): `/actuator/health/readiness` and `/actuator/health/liveness`.
 
@@ -76,14 +78,15 @@ uses (the images have no curl):
 hc(){ docker exec "$1" bash -c 'exec 3<>/dev/tcp/127.0.0.1/8090; printf "GET /actuator/health/'"$2"' HTTP/1.0\r\nConnection: close\r\n\r\n" >&3; cat <&3'; }
 ```
 
-### 1. Readiness sweep (all 6 services UP)
+### 1. Readiness sweep (every service UP)
 
 ```bash
-for s in enyman pacman keysmith kcmaster biztree aukeep; do
+for s in enyman pacman keysmith kcmaster biztree aukeep blinky-postern; do
   echo "--- $s"; hc "esq-$s" readiness | tail -1; echo
 done
 ```
-PASS = every service `HTTP 200` with `messagingBus.status: UP` and every bus detail `UP`.
+PASS = every service `HTTP 200` with `messagingBus.status: UP` and every bus detail `UP` (blinky-postern:
+`HTTP 200`, its readiness carries no bus).
 
 ### 2. Broker-down / recovery (the readiness-liveness split)
 

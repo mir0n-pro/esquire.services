@@ -27,7 +27,7 @@ using the REST API: any end-user app you write yourself reads the same descripti
 
 **Open, portable architecture.** The parts are the **widely used stack** — a relational database, Spring Boot,
 Node.js with Angular, Grafana/Prometheus — and none of them is a commitment: the database dialect and the
-message broker are settings. The same code and the same settings run as eight programs, as five, or as four, on
+message broker are settings. The same code and the same settings run as nine programs, as six, or as five, on
 a laptop, on Kubernetes, or in the cloud. The shape is a deployment choice, and nothing about the framework
 changes with it.
 
@@ -44,18 +44,20 @@ operations. The Amazon EKS deployment at aws-esquire.mir0n.pro is turned down �
 
 ---
 > 
-> **v2.0.3 -- one kind of sign-in.** The sign-in token carries only who the user is, in every shape and
-> on the public site. The gateway asks Esquire for the rest -- the user's place in the tree and the user's
-> roles -- and keeps the answer while the user works. A change to a user's access, or a move, clears that
-> answer on every gateway at once, over the message bus. Keycloak holds no Esquire data: no user id, no
-> place, no roles. Another identity server only has to sign users in and name them. The price is a gateway
-> that keeps state: it holds that cache.
+> **v2.0.4: a WebSocket face.** Next to the REST face, Esquire has a WebSocket for money commands. An app
+> opens one socket, signs in once, and sends deposits, withdrawals and transfers as small JSON messages; the
+> answers come back on the same socket. The first app is **blinky**, a small Java client with a command line.
+> Its server, **blinkyPostern**, passes each command over the message bus to the same account service the
+> explorer uses, so both faces share one business service. Only a user with the app's own role gets in. It
+> runs in every shape and on the public site, at `wss://blinky.esquire.mir0n.pro/socket`. The price is one
+> more service to run, and on the public site the socket shares its entry point with the admin tool. How it
+> works: [the WebSocket](doc/Esquire.WebSocket.md).
 > 
 > The 1.2 line goes on in parallel. Its last release is
 > [v1.2.16](https://github.com/mir0n-pro/esquire.services/tree/release/v1.2.16?tab=readme-ov-file).
 > 
-> Next on this line: v2.0.4, a WebSocket face to the business domain, beside the REST one. See
-> [Release History](#release-history).
+> Next on this line: v2.0.5, a shared library for the business domain, and a request/reply bus the services
+> answer each other on. See [Release History](#release-history).
 
 ---
 
@@ -95,7 +97,7 @@ through the moment it is up. Background, the architecture, and the developer wor
 
 **[release_notes.txt](doc/release_notes.txt)** -- the release notes, newest first: the 2.0 line, then the whole 1.2 history.
 
-**[report_v2.0.3.md](doc/reports/report_v2.0.3.md)** -- the report of this release.
+**[report_v2.0.4.md](doc/reports/report_v2.0.4.md)**: the report of this release.
 
 ---
 
@@ -105,6 +107,7 @@ through the moment it is up. Background, the architecture, and the developer wor
 - [Esquire Messaging Bus — the vendor-agnostic bus subframework](https://github.com/mir0n-pro/herald/blob/main/doc/Herald.MessagingBus.md) *(topology catalog, x-rod frontend, and a pluggable transport-provider SPI: tp-activemq / tp-kafka / tp-redis / tp-sqns / tp-kinesis)* — suite: [how Esquire uses the bus](doc/Esquire.Messaging.md), [message structure](https://github.com/mir0n-pro/herald/blob/main/doc/Herald.MessagingBus.MessageStructure.md), [integration guides](https://github.com/mir0n-pro/herald/blob/main/doc/Herald.MessagingBus.Guides.md), [design Q&A](https://github.com/mir0n-pro/herald/blob/main/doc/Herald.MessagingBus.Q&A.md), [continuing development](https://github.com/mir0n-pro/herald/blob/main/doc/Herald.MessagingBus.ContinuingDev.md)
 - [Observability Stack](doc/Esquire.ObservabilityStack.md) *(metrics, tracing, and logging as common tooling)* — suite: [logging strategy](doc/Esquire.ObservabilityStack.Logging.md), [Grafana dashboards guide](doc/Esquire.GrafanaGuide.md)
 - [Authentication & Authorization -- the tree-shaped security model](doc/Esquire.Auth.md) *(the login id in the token, the claims from keySmith; the keySmith / kcMaster / KeyCloak collaboration; `ep_path` visibility + role-based authority)* -- suite: [token patterns](doc/Esquire.Auth.TokenPatterns.md) (the patterns weighed for the edge, and why the token carries the login id only) and [keySmith credential routines](doc/Esquire.Auth.keySmithRoutine.md)
+- [The WebSocket: the blinky socket, from sign-in to answer](doc/Esquire.WebSocket.md) *(blinkyPostern and its client blinky: the sign-in, the frames, the two ways to reach the socket, the settings, the load test, and what was measured)*
 - [bizTree — Taijitu Recoverable Cache Architecture](doc/Esquire.BizTree.md) *(the Supreme Ultimate Cache: two-monad anti-entropy double-buffer + night-watch sweep)*
 - [Audit Logging Stack](doc/Esquire.AuditLoggingStack.md) *(pluggable audit seam over the generic keep engine; selectable strategies, ActiveMQ / Kafka / Redis / Amazon Kinesis transport, the auKeep consumer service)*
 - [High Availability](doc/Esquire.HighAvailability.md) *(replica topology, the resilience budget, and how each delivery channel survives duplication)*
@@ -144,7 +147,7 @@ through the moment it is up. Background, the architecture, and the developer wor
 
 ---
 
-The **gateway**, the six backend **services** (bizTree, enyMan, paacMan, keySmith, kcMaster, auKeep), and the
+The two gates, the **gateway** and **blinkyPostern**, the six backend **services** (bizTree, enyMan, paacMan, keySmith, kcMaster, auKeep), and the
 **BFF** each run **redundant, with (optional) autoscale**, for high availability — spread across separate
 nodes so losing one keeps the site up. The databases, Keycloak, the message broker, and the Session Store
 run as a single instance here; each is a third-party platform that brings its **own** high-availability
@@ -200,13 +203,14 @@ run as a single instance here; each is a third-party platform that brings its **
     </table>
     Five logical channels:
        <br> - <i>Biz Request-Response Bus</i> -- carries the account commands (deposit, withdrawal, transfer,
-         account reads) from the gateway to paacMan, and each answer back to the gateway that sent it
+         account reads) from the gateway and blinkyPostern to paacMan, and each answer back to the copy that
+         sent it
        <br> - <i>IAM Request-Response Bus</i> -- carries sign-in commands (create / update / delete user)
          from keySmith to kcMaster, and acknowledgement replies back
        <br> - <i>Entity Broadcast Bus</i> -- enyMan and paacMan publish entity change events on every mutation;
          bizTree and other interested consumers subscribe
-       <br> - <i>Claim Broadcast Bus</i> -- keySmith and enyMan tell every gateway copy that a user's roles
-         or place changed, so the next request reads the new ones
+       <br> - <i>Claim Broadcast Bus</i>: keySmith and enyMan tell every gateway and postern copy that a
+         user's roles or place changed, so the next request reads the new ones
        <br> - <i>Audit Broadcast Bus</i> -- optional (off by default); the entity-updating services (enyMan, paacMan, keySmith)
          publish each committed change event.
        <br><br>Supported messaging vendors / brokers: ActiveMQ, Kafka or Redis. With AWS you can use
@@ -335,6 +339,24 @@ run as a single instance here; each is a third-party platform that brings its **
        passes it to the services with the request. Reachable two ways: in-cluster
        from the BFF on <code>/api/*</code>, and externally at <code>https://api.esquire.mir0n.pro</code> —
        the <code>public REST API</code> for non-browser callers.
+  </td></tr>
+
+  <tr><td style="width: 100%;">
+    <table style="width: 100%; table-layout: fixed;">
+      <tr></tr>
+      <tr>
+        <td style="width: auto; white-space: nowrap;"><b>blinkyPostern</b></td>
+        <td style="width: 8%;"><img src="./doc/logo/java.svg" alt="Java logo" valign="middle" height="24"></td>
+        <td style="width: 8%;"><img src="./doc/logo/spring-boot.svg" alt="Spring Boot logo" valign="middle" width="24"></td>
+        <td style="width: 100%;"><img src="./doc/logo/blinkyPostern.svg" alt="blinkyPostern logo" valign="middle" width="24"></td>
+      </tr>
+    </table>
+    The WebSocket gate of the blinky app, next to the gateway. A caller signs in once per socket with a
+       token; the postern asks keySmith what that caller may do, as the gateway does, and lets in only a
+       holder of the app role BLINKY. Each money command on the socket goes on the Biz Request-Response Bus
+       to paacMan, and the answer comes back on the same socket. Reachable at
+       <code>wss://blinky.esquire.mir0n.pro/socket</code>. Its client, <b>blinky</b>, is a Java library with
+       a command line. See <a href="doc/Esquire.WebSocket.md">the WebSocket</a>.
   </td></tr>
 
   <tr><td style="width: 100%;">
@@ -532,7 +554,7 @@ Running on AWS, the same three signals can go to Amazon's own tools instead.
 The same framework in fewer programs. Services that always run together are placed in one program — nothing
 is removed, nothing is rewritten, and every path, message and screen behaves exactly as before. The model at
 the top of this page stays the default; this is the second shape, and which one to run is chosen per
-installation. Eight programs become five, or four in the cloud, where the audit trail is written by the
+installation. Nine programs become six, or five in the cloud, where the audit trail is written by the
 database itself and the program that drains it is not needed. A small deployment stops paying for a large
 one.
 

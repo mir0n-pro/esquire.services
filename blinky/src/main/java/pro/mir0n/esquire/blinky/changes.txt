@@ -1,0 +1,54 @@
+Esquire blinky -- the socket client and its command line
+
+11/29/2026 mir0n  v2.0.4 -- T6: code review -- the shared code in common, the per-socket limit
+BlinkyClient
+  - v2.0.4 -- send(): the command waits in the map before the closed check; the deadline is orTimeout(), and its
+    TimeoutException becomes the BlinkyException 'no answer within N ms'; closed() returns a copy; BlinkyCommand,
+    BlinkyAnswer and BlinkyClosed from blinky.dto
+IBlinkyClient
+  - v2.0.4 -- closed() returns a new copy each call; BlinkyCommand, BlinkyAnswer and BlinkyClosed from blinky.dto
+Blinky
+  - v2.0.4 -- the frame types from blinky.dto
+BlinkyFrames
+  - v2.0.4 -- the frame types from blinky.dto
+BlinkyLines
+  - v2.0.4 -- the frame types from blinky.dto
+dto.BlinkyAnswer  (moved)
+  - v2.0.4 -- moved from blinky to blinky.dto
+dto.BlinkyClosed  (moved)
+  - v2.0.4 -- moved from blinky to blinky.dto
+dto.BlinkyCommand  (moved)
+  - v2.0.4 -- moved from blinky to blinky.dto
+
+11/28/2026 mir0n  v2.0.4 -- T2-T3: blinky, the client of blinkyPostern
+Blinky  (new)
+  - v2.0.4 -- created: the picocli command line -- signs in (a login id and password on esq-socket, or a client id
+    and secret), opens the socket, sends one command per line from a file or the input, prints each answer; exit 0
+    when every answer is a 2xx, 1 when one is not, 2 when the client could not run. The password and the secret
+    come from the environment or a prompt, never the command line
+BlinkyAnswer  (new)
+  - v2.0.4 -- created: one answer frame -- correlationId, status, result or problem, innerMs, outerMs and the frame
+    text; isOk() for a 2xx
+BlinkyClient  (new)
+  - v2.0.4 -- created: IBlinkyClient on the JDK WebSocket -- the Bearer token on the upgrade, a correlation id per
+    command, the answers matched back by it, the sends put in a line; the HttpClient pinned to HTTP/1.1
+BlinkyClosed  (new)
+  - v2.0.4 -- created: how a socket closed -- the close code and reason; NORMAL 1000, REFUSED 1008, BROKEN -1
+BlinkyCommand  (new)
+  - v2.0.4 -- created: one command -- op, kind, id, cmd, fields; money() for an op esq-acct command
+BlinkyException  (new)
+  - v2.0.4 -- created: a failure of the client itself
+BlinkyFrames  (new)
+  - v2.0.4 -- created: the JSON text frames, the client's side -- commandFrame() and answerOf(), the field names of
+    blinkyPostern
+BlinkyLines  (new)
+  - v2.0.4 -- created: one input line as a command -- a JSON command or a money verb (deposit, withdrawal,
+    transfer) with the amount typed positive; null for a blank or # line
+BlinkySignIn  (new)
+  - v2.0.4 -- created: the Keycloak token for the socket -- password() on the app client esq-socket, client() on
+    client_credentials
+IBlinkyClient  (new)
+  - v2.0.4 -- created: a signed-in socket to blinkyPostern -- send(), closed(), close()
+pom.xml  (new)
+  - created: picocli and jackson-databind; maven-shade-plugin builds esquire-blinky.jar with the main class
+    pro.mir0n.esquire.blinky.Blinky

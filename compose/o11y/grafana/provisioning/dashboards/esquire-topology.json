@@ -598,12 +598,62 @@
       "type": "prometheus",
       "uid": "esq-prometheus"
      },
+     "expr": "(clamp_max((count(process_uptime_seconds{job=\"esquire-services\", application=\"blinkypostern\"})) or vector(0), 1)) * (2 - clamp_max(((((max(process_cpu_usage{job=\"esquire-services\", application=\"blinkypostern\"}) > bool 0.8)) or vector(0)) + (((100 * sum(jvm_memory_used_bytes{application=\"blinkypostern\", area=\"heap\"}) / sum(jvm_memory_max_bytes{application=\"blinkypostern\", area=\"heap\"}) > bool 85)) or vector(0))), 1))",
+     "legendFormat": "blinkypostern",
+     "instant": true
+    },
+    {
+     "refId": "a11",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "esq-prometheus"
+     },
+     "expr": "(clamp_max((((((sum(increase(esq_postern_commands_total{application=\"blinkypostern\", status=~\"5..\"}[1m])) or vector(0)) > bool 0)) or vector(0)) + (((sum(increase(logback_events_total{application=\"blinkypostern\", level=\"error\"}[1m])) > bool 0)) or vector(0)) + ((((sum(increase(messaging_error_total{application=\"blinkypostern\"}[1m])) or vector(0)) > bool 0)) or vector(0))), 1)) or vector(0)",
+     "legendFormat": "blinkypostern alarm",
+     "instant": true
+    },
+    {
+     "refId": "v11_0",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "esq-prometheus"
+     },
+     "expr": "(sum(rate(esq_postern_commands_total{application=\"blinkypostern\"}[5m]))) or vector(0)",
+     "legendFormat": "blinkypostern cmd/s",
+     "instant": true
+    },
+    {
+     "refId": "v11_1",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "esq-prometheus"
+     },
+     "expr": "(sum(esq_postern_sockets{application=\"blinkypostern\"})) or vector(0)",
+     "legendFormat": "blinkypostern sockets",
+     "instant": true
+    },
+    {
+     "refId": "v11_2",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "esq-prometheus"
+     },
+     "expr": "(avg(process_cpu_usage{job=\"esquire-services\", application=\"blinkypostern\"}) * 100) or vector(0)",
+     "legendFormat": "blinkypostern cpu",
+     "instant": true
+    },
+    {
+     "refId": "h12",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "esq-prometheus"
+     },
      "expr": "(clamp_max((max(up{job=\"esquire-bff\"})) or vector(0), 1)) * (2 - clamp_max(((((sum(rate(process_cpu_seconds_total{job=\"esquire-bff\"}[5m])) * 100 > bool 80)) or vector(0))), 1))",
      "legendFormat": "backend",
      "instant": true
     },
     {
-     "refId": "a11",
+     "refId": "a12",
      "datasource": {
       "type": "prometheus",
       "uid": "esq-prometheus"
@@ -613,7 +663,7 @@
      "instant": true
     },
     {
-     "refId": "v11_0",
+     "refId": "v12_0",
      "datasource": {
       "type": "prometheus",
       "uid": "esq-prometheus"
@@ -623,7 +673,7 @@
      "instant": true
     },
     {
-     "refId": "v11_1",
+     "refId": "v12_1",
      "datasource": {
       "type": "prometheus",
       "uid": "esq-prometheus"
@@ -633,7 +683,7 @@
      "instant": true
     },
     {
-     "refId": "v11_2",
+     "refId": "v12_2",
      "datasource": {
       "type": "prometheus",
       "uid": "esq-prometheus"
@@ -1200,6 +1250,54 @@
      {
       "matcher": {
        "id": "byName",
+       "options": "blinkypostern cmd/s"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "ops"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "blinkypostern sockets"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "short"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "blinkypostern cpu"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percent"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
        "options": "backend req/s"
       },
       "properties": [
@@ -1512,6 +1610,30 @@
      {
       "matcher": {
        "id": "byName",
+       "options": "blinkypostern alarm"
+      },
+      "properties": [
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "#FFFFFF",
+           "value": null
+          },
+          {
+           "color": "#FF2D95",
+           "value": 1
+          }
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
        "options": "backend alarm"
       },
       "properties": [
@@ -1660,7 +1782,7 @@
          },
          "target": {
           "x": -1,
-          "y": 0.78
+          "y": 0.835820895522388
          },
          "color": {
           "fixed": "#8FA8C8"
@@ -1731,7 +1853,7 @@
        },
        "placement": {
         "left": 373,
-        "top": 596,
+        "top": 706,
         "width": 140,
         "height": 80,
         "rotation": 0
@@ -1881,7 +2003,7 @@
        },
        "placement": {
         "left": 805,
-        "top": 596,
+        "top": 706,
         "width": 140,
         "height": 80,
         "rotation": 0
@@ -1957,7 +2079,7 @@
          },
          "target": {
           "x": 1,
-          "y": 0.9256
+          "y": 0.9444776119402984
          },
          "color": {
           "fixed": "#8FA8C8"
@@ -1976,7 +2098,7 @@
          },
          "target": {
           "x": 1,
-          "y": 0.8552000000000001
+          "y": 0.8919402985074627
          },
          "color": {
           "fixed": "#C9A0DC"
@@ -1995,7 +2117,7 @@
          },
          "target": {
           "x": 1,
-          "y": 0.7847999999999999
+          "y": 0.8394029850746269
          },
          "color": {
           "fixed": "#9DC08B"
@@ -2088,7 +2210,7 @@
          },
          "target": {
           "x": 1,
-          "y": 0.4056
+          "y": 0.5564179104477612
          },
          "color": {
           "fixed": "#9DC08B"
@@ -2181,7 +2303,7 @@
          },
          "target": {
           "x": 1,
-          "y": -0.06479999999999995
+          "y": 0.20537313432835824
          },
          "color": {
           "fixed": "#8FA8C8"
@@ -2200,7 +2322,7 @@
          },
          "target": {
           "x": 1,
-          "y": -0.13520000000000004
+          "y": 0.15283582089552236
          },
          "color": {
           "fixed": "#7FC4BE"
@@ -2219,7 +2341,7 @@
          },
          "target": {
           "x": 1,
-          "y": -0.20559999999999992
+          "y": 0.10029850746268663
          },
          "color": {
           "fixed": "#9DC08B"
@@ -2312,7 +2434,7 @@
          },
          "target": {
           "x": 1,
-          "y": -0.46479999999999994
+          "y": -0.09313432835820892
          },
          "color": {
           "fixed": "#8FA8C8"
@@ -2331,7 +2453,7 @@
          },
          "target": {
           "x": 1,
-          "y": -0.5352
+          "y": -0.1456716417910448
          },
          "color": {
           "fixed": "#7FC4BE"
@@ -2350,7 +2472,7 @@
          },
          "target": {
           "x": 1,
-          "y": -0.6055999999999999
+          "y": -0.19820895522388052
          },
          "color": {
           "fixed": "#D9C48A"
@@ -2443,7 +2565,7 @@
          },
          "target": {
           "x": 1,
-          "y": -0.9
+          "y": -0.417910447761194
          },
          "color": {
           "fixed": "#D9C48A"
@@ -2536,7 +2658,7 @@
          },
          "target": {
           "x": 1,
-          "y": 0.6
+          "y": 0.7014925373134329
          },
          "color": {
           "fixed": "#C9A0DC"
@@ -2555,7 +2677,7 @@
          },
          "target": {
           "x": 1,
-          "y": 0.52
+          "y": 0.6417910447761194
          },
          "color": {
           "fixed": "#7FC4BE"
@@ -2696,6 +2818,137 @@
         }
        ],
        "connections": []
+      },
+      {
+       "name": "blinkypostern",
+       "type": "rectangle",
+       "background": {
+        "color": {
+         "field": "blinkypostern",
+         "fixed": "#D9D9D9"
+        }
+       },
+       "border": {
+        "color": {
+         "field": "blinkypostern alarm"
+        },
+        "width": 3
+       },
+       "config": {
+        "align": "center",
+        "valign": "top",
+        "color": {
+         "fixed": "#FFFFFF"
+        },
+        "size": 12,
+        "text": {
+         "fixed": "blinkyPostern",
+         "mode": "fixed"
+        },
+        "links": [
+         {
+          "title": "details",
+          "url": "/d/esq-services/?var-application=blinkypostern",
+          "targetBlank": false
+         }
+        ]
+       },
+       "constraint": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "placement": {
+        "left": 805,
+        "top": 560,
+        "width": 140,
+        "height": 80,
+        "rotation": 0
+       },
+       "links": [
+        {
+         "title": "details for blinkypostern",
+         "url": "/d/esq-services/?var-application=blinkypostern",
+         "targetBlank": false
+        }
+       ],
+       "connections": [
+        {
+         "targetName": "bus:esquire.biz",
+         "path": "straight",
+         "source": {
+          "x": -1,
+          "y": -0.0
+         },
+         "target": {
+          "x": 1,
+          "y": -0.7164179104477612
+         },
+         "color": {
+          "fixed": "#C9A0DC"
+         },
+         "size": {
+          "fixed": 2
+         },
+         "direction": "both"
+        },
+        {
+         "targetName": "bus:esquire.claims",
+         "path": "straight",
+         "source": {
+          "x": -1,
+          "y": -0.66
+         },
+         "target": {
+          "x": 1,
+          "y": -0.7952238805970149
+         },
+         "color": {
+          "fixed": "#7FC4BE"
+         },
+         "size": {
+          "fixed": 2
+         },
+         "direction": "reverse"
+        },
+        {
+         "targetName": "keycloak",
+         "path": "angled",
+         "source": {
+          "x": 0.0,
+          "y": 1
+         },
+         "target": {
+          "x": 0.0,
+          "y": -1
+         },
+         "color": {
+          "fixed": "#000000"
+         },
+         "size": {
+          "fixed": 1.25
+         },
+         "direction": "forward"
+        },
+        {
+         "targetName": "keysmith",
+         "path": "angled",
+         "source": {
+          "x": -1,
+          "y": 0.66
+         },
+         "target": {
+          "x": 1,
+          "y": -0.66
+         },
+         "color": {
+          "fixed": "#000000"
+         },
+         "size": {
+          "fixed": 1.25
+         },
+         "direction": "forward"
+        }
+       ]
       },
       {
        "name": "backend",
@@ -3131,7 +3384,7 @@
        },
        "placement": {
         "left": 378,
-        "top": 600,
+        "top": 710,
         "width": 28,
         "height": 28,
         "rotation": 0
@@ -3171,7 +3424,7 @@
        },
        "placement": {
         "left": 373,
-        "top": 618,
+        "top": 728,
         "width": 140,
         "height": 19,
         "rotation": 0
@@ -3211,7 +3464,7 @@
        },
        "placement": {
         "left": 373,
-        "top": 637,
+        "top": 747,
         "width": 140,
         "height": 19,
         "rotation": 0
@@ -3251,7 +3504,7 @@
        },
        "placement": {
         "left": 373,
-        "top": 656,
+        "top": 766,
         "width": 140,
         "height": 19,
         "rotation": 0
@@ -3291,7 +3544,7 @@
        },
        "placement": {
         "left": 805,
-        "top": 618,
+        "top": 728,
         "width": 140,
         "height": 19,
         "rotation": 0
@@ -3331,7 +3584,7 @@
        },
        "placement": {
         "left": 805,
-        "top": 637,
+        "top": 747,
         "width": 140,
         "height": 19,
         "rotation": 0
@@ -3371,7 +3624,7 @@
        },
        "placement": {
         "left": 805,
-        "top": 656,
+        "top": 766,
         "width": 140,
         "height": 19,
         "rotation": 0
@@ -4471,6 +4724,162 @@
        "connections": []
       },
       {
+       "name": "blinkypostern icon",
+       "type": "icon",
+       "background": {
+        "color": {
+         "fixed": "transparent"
+        }
+       },
+       "border": {
+        "color": {
+         "fixed": "transparent"
+        },
+        "width": 0
+       },
+       "config": {
+        "path": {
+         "fixed": "img/icons/esq/blinkypostern.svg",
+         "mode": "fixed"
+        },
+        "fill": {
+         "fixed": "transparent"
+        }
+       },
+       "constraint": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "placement": {
+        "left": 810,
+        "top": 564,
+        "width": 28,
+        "height": 28,
+        "rotation": 0
+       },
+       "connections": []
+      },
+      {
+       "name": "blinkypostern cmd/s",
+       "type": "metric-value",
+       "background": {
+        "color": {
+         "fixed": "transparent"
+        }
+       },
+       "border": {
+        "color": {
+         "fixed": "transparent"
+        },
+        "width": 0
+       },
+       "config": {
+        "align": "center",
+        "valign": "middle",
+        "color": {
+         "fixed": "#FFFFFF"
+        },
+        "size": 12,
+        "text": {
+         "field": "blinkypostern cmd/s",
+         "mode": "field",
+         "fixed": ""
+        }
+       },
+       "constraint": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "placement": {
+        "left": 805,
+        "top": 582,
+        "width": 140,
+        "height": 19,
+        "rotation": 0
+       },
+       "connections": []
+      },
+      {
+       "name": "blinkypostern sockets",
+       "type": "metric-value",
+       "background": {
+        "color": {
+         "fixed": "transparent"
+        }
+       },
+       "border": {
+        "color": {
+         "fixed": "transparent"
+        },
+        "width": 0
+       },
+       "config": {
+        "align": "center",
+        "valign": "middle",
+        "color": {
+         "fixed": "#FFFFFF"
+        },
+        "size": 12,
+        "text": {
+         "field": "blinkypostern sockets",
+         "mode": "field",
+         "fixed": ""
+        }
+       },
+       "constraint": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "placement": {
+        "left": 805,
+        "top": 601,
+        "width": 140,
+        "height": 19,
+        "rotation": 0
+       },
+       "connections": []
+      },
+      {
+       "name": "blinkypostern cpu",
+       "type": "metric-value",
+       "background": {
+        "color": {
+         "fixed": "transparent"
+        }
+       },
+       "border": {
+        "color": {
+         "fixed": "transparent"
+        },
+        "width": 0
+       },
+       "config": {
+        "align": "center",
+        "valign": "middle",
+        "color": {
+         "fixed": "#FFFFFF"
+        },
+        "size": 12,
+        "text": {
+         "field": "blinkypostern cpu",
+         "mode": "field",
+         "fixed": ""
+        }
+       },
+       "constraint": {
+        "horizontal": "left",
+        "vertical": "top"
+       },
+       "placement": {
+        "left": 805,
+        "top": 620,
+        "width": 140,
+        "height": 19,
+        "rotation": 0
+       },
+       "connections": []
+      },
+      {
        "name": "backend icon",
        "type": "icon",
        "background": {
@@ -4660,7 +5069,7 @@
         "left": 300,
         "top": 25,
         "width": 46,
-        "height": 500,
+        "height": 670,
         "rotation": 0
        },
        "connections": []
@@ -4697,7 +5106,7 @@
        },
        "placement": {
         "left": 193.0,
-        "top": 264.0,
+        "top": 349.0,
         "width": 260,
         "height": 22,
         "rotation": -90
@@ -4738,7 +5147,7 @@
         "left": 360,
         "top": 25,
         "width": 46,
-        "height": 500,
+        "height": 670,
         "rotation": 0
        },
        "connections": []
@@ -4775,7 +5184,7 @@
        },
        "placement": {
         "left": 253.0,
-        "top": 264.0,
+        "top": 349.0,
         "width": 260,
         "height": 22,
         "rotation": -90
@@ -4816,7 +5225,7 @@
         "left": 420,
         "top": 25,
         "width": 46,
-        "height": 500,
+        "height": 670,
         "rotation": 0
        },
        "connections": []
@@ -4853,7 +5262,7 @@
        },
        "placement": {
         "left": 313.0,
-        "top": 264.0,
+        "top": 349.0,
         "width": 260,
         "height": 22,
         "rotation": -90
@@ -4894,7 +5303,7 @@
         "left": 480,
         "top": 25,
         "width": 46,
-        "height": 500,
+        "height": 670,
         "rotation": 0
        },
        "connections": []
@@ -4931,7 +5340,7 @@
        },
        "placement": {
         "left": 373.0,
-        "top": 264.0,
+        "top": 349.0,
         "width": 260,
         "height": 22,
         "rotation": -90
@@ -4972,7 +5381,7 @@
         "left": 540,
         "top": 25,
         "width": 46,
-        "height": 500,
+        "height": 670,
         "rotation": 0
        },
        "connections": []
@@ -5009,7 +5418,7 @@
        },
        "placement": {
         "left": 433.0,
-        "top": 264.0,
+        "top": 349.0,
         "width": 260,
         "height": 22,
         "rotation": -90
@@ -5360,7 +5769,7 @@
        },
        "placement": {
         "left": 959,
-        "top": 612.0,
+        "top": 722.0,
         "width": 330,
         "height": 16,
         "rotation": 0
@@ -5399,7 +5808,7 @@
        },
        "placement": {
         "left": 959,
-        "top": 628.0,
+        "top": 738.0,
         "width": 330,
         "height": 16,
         "rotation": 0
@@ -5438,7 +5847,7 @@
        },
        "placement": {
         "left": 959,
-        "top": 644.0,
+        "top": 754.0,
         "width": 330,
         "height": 16,
         "rotation": 0

@@ -103,3 +103,27 @@ data:
   ESQ_TRACING_MARKS_ENABLED:  {{ .Values.tracing.marksEnabled | quote }}
   ESQ_MSG_BUS_ALIVE_TRACE:    {{ .Values.tracing.msgBusAliveTrace | quote }}
   ESQ_TRACING_EXCLUDED_PATHS: {{ .Values.tracing.excludedPaths | quote }}
+  # the service's own knobs from application.yml, at its defaults; the bus legs' values are the topology's
+  GW_BIZ_MAX_PENDING:               {{ .Values.biz.maxPending | quote }}
+  GW_BIZ_SWEEP_MS:                  {{ .Values.biz.sweepMs | quote }}
+  ESQ_GW_OAUTH_CLAIMS_TIMEOUT_MS:   {{ .Values.oauth.claimsTimeoutMs | quote }}
+  GW_CONNECT_TIMEOUT_MS:            {{ .Values.resilience.gwConnectTimeoutMs | quote }}
+  GW_RESPONSE_TIMEOUT:              {{ .Values.resilience.gwResponseTimeout | quote }}
+  GW_RETRY_READ:                    {{ .Values.resilience.retryRead | quote }}
+  GW_RETRY_WRITE:                   {{ .Values.resilience.retryWrite | quote }}
+  GW_CB_WINDOW_TYPE:                {{ .Values.resilience.cbWindowType | quote }}
+  GW_CB_WINDOW:                     {{ .Values.resilience.cbWindow | quote }}
+  GW_CB_MIN_CALLS:                  {{ .Values.resilience.cbMinCalls | quote }}
+  GW_CB_FAILURE_RATE:               {{ .Values.resilience.cbFailureRate | quote }}
+  GW_CB_SLOW_RATE:                  {{ .Values.resilience.cbSlowRate | quote }}
+  GW_CB_SLOW_DURATION_S:            {{ .Values.resilience.cbSlowDurationSeconds | quote }}
+  GW_CB_SLOW_TIMEOUT_S:             {{ .Values.resilience.cbSlowTimeoutSeconds | quote }}
+  GW_CB_OPEN_WAIT_S:                {{ .Values.resilience.cbOpenWaitSeconds | quote }}
+  GW_CB_HALFOPEN_CALLS:             {{ .Values.resilience.cbHalfOpenCalls | quote }}
+  GW_CB_TIMEOUT_S:                  {{ .Values.resilience.cbTimeoutSeconds | quote }}
+  GW_BULKHEAD_MAX_CONCURRENT:       {{ .Values.resilience.bulkheadMaxConcurrent | quote }}
+  GW_BULKHEAD_MAX_WAIT_MS:          {{ .Values.resilience.bulkheadMaxWaitMs | quote }}
+  GW_BULKHEAD_QUEUE_PER_CONN:       {{ .Values.resilience.bulkheadQueuePerConn | quote }}
+  BIZTREE_CACHE_LOAD_TX_TIMEOUT_S:  {{ .Values.resilience.cacheLoadTxTimeoutSeconds | quote }}
+  BIZTREE_H2_QUERY_TIMEOUT_S:       {{ .Values.resilience.h2QueryTimeoutSeconds | quote }}
+  GW_SERVICE_METRICS_ENABLED:       {{ .Values.serviceMetrics.enabled | quote }}

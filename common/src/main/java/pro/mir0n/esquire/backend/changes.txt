@@ -1,5 +1,31 @@
 Esquire Backend common microservice classes
 
+11/29/2026 mir0n  v2.0.4 -- T6: code review -- the shared code in common, the per-socket limit
+messaging.biz.BizBusClient  (new)
+  - v2.0.4 -- moved from gateway.bus to common backend.messaging.biz: a plain class built by each service's @Bean --
+    constructor (timeoutSeconds, maxPending, sweepMs, ObjectProvider<Tracer>), start() / stop() in place of
+    @PostConstruct / @PreDestroy
+security.claims.ClaimsCache  (new)
+  - v2.0.4 -- moved from gateway.oauth to common backend.security.claims; the meter name from the constructor
+    (ClaimsCache(delegate, idleMs, meterName)); size() public
+security.claims.EvictionListener  (new)
+  - v2.0.4 -- moved from gateway.oauth to common backend.security.claims
+security.claims.IUserClaimsClient  (new)
+  - v2.0.4 -- moved from gateway.oauth to common backend.security.claims; javadoc on the interface and fetch()
+security.claims.WebClientUserClaimsClient  (new)
+  - v2.0.4 -- moved from gateway.oauth to common backend.security.claims
+error.GlobalExceptionHandler  (moved)
+  - v2.0.4 -- moved from backend.exception to backend.error
+exception.GlobalExceptionHandler  (removed)
+  - v2.0.4 -- moved to error.GlobalExceptionHandler
+pom.xml
+  - spring-webflux, provided scope (the claims cache's WebClient)
+
+11/29/2026 mir0n  v2.0.4 -- the socket in o11y: meters, traces, the boards
+o11y.ObservabilityConfig
+  - v2.0.4 -- esqLatencyHistograms(): a service names its own timers in
+    esquire.observability.metrics.histogram-timers, and they join the gated timers
+
 11/25/2026 mir0n  v2.0.3 -- code review: what the claims mode left behind
 
 11/24/2026 mir0n  v2.0.3 -- dead code out

@@ -19,6 +19,12 @@
 #                   stdout stream).
 # 11/25/2026 mir0n  v2.0.3 -- the esq.biz.gw.tokenrelay.* entries out; esq.biz.gw.oauth.total (the gateway's
 #                   claims cache) and esq.svc.key.claims (the keySmith claims read) described
+# 11/29/2026 mir0n  v2.0.4 -- CALL_PATTERNS take the 2.0 names (BizMeters, Gauges, TraceMark; the Esq prefix
+#                   optional); the Herald modules the services' poms declare are scanned too (herald_modules(),
+#                   HERALD_TREE), a missing Herald tree an error; _stream_name() reads LOG_SERVICES from the
+#                   profile's launcher when the env has none and matches with the hyphens ignored; the five
+#                   blinkyPostern signals described
+# 11/29/2026 mir0n  v2.0.4 -- CALL_PATTERNS: new ClaimsCache( -- a counter under the name its service passes
 """
 The Esquire o11y ASSET INVENTORY -- one row per signal we collect, with its coverage.
 
@@ -63,6 +69,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SVC = os.path.abspath(os.path.join(HERE, "..", ".."))           # ...\esquire\services
 ROOT = os.path.abspath(os.path.join(SVC, ".."))                  # ...\esquire
 EXP = os.path.join(ROOT, "explorer2")
+# Herald, the messaging library, is its own tree since the 2.0 split -- a sibling of the esquire folder. The
+# services run its code (the bus meters' owner is in common, but the keep sink's meters are dataKeep's), so the
+# sheet reads the Herald modules the services DEPEND ON. HERALD_TREE overrides the location.
+HERALD = os.environ.get("HERALD_TREE") or os.path.join(os.path.dirname(ROOT), "herald")
 # The o11y STACK configs (prometheus.yml, grafana boards) live with the compose stack, not with this test
 # script. HERE holds only the test scripts; the stack files are under services/<compose dir>/o11y/.
 #
@@ -186,6 +196,22 @@ DESC = {
     "esq.biz.gw.oauth.total": (
         "The gateway's claims cache, by result (hit | miss | stale).",
         "A MISS is a keySmith claims query on the request path; the hit rate is what the cache saves."),
+    # ---- the socket (blinkyPostern) ----
+    "esq.biz.postern.oauth.total": (
+        "blinkyPostern's claims cache, by result (hit | miss | stale) -- read for every socket command.",
+        "A MISS is a keySmith claims query inside the command's outer time; the hit rate is what the cache saves."),
+    "esq.postern.sockets": (
+        "Signed-in sockets open now, per replica.",
+        "Load on the postern in sockets; a socket stays on its replica for life, so a split shows opening order."),
+    "esq.postern.commands.total": (
+        "Every socket frame answered, by op and status (a bad frame counts as op bad-frame).",
+        "The socket's throughput and its failures by kind: 4xx the client's, 503 bus down/full, 504 no answer."),
+    "esq.postern.outer": (
+        "A socket command from the frame in to its answer frame out.",
+        "The socket's own latency band, as the client sees it from the postern."),
+    "esq.postern.inner": (
+        "A socket command's bus round trip, to paacMan and back.",
+        "Read against esq.postern.outer: the gap is the postern's own work and a claims miss."),
     # ---- the bus (EsqRodObserver). Tagged bus-id / slot / msgType; "slot" is the bus leg, never "service". ----
     "messaging.send.total": (
         "Messages SENT on the bus, by bus-id / slot / msgType.", "x-rod producer throughput."),
@@ -467,17 +493,21 @@ def _strip_comments(src):
 #     EsqBizMeters.count(moved ? "esq.biz.move.processed.total" : "esq.biz.move.failed.total", "kind", ...)
 # so a `count\(\s*"([^"]+)"` regex silently drops BOTH names. It did, until I48.
 CALL_PATTERNS = [
-    (r'EsqBizMeters\.count\s*\(', "counter"),
-    (r'EsqBizMeters\.time\s*\(', "timer"),
-    (r'EsqBizMeters\.gauge\s*\(', "gauge"),
+    # The 2.0 names: the facilities moved to Armoury as BizMeters, Gauges and TraceMark -- the same list
+    # O11yMeterDriftTest.REGISTRATION_CALLS reads. The 1.2 names stay optional (Esq prefix) so either tree scans.
+    (r'(?:Esq)?BizMeters\.count\s*\(', "counter"),
+    (r'(?:Esq)?BizMeters\.time\s*\(', "timer"),
+    (r'(?:Esq)?BizMeters\.gauge\s*\(', "gauge"),
     (r'(?:registry|meterRegistry)\.counter\s*\(', "counter"),
     (r'(?:registry|meterRegistry)\.timer\s*\(', "timer"),
     (r'(?:registry|meterRegistry)\.summary\s*\(', "summary"),
     (r'(?:registry|meterRegistry)\.gauge\s*\(', "gauge"),
-    # EsqGauge owns Gauge.builder (T7), so EsqGauge.register IS the gauge call site.
-    (r'EsqGauge\.register\s*\(', "gauge"),
+    # Gauges owns Gauge.builder (T7), so Gauges.register IS the gauge call site (EsqGauge.register on 1.2).
+    (r'(?:EsqGauge|Gauges)\.register\s*\(', "gauge"),
+    # the claims cache (common) counts hit / miss / stale under the name its service passes to the constructor
+    (r'new ClaimsCache\s*\(', "counter"),
     (r'@EsqTraced\s*\(', "span"),
-    (r'EsqTraceMark\.around\w*\s*\(', "span"),
+    (r'(?:Esq)?TraceMark\.around\w*\s*\(', "span"),
 ]
 
 # What a SIGNAL NAME looks like, as opposed to a TAG KEY. Our names are dotted namespaces (esq.*, messaging.*);
@@ -547,6 +577,30 @@ def names_in_java(source):
     return ret
 
 
+def _artifact_id(pom_text):
+    """The module's OWN artifactId -- the first one outside its <parent> block."""
+    body = re.sub(r"<parent>.*?</parent>", "", pom_text, flags=re.S)
+    m = re.search(r"<artifactId>([^<]+)</artifactId>", body)
+    return m.group(1) if m else None
+
+
+def herald_modules():
+    """The Herald module folders the services depend on -- read from the services' poms, so the list follows the
+    deployed setup: a transport no service declares is not scanned. A missing Herald tree is an ERROR, not a
+    quieter sheet: its rows would drop out and the sheet would read as complete."""
+    if not os.path.isdir(HERALD):
+        raise SystemExit("o11y-inventory: the Herald tree is not at %s -- set HERALD_TREE. Without it the sheet "
+                         "would silently drop the signals Herald's code emits." % HERALD)
+    used = set()
+    for pom in glob.glob(os.path.join(SVC, "*", "pom.xml")):
+        used.update(re.findall(r"<artifactId>(herald-[a-z0-9-]+)</artifactId>", _read(pom)))
+    ret = []
+    for pom in sorted(glob.glob(os.path.join(HERALD, "*", "pom.xml"))):
+        if _artifact_id(_read(pom)) in used:
+            ret.append(os.path.dirname(pom))
+    return ret
+
+
 def collect_signals():
     """Every metric/span signal the SOURCE TREE emits -- the question a declared list cannot answer.
 
@@ -571,6 +625,12 @@ def collect_signals():
         module = _norm(os.path.relpath(path, SVC)).split("/")[0]
         for name, kind in names_in_java(_read(path)).items():
             add(name, kind, module)
+
+    for module_dir in herald_modules():
+        module = os.path.basename(module_dir)
+        for path in glob.glob(os.path.join(module_dir, "src", "main", "**", "*.java"), recursive=True):
+            for name, kind in names_in_java(_read(path)).items():
+                add(name, kind, module)
 
     for path in glob.glob(os.path.join(EXP, "backend", "src", "**", "*.ts"), recursive=True):
         for name in re.findall(r"name:\s*'([a-z0-9_]+)'", _read(path)):
@@ -685,11 +745,27 @@ def _stream_name(svc):
     guessed -- guessing is why the BFF read as unproven while its stream was being swept successfully.
     """
     ret = svc
-    for name in (n.strip() for n in os.environ.get("LOG_SERVICES", "").split(",") if n.strip()):
-        if name == svc or name.endswith("-" + svc):
+    plain = svc.replace("-", "")
+    for name in _log_services():
+        #xxx: the hyphens are ignored -- the module blinkyPostern is the compose service (and Loki label)
+        # blinky-postern, and the k8s workload esquire-blinky-postern
+        flat = name.replace("-", "")
+        if name == svc or name.endswith("-" + svc) or flat == plain or flat.endswith(plain):
             ret = name
             break
     return ret
+
+
+def _log_services():
+    """LOG_SERVICES as the launcher declares it: the environment first, then the profile's own launcher -- its fleet
+    file, else compose's o11y-verify.bat. Run without a launcher, the env is empty, and every stream whose label is
+    not the bare module name (all of k8s, and blinky-postern on docker) read NOT PROVEN while it was there."""
+    raw = os.environ.get("LOG_SERVICES", "")
+    for path in (FLEET_FILE, os.path.join(COMPOSE_DIR, "o11y-verify.bat")):
+        if not raw and path and os.path.isfile(path):
+            match = re.search(r"(?im)^\s*set\s+LOG_SERVICES\s*=\s*(.+)$", _read(path))
+            raw = match.group(1) if match else ""
+    return [n.strip() for n in raw.split(",") if n.strip()]
 
 
 def verified_services():

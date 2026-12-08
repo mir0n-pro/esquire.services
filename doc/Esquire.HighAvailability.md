@@ -748,8 +748,8 @@ The compact shape groups services into fewer programs -- **Mesnie** carries enyM
 **gateWard** the gateway and the tree cache. Redundancy is unchanged in kind: every program still runs N
 replicas, and every collaboration still survives losing one of them.
 
-What changes is the arithmetic. On OKE, classic is **14 pods** -- six services at x2 plus the BFF at x2 --
-and compact is **8**: Mesnie x2, gateWard x2, pacMan x2 and the BFF at x2. The BFF runs two replicas in both
+What changes is the arithmetic. On OKE, classic is **16 pods** (seven services at x2 plus the BFF at x2),
+and compact is **10**: Mesnie x2, gateWard x2, paacMan x2, blinkyPostern x2 and the BFF at x2. The BFF runs two replicas in both
 because the shared session store is on there (`REDIS_URL` points at the in-cluster Redis), so either replica
 authenticates any cookie. Infrastructure is four (Postgres, ActiveMQ, KeyCloak, Redis).
 

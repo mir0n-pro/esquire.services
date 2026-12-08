@@ -8,6 +8,8 @@
  *  History:
  * 10/19/2026 mir0n  created: the paacMan process: pacMan's code without PacManController and PacManApplication in
  *                   the scan, the bizBus BusServerAdapter on BizRequestHandler, and the buses entity, audit and biz
+ * 11/29/2026 mir0n  v2.0.4 -- the scan names backend.error in place of backend.exception (GlobalExceptionHandler
+ *                   moved)
  */
 
 package pro.mir0n.esquire.paacMan;
@@ -44,7 +46,7 @@ import pro.mir0n.esquire.pacMan.controller.PacManController;
                 "pro.mir0n.esquire.pacMan",
                 "pro.mir0n.esquire.backend.service",
                 "pro.mir0n.esquire.backend.security",
-                "pro.mir0n.esquire.backend.exception"
+                "pro.mir0n.esquire.backend.error"
         },
         excludeFilters = @ComponentScan.Filter(
                 type = FilterType.ASSIGNABLE_TYPE,

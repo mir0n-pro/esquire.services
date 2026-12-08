@@ -1,0 +1,110 @@
+Esquire blinkyPostern Microservice
+
+11/29/2026 mir0n  v2.0.4 -- T6: code review -- the shared code in common, the per-socket limit
+BlinkyPosternConfig
+  - v2.0.4 -- BizBusClient, ClaimsCache, EvictionListener and WebClientUserClaimsClient from common; the claims cache
+    counts under esq.biz.postern.oauth.total; esq.blinky-postern.max-in-flight (default 100) and over-limit-wait-ms
+    (default 0) to the socket handler
+socket.PosternSocketHandler
+  - v2.0.4 -- maxInFlight and overLimitWaitMs in the constructor: a command over the socket's limit is held until a
+    place frees up, or with a wait answered 429 once it runs out (counted under its op); doOnCancel ends the span of a
+    command its socket closed under; BizBusClient and ClaimsCache from common, SocketCommand from blinkyPostern.dto
+socket.PosternSession
+  - v2.0.4 -- the per-socket limit: maxInFlight in the constructor (0 = no limit); admit(), hold(), unhold(),
+    heldCount(), release() -- a command over the limit is held, and each command leaving the bus starts the oldest
+    held one; close() drops the held ones
+socket.PosternMeters
+  - v2.0.4 -- cancelled(span): a command its socket closed under tags esq.status=cancelled and ends its span, nothing
+    counted; openSockets() out; SocketCommand from blinkyPostern.dto
+socket.PosternFrames
+  - v2.0.4 -- SocketCommand from blinkyPostern.dto
+dto.SocketCommand  (moved)
+  - v2.0.4 -- moved from blinkyPostern.socket to blinkyPostern.dto
+bus.BizBusClient  (removed)
+  - v2.0.4 -- the copy out; common's backend.messaging.biz.BizBusClient in its place
+oauth.ClaimsCache  (removed)
+  - v2.0.4 -- the copy out; common's backend.security.claims.ClaimsCache in its place
+oauth.EvictionListener  (removed)
+  - v2.0.4 -- the copy out; common's backend.security.claims.EvictionListener in its place
+oauth.IUserClaimsClient  (removed)
+  - v2.0.4 -- the copy out; common's backend.security.claims.IUserClaimsClient in its place
+oauth.WebClientUserClaimsClient  (removed)
+  - v2.0.4 -- the copy out; common's backend.security.claims.WebClientUserClaimsClient in its place
+resources/application.yml
+  - esq.blinky-postern.max-in-flight (BLINKY_POSTERN_MAX_IN_FLIGHT, default 100); esq.blinky-postern.over-limit-wait-ms
+     (BLINKY_POSTERN_OVER_LIMIT_WAIT_MS, default 0)
+
+11/29/2026 mir0n  v2.0.4 -- the socket in o11y: meters, traces, the boards
+socket.PosternMeters  (new)
+  - v2.0.4 -- created: the socket's meters and its span per command -- the gauge esq.postern.sockets (through
+    Gauges), the counter esq.postern.commands.total (op, status), the timers esq.postern.outer (frame in to answer
+    out) and esq.postern.inner (the bus round trip), both by op; commandSpan() opens the span 'postern <op>'
+    (esq.op, esq.kind) and answered() tags esq.status and ends it. No registry or no tracer -> no-ops
+socket.PosternSocketHandler
+  - v2.0.4 -- PosternMeters and the service-times flag in the constructor: a socket counts open and closed, every
+    answered frame counts by status with its outer time, a bus answer records the inner time; a span per command
+    goes to the bus client, and with a span the bus correlation id is its trace id; capture follows service-times;
+    a bad frame counts under op bad-frame; statusOf() / detailOf() in place of errorFrame()
+socket.PosternFrames
+  - v2.0.4 -- statusOf(): the answer body's status, 502 when it has none; answer() reads it
+BlinkyPosternConfig
+  - v2.0.4 -- esq.blinky-postern.service-times (default true); the socket handler gets PosternMeters on the meter
+    registry and the tracer, each taken only when observability built it
+resources/application.yml
+  - esq.blinky-postern.service-times (BLINKY_POSTERN_SERVICE_TIMES, default true);
+    esquire.observability.metrics.histogram-timers: esq.postern.outer, esq.postern.inner
+
+11/28/2026 mir0n  v2.0.4 -- T1-T4: blinkyPostern, the socket face of the blinky app
+BlinkyPosternApplication  (new)
+  - v2.0.4 -- created: the blinkyPostern process, the side gate of the blinky app; the bus health on
+    /actuator/health, kept out of the readiness group
+BlinkyPosternConfig  (new)
+  - v2.0.4 -- created: the beans under esq.blinky-postern -- the biz bus client, the claims cache over keySmith's
+    /esq-claims with its eviction listener, the token decoder on the Keycloak keys (jwk-set-uri), and the socket
+    handler mapped on socket-path
+bus.BizBusClient  (new)
+  - v2.0.4 -- created: copied from the gateway's -- the CLIENT end of the biz bus; send() posts a command and
+    returns a Mono completed by the answer with the same correlation id, a deadline sweep, maxPending
+oauth.ClaimsCache  (new)
+  - v2.0.4 -- created: copied from the gateway's -- the user claims keyed by login id, evicted by uid, kept while
+    asked for; counts esq.biz.postern.oauth.total (hit / miss / stale)
+oauth.EvictionListener  (new)
+  - v2.0.4 -- created: copied from the gateway's -- an access-profile DELETE on the claims bus evicts the user from
+    the claims cache
+oauth.IUserClaimsClient  (new)
+  - v2.0.4 -- created: copied from the gateway's -- fetch(loginId) of the user claims
+oauth.WebClientUserClaimsClient  (new)
+  - v2.0.4 -- created: copied from the gateway's -- IUserClaimsClient on a WebClient GET to keySmith; a 404 is a
+    BadCredentialsException
+socket.BadFrameException  (new)
+  - v2.0.4 -- created: a frame that cannot become a command; carries the status and the client's correlation id
+socket.PosternFrames  (new)
+  - v2.0.4 -- created: the JSON text frames -- commandOf() reads a command frame (correlationId, op esq-acct only,
+    kind, id, cmd, fields), answer() and error() write the answer and the problem frames
+socket.PosternSession  (new)
+  - v2.0.4 -- created: one signed-in socket -- the login id, the outbound frames on a unicast sink, the commands in
+    flight by client correlation id; close() cancels them
+socket.PosternSocketHandler  (new)
+  - v2.0.4 -- created: the WebSocketHandler -- the Bearer token on the upgrade checked on the Keycloak keys, the
+    claims from the cache, the app role required; a refusal closes with 1008 and the reason. Each command frame
+    goes to paacMan over the biz bus with a fresh 32-character bus correlation id and the user's claims; the answer
+    goes back as a frame with the client's correlation id; a repeated in-flight correlation id answers 409. A
+    client gone with no close frame logs as dropped (INFO), any other end of the socket as socket failed (ERROR)
+socket.SignInRefusedException  (new)
+  - v2.0.4 -- created: a sign-in the postern refuses; the message is the close reason
+socket.SocketCommand  (new)
+  - v2.0.4 -- created: one command frame as it came in -- correlationId, op, kind, id, cmd, fields
+resources/application.yml  (new)
+  - created: esq.blinky-postern -- socket-path, app-role, jwk-set-uri, the oauth claims cache (claims-uri on
+    keySmith, cache-idle-ms, timeouts), the biz bus client (timeout, max-pending, sweep); the biz and claims bus
+    refs, the observability switches, the management port and its health groups
+resources/logback-spring.xml  (new)
+  - created: the develop and msg channels writing logs/blinkyPostern-develop.log and logs/blinkyPostern-msg.log
+pom.xml  (new)
+  - created: depends on esquire-common, herald-messaging, herald-tp-activemq, spring-boot-starter-webflux,
+    spring-boot-starter-actuator and spring-security-oauth2-jose; spring-boot-maven-plugin builds
+    esquire-blinky-postern.jar
+Dockerfile  (new)
+  - created: COPY target/esquire-blinky-postern.jar app.jar
+compose.yaml  (new)
+  - created: builds the esquire.blinky-postern image from this module

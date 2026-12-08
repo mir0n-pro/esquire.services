@@ -19,6 +19,7 @@ kubectl delete -f cluster\ingress.yaml --ignore-not-found=true
 
 call helm uninstall esquire-backend
 call helm uninstall esquire-gateward
+call helm uninstall esquire-blinky-postern
 
 call helm uninstall esquire-mesnie
 call helm uninstall esquire-pacman

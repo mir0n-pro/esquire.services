@@ -397,6 +397,38 @@ services:
       retries: 10
       start_period: 60s          # longer than the gateway's: the cache loads from the database first
     environment:
+      # the service's own knobs from application.yml, at its defaults; the bus legs' values are the topology's
+      - GW_BIZ_MAX_PENDING=10000
+      - GW_BIZ_SWEEP_MS=500
+      - ESQ_GW_OAUTH_CLAIMS_TIMEOUT_MS=5000
+      - GW_CONNECT_TIMEOUT_MS=2000
+      - GW_RESPONSE_TIMEOUT=35s
+      - GW_RETRY_READ=3
+      - GW_RETRY_WRITE=1
+      - GW_CB_WINDOW_TYPE=TIME_BASED
+      - GW_CB_WINDOW=30
+      - GW_CB_MIN_CALLS=10
+      - GW_CB_FAILURE_RATE=50
+      - GW_CB_SLOW_RATE=100
+      - GW_CB_SLOW_DURATION_S=8
+      - GW_CB_SLOW_TIMEOUT_S=30
+      - GW_CB_OPEN_WAIT_S=10
+      - GW_CB_HALFOPEN_CALLS=20
+      - GW_CB_TIMEOUT_S=10
+      - GW_BULKHEAD_MAX_CONCURRENT=0
+      - GW_BULKHEAD_MAX_WAIT_MS=0
+      - GW_BULKHEAD_QUEUE_PER_CONN=16
+      - BIZTREE_CACHE_LOAD_TX_TIMEOUT_S=0
+      - BIZTREE_H2_QUERY_TIMEOUT_S=0
+      - ESQ_TX_TIMEOUT_S=-1
+      - ESQ_DB_POOL_MAX=20
+      - ESQ_DB_POOL_MIN_IDLE=20
+      - ESQ_DB_CONNECT_TIMEOUT_MS=30000
+      - ESQ_DB_SOCKET_TIMEOUT_S=0
+      - ESQ_DB_TCP_KEEPALIVE=false
+      - GW_POOL_MAX_CONNECTIONS=16
+      - GW_POOL_ACQUIRE_TIMEOUT_MS=45000
+      - MANAGEMENT_SERVER_PORT=8090
       - GATEWARD_PORT=7070
       - LOG_LEVEL_ROOT=ERROR
       - LOG_LEVEL_SF=ERROR
@@ -483,6 +515,82 @@ services:
     volumes:
       - ./logs:/app/logs
       # /etc/esquire holds the shared bus topology, as it does for every service. The gate's own conf
+      - ./topology/esquire-topology.yml:/etc/esquire/topology.yml:ro
+    networks:
+      - esquirenet
+  # blinkyPostern -- the socket gate of the blinky app, its OWN process here as in classic: no process of the
+  # compact profile embeds it. The claims come from keySmith, which answers inside Mesnie.
+  blinky-postern:
+    container_name: esqc-blinky-postern
+    build:
+      context: ../blinkyPostern
+    image: esquire.blinky-postern
+    ports:
+      - "7071:7071"
+    healthcheck:
+      # TCP probe on :7071 -- Spring binds the port only when the app is ready.
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/7071' 2>/dev/null"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+    environment:
+      # the service's own knobs from application.yml, at its defaults; the bus legs' values are the topology's
+      - BLINKY_POSTERN_BIZ_TIMEOUT_S=30
+      - BLINKY_POSTERN_BIZ_MAX_PENDING=10000
+      - BLINKY_POSTERN_BIZ_SWEEP_MS=500
+      - BLINKY_POSTERN_OAUTH_CLAIMS_TIMEOUT_MS=5000
+      - BLINKY_POSTERN_OAUTH_CONNECT_TIMEOUT_MS=2000
+      - BLINKY_POSTERN_SERVICE_TIMES=true
+      - BLINKY_POSTERN_MAX_IN_FLIGHT=100
+      - BLINKY_POSTERN_OVER_LIMIT_WAIT_MS=0
+      # the postern's own TLS, read only under the profile tls (the k8s loadBalancer edge); docker stays ws://
+      - BLINKY_POSTERN_TLS_CERT=file:/etc/esquire-tls/tls.crt
+      - BLINKY_POSTERN_TLS_KEY=file:/etc/esquire-tls/tls.key
+      - BLINKY_POSTERN_APP_ROLE=BLINKY
+      - BLINKY_POSTERN_SOCKET_PATH=/socket
+      - MANAGEMENT_SERVER_PORT=8090
+      - BLINKY_POSTERN_PORT=7071
+      - LOG_LEVEL_ROOT=ERROR
+      - LOG_LEVEL_SF=ERROR
+      - LOG_LEVEL_MIR0N=${LOG_LEVEL_MIR0N:-DEBUG}
+      - LOG_LEVEL_DEVELOP=${LOG_LEVEL_DEVELOP:-DEBUG}
+      - LOG_LEVEL_MSG=${LOG_LEVEL_MSG:-INFO}
+      - LOG_LEVEL_AMQ=${LOG_LEVEL_AMQ:-INFO}
+      - LOG_LEVEL_JMS=${LOG_LEVEL_JMS:-INFO}
+      - DEVELOP_LOG_PATH=logs/blinkyPostern-develop.log
+      - MSG_LOG_PATH=logs/blinkyPostern-msg.log
+      - TOPOLOGY_IMPORT=optional:file:/etc/esquire/topology.yml
+      - BIZ_BUS_ID=esquire.biz
+      - BIZ_SLOT_ID=biz
+      - KEYSMITH_PORT=3003
+      - KEYSMITH_HOST=mesnie
+      - KEYCLOAK_HOST=host.docker.internal
+      - KEYCLOAK_PORT=8081
+      - KEYCLOAK_PATH=/kc-auth
+      - KEYCLOAK_REALM=esquire
+      - BLINKY_POSTERN_OAUTH_CACHE_IDLE_MS=${BLINKY_POSTERN_OAUTH_CACHE_IDLE_MS:-60000}
+      - ESQ_OBSERVABILITY_ENABLED=${ESQ_OBSERVABILITY_ENABLED:-false}
+      - ESQ_TRACING_ENABLED=${ESQ_TRACING_ENABLED:-${ESQ_OBSERVABILITY_ENABLED:-false}}
+      - ESQ_METRICS_ENABLED=${ESQ_METRICS_ENABLED:-${ESQ_OBSERVABILITY_ENABLED:-false}}
+      - ESQ_METRICS_HISTOGRAMS=${ESQ_METRICS_HISTOGRAMS:-false}
+      - ESQ_METRICS_BANDWIDTH=${ESQ_METRICS_BANDWIDTH:-true}
+      - ESQ_METRICS_BUSINESS=${ESQ_METRICS_BUSINESS:-true}
+      - ESQ_MSG_BUS_ALIVE_TRACE=${ESQ_MSG_BUS_ALIVE_TRACE:-false}
+      - ESQ_OTLP_ENDPOINT=${ESQ_OTLP_ENDPOINT:-http://otel-collector:4318/v1/traces}
+      - ESQ_TRACING_SAMPLING_RATIO=${ESQ_TRACING_SAMPLING_RATIO:-1.0}
+      - ESQ_TRACING_MARKS_ENABLED=${ESQ_TRACING_MARKS_ENABLED:-true}
+      - ESQ_TRACING_EXCLUDED_PATHS=${ESQ_TRACING_EXCLUDED_PATHS:-/actuator}
+    command: ["java", "--enable-native-access=ALL-UNNAMED", "-jar", "app.jar"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      activemq:
+        condition: service_healthy
+    volumes:
+      - ./logs:/app/logs
       - ./topology/esquire-topology.yml:/etc/esquire/topology.yml:ro
     networks:
       - esquirenet

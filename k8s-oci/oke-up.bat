@@ -158,6 +158,12 @@ rem xxx: pacMan goes only AFTER the gateway is ready -- the gateway it replaces 
 rem routes to pacMan. Not found is the normal case once a cluster runs paacMan.
 call helm uninstall esquire-pacman 2>nul
 
+rem === The blinky app's socket, on its own host blinky.esquire.mir0n.pro ===
+echo --- Installing blinky-postern...
+call helm upgrade --install esquire-blinky-postern %CHARTS%\esquire-blinky-postern ^
+  -f values\blinky-postern.yaml ^
+  --set image.tag=%IMAGE_TAG% || exit /b 1
+
 rem === Backend (BFF) ===
 rem v1.2.3: BFF replaces the standalone frontend. Serves baked SPA on /, owns
 rem /auth/* (OIDC code+PKCE) and /api/* (server-to-server proxy to gateway).

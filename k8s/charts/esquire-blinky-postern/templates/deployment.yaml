@@ -1,0 +1,98 @@
+{{- $replicas := int (.Values.replicaCount | default 1) -}}
+{{- if gt $replicas 10 -}}
+{{- fail (printf "esquire-blinky-postern: replicaCount=%d exceeds the cap of 10 -- the rod-id <app>.<instanceNo> takes one decimal digit" $replicas) -}}
+{{- end -}}
+{{- if lt $replicas 1 -}}
+{{- fail (printf "esquire-blinky-postern: replicaCount=%d must be >= 1" $replicas) -}}
+{{- end }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ .Release.Name }}-blinky-postern
+  labels:
+    app: {{ .Release.Name }}-blinky-postern
+spec:
+  serviceName: {{ .Release.Name }}-blinky-postern-hl
+  replicas: {{ $replicas }}
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-blinky-postern
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-blinky-postern
+    spec:
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if .Values.topologySpread.enabled }}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: {{ .Release.Name }}-blinky-postern
+      {{- end }}
+      containers:
+        - name: blinky-postern
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          # a Netty runtime, as the gateway: Netty loads a native library, a restricted method on Java 25
+          args: ["java", "--enable-native-access=ALL-UNNAMED", "-jar", "app.jar"]
+          ports:
+            - containerPort: {{ .Values.containerPort }}
+          envFrom:
+            - configMapRef:
+                name: {{ .Release.Name }}-blinky-postern-config
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: {{ .Values.service.managementPort }}
+            periodSeconds: 10
+            failureThreshold: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: {{ .Values.service.managementPort }}
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: {{ .Values.service.managementPort }}
+            initialDelaySeconds: 40
+            periodSeconds: 15
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: esquire-topology
+              mountPath: {{ .Values.topologyMountPath }}
+              readOnly: true
+            {{- if .Values.tls.secret }}
+            - name: postern-tls
+              mountPath: {{ .Values.tls.mountPath }}
+              readOnly: true
+            {{- end }}
+      volumes:
+        - name: esquire-topology
+          configMap:
+            name: esquire-topology
+        {{- if .Values.tls.secret }}
+        - name: postern-tls
+          secret:
+            secretName: {{ .Values.tls.secret }}
+        {{- end }}

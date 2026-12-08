@@ -69,6 +69,8 @@
  *                   touched the meter first
  * 10/19/2026 mir0n  v2.0.1 -- the histogram switch and the trace-mark switch take the herald. meter names too
  *                   (herald.keep.write.duration, herald.keep.apply)
+ * 11/29/2026 mir0n  v2.0.4 -- esqLatencyHistograms(): a service names its own timers in
+ *                   esquire.observability.metrics.histogram-timers, and they join the gated timers
  */
 
 package pro.mir0n.esquire.backend.o11y;
@@ -278,18 +280,26 @@ public class ObservabilityConfig {
     //
     // ONE switch governs every bucket in the fleet: esquire.observability.metrics.histograms-enabled. It covers
     // http.server.requests, the Hikari borrow/acquire timers, the bus send-duration, the four request timing
-    // bands esq.gw.*/esq.srv.*, and every esq.biz.* timer by prefix. Off (the default) the timers still emit
+    // bands esq.gw.*/esq.srv.*, every esq.biz.* timer by prefix, and the timers a service names itself in
+    // esquire.observability.metrics.histogram-timers. Off (the default) the timers still emit
     // count/sum/max, so an average is queryable and the p95 panels are dark; on = full percentiles everywhere.
     // The `le` buckets multiply an already-tagged series (bus-id / slot / msgType, or the band label), which is
     // what makes this worth a switch -- see the filter body for what one always-on exception cost.
     @Bean
     @ConditionalOnProperty(name = "esquire.observability.metrics.enabled", havingValue = "true", matchIfMissing = true)
     public MeterFilter esqLatencyHistograms(
-            @Value("${esquire.observability.metrics.histograms-enabled:false}") boolean histogramsEnabled) {
-        java.util.Set<String> gated = java.util.Set.of(
+            @Value("${esquire.observability.metrics.histograms-enabled:false}") boolean histogramsEnabled,
+            @Value("${esquire.observability.metrics.histogram-timers:}") String serviceTimers) {
+        java.util.Set<String> gated = new java.util.HashSet<>(java.util.Set.of(
                 "http.server.requests",
                 "hikaricp.connections.usage", "hikaricp.connections.acquire", "messaging.send.duration",
-                "esq.gw.outer", "esq.gw.inner", "esq.srv.outer", "esq.srv.inner");
+                "esq.gw.outer", "esq.gw.inner", "esq.srv.outer", "esq.srv.inner"));
+        //xxx: a service's OWN timers are named in its own configuration -- the framework does not know them
+        for (String name : serviceTimers.split(",")) {
+            if (!name.isBlank()) {
+                gated.add(name.trim());
+            }
+        }
         return new MeterFilter() {
             @Override
             public io.micrometer.core.instrument.distribution.DistributionStatisticConfig configure(

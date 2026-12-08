@@ -4,10 +4,10 @@ setlocal
 rem === ghcr-push.bat -- multi-arch build + push to ghcr.io/mir0n-pro ===
 rem
 rem Usage:
-rem   ghcr-push.bat                  push ALL 10 images
+rem   ghcr-push.bat                  push ALL 11 images
 rem   ghcr-push.bat backend          push only the BFF (multi-stage; explorer SPA baked in)
 rem   ghcr-push.bat <service>        push a single Spring service
-rem                                  (gateway | biztree | enyman | pacman | paacman | keysmith | kcmaster)
+rem                                  (gateway | biztree | enyman | pacman | paacman | keysmith | kcmaster | blinky-postern)
 rem   ghcr-push.bat <infra>          push a single infra image
 rem                                  (postgres | keycloak | activemq)
 rem
@@ -71,11 +71,12 @@ if /i "%TARGET%"=="biztree"    ( set "SVC_LOWER=biztree"  & set "SVC_DIR=bizTree
 if /i "%TARGET%"=="enyman"     ( set "SVC_LOWER=enyman"   & set "SVC_DIR=enyMan"   & goto target_spring )
 if /i "%TARGET%"=="pacman"     ( set "SVC_LOWER=pacman"   & set "SVC_DIR=pacMan"   & goto target_spring )
 if /i "%TARGET%"=="paacman"    ( set "SVC_LOWER=paacman"  & set "SVC_DIR=paacMan"  & goto target_spring )
+if /i "%TARGET%"=="blinky-postern" ( set "SVC_LOWER=blinky-postern" & set "SVC_DIR=blinkyPostern" & goto target_spring )
 if /i "%TARGET%"=="keysmith"   ( set "SVC_LOWER=keysmith" & set "SVC_DIR=keySmith" & goto target_spring )
 if /i "%TARGET%"=="kcmaster"   ( set "SVC_LOWER=kcmaster" & set "SVC_DIR=kcMaster" & goto target_spring )
 
 echo ERROR: unknown target "%TARGET%"
-echo Valid: all ^| backend ^| gateway ^| biztree ^| enyman ^| pacman ^| paacman ^| keysmith ^| kcmaster ^| postgres ^| keycloak ^| activemq
+echo Valid: all ^| backend ^| gateway ^| biztree ^| enyman ^| pacman ^| paacman ^| keysmith ^| kcmaster ^| blinky-postern ^| postgres ^| keycloak ^| activemq
 exit /b 1
 
 :target_all
@@ -87,6 +88,7 @@ call :pushSpring paacman   paacMan
 call :pushSpring keysmith  keySmith
 call :pushSpring kcmaster  kcMaster
 call :pushSpring gateway   gateway
+call :pushSpring blinky-postern blinkyPostern
 
 call :pushBackend
 call :pushPostgres
@@ -94,8 +96,8 @@ call :pushKeycloak
 call :pushActivemq
 
 echo.
-echo Done. All 10 images pushed to %REGISTRY% as %TAG% for platforms: %PLATFORMS%
-echo (6 Spring services + backend [BFF + SPA] + postgres + keycloak + activemq)
+echo Done. All 11 images pushed to %REGISTRY% as %TAG% for platforms: %PLATFORMS%
+echo (7 Spring services + backend [BFF + SPA] + postgres + keycloak + activemq)
 echo Verify: docker manifest inspect %REGISTRY%/esquire.gateway:%TAG%
 goto :eof
 

@@ -38,12 +38,15 @@ fail() { log "FAIL -- $*"; FAILS=$((FAILS + 1)); }
 # Which services this profile expects, and which one carries the buses the chaos step needs.
 # classic: six processes. compact: Mesnie IS enyMan + keySmith + the identity work, gateWard IS the
 # gateway + the bizTree cache. auKeep is NOT composed on either profile -- what compact composes is the
-# request path, and the audit sink is not on it -- so it is swept here too.
-ORDER=(enyman pacman keysmith kcmaster biztree aukeep)
+# request path, and the audit sink is not on it -- so it is swept here too. blinky-postern runs on both.
+ORDER=(enyman pacman keysmith kcmaster biztree aukeep blinky-postern)
 CHAOS_SVC="enyman"                      # carries all three buses (audit / kc / entity)
+#xxx: the postern keeps its bus health OUT of readiness -- with the broker down it stays ready and each command
+# answers 503 -- so step 2 asserts it stays 200 while the chaos service flips
+POSTERN_SVC="blinky-postern"
 DPREFIX="esq-"                          # docker container-name prefix
 if [ "$PROFILE" = "compact" ]; then
-  ORDER=(mesnie pacman gateward aukeep)
+  ORDER=(mesnie pacman gateward aukeep blinky-postern)
   CHAOS_SVC="mesnie"                    # carries entity + audit; here "the service" is a composition
   DPREFIX="esqc-"
 fi
@@ -83,6 +86,8 @@ if [ "$MODE" = "docker" ]; then
   lv=$(hc "$(ex "$CHAOS_SVC")" liveness); el=$(($(date +%s) - t0))
   [ "$c" = "503" ] && pass "readiness=503 at +${el}s (broker down)" || fail "readiness=$c after ${el}s (expected 503)"
   [ "$lv" = "200" ] && pass "liveness=200 (pod stays up)" || fail "liveness=$lv (expected 200 -- a broker outage must NOT fail liveness)"
+  pr=$(hc "$(ex "$POSTERN_SVC")" readiness)
+  [ "$pr" = "200" ] && pass "readiness $POSTERN_SVC = 200 (broker down; no bus in its readiness)" || fail "readiness $POSTERN_SVC = $pr (expected 200 -- its bus health is not in readiness)"
 
   log ""; log "## 3. broker UP -> recovery"
   docker start "$BROKER" >/dev/null 2>&1
@@ -133,6 +138,9 @@ elif [ "$MODE" = "k8s" ]; then
     log "OBSERVE -- readiness stayed 200 after ${el}s (a k8s broker drop is not always caught by the producer-leg Q&D; round-trip health is the fix)"
   fi
   [ "$lv" = "200" ] && pass "liveness=200 (pod stays up)" || fail "liveness=$lv (expected 200)"
+  PST=$(podof "$POSTERN_SVC")
+  pr=$(hc "kubectl exec pod/$PST --" readiness)
+  [ "$pr" = "200" ] && pass "readiness $POSTERN_SVC = 200 (broker down; no bus in its readiness)" || fail "readiness $POSTERN_SVC = $pr (expected 200 -- its bus health is not in readiness)"
 
   log ""; log "## 3. broker UP -> recovery"
   kubectl scale statefulset "$BROKER_STS" --replicas=1 >/dev/null 2>&1

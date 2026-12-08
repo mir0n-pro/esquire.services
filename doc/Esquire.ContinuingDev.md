@@ -834,6 +834,32 @@ deliverable**; the items below are the backlog it would have caught.
 - **Infra images to bump as one set** (all pinned and working; listed so it is one task, not several): Grafana,
   Prometheus, Loki, Tempo, OTel Collector, Alloy, Kafka, KeyCloak, ActiveMQ, Postgres.
 
+### CD-34 -- An e2e sign-in that stops on the Keycloak page (recheck on the next Keycloak update)
+
+**A known e2e failure on the docker stack, not followed to its cause.** Now and then a test signs in, the
+browser starts to load the Keycloak sign-in page, and the page never finishes loading. There is no answer,
+no error, and no redirect. `helpers/auth.ts` waits for that page with `waitForURL`, and after 30 seconds
+the test fails.
+
+**What was seen** (Keycloak 26.6.0, docker classic):
+
+- 2 failures in 30 runs of spec `25-oauth-eviction`, with no retries. Spec `11-deposit` failed the same
+  way at its sign-in.
+- Keycloak logs nothing at that moment.
+- A normal sign-in loads the page, its stylesheet, and two icons in about 10 ms.
+- With a recorder that timed each Keycloak request, there were 0 failures in 110 runs. Watching it closely
+  hides it.
+- 600 fresh connections from the host to ports 8081 and 4200, without a browser: none stalled.
+
+**The failure snapshot misleads.** Playwright shows the page that `afterAll` signed in, not the page that
+hung. That page reads "Super Vizor", signed in, and looks like a sign-in that skipped Keycloak.
+
+**What to do on the next Keycloak update.** Run spec 25 thirty times with no retries, before and after the
+update: `npx playwright test 25-oauth --repeat-each=30 --retries=0`. If the rate changes, the update moved
+it. If it stays, the cause is on our side, and a Chromium network log of a failing run is the next step.
+
+**Raised:** 2026-11-27, during v2.0.4.
+
 ---
 
 ## New-feature directions
@@ -879,6 +905,18 @@ no `#btnClose` at all. This is the other way: the button is there but disabled a
 or move focus in again once loading ends.
 
 **Raised:** 2026-10-18, the v2.0.0 OKE e2e run.
+
+### CD-35 -- The Explorer on the socket
+
+blinkyPostern serves money commands over a WebSocket, and blinky is its client for programs and the command line.
+The Explorer still sends every money command over REST. The browser could open the socket too.
+
+- The browser holds only a session cookie, never the token. So the BFF has to read the session at the upgrade
+  request and pass the token on, the way it does for `/api/*`.
+- explorer `backend` and `frontend`; a TypeScript client with the same interface as blinky's `IBlinkyClient`.
+
+What it would cost: a second path for the same commands in the browser, and a socket held per open Explorer tab.
+What it would give: the money dialogs could send several commands without waiting for each answer.
 
 ### CD-24 -- Biz-domain isolation: the account's fast state kept apart from the account as an entity
 
@@ -940,8 +978,10 @@ The accounting engine redesigned around per-account concurrency and an open, mes
 - An **object DB** as the single place for account-state synchronization; an M2M snapshot schema.
 - Replication thread(s) for account-change events (logs, account, transaction); `xyRay -> Kafka (or any fan-out
   stream) -> xxRay -> (esq2025, logs, transactions)`.
-- **Messaging-only access to pacMax**, and a **WebSocket / async-media facade** (open architecture) as its front --
-  the BFF gaining a direct REST-messaging route, WebSocket first.
+- **Messaging-only access to pacMax**, and a **WebSocket / async-media facade** (open architecture) as its front.
+  The WebSocket half exists since v2.0.4, as its own service rather than in the BFF: blinkyPostern takes money
+  commands over a socket and sends them on the bus ([Esquire.WebSocket.md](Esquire.WebSocket.md)). The browser
+  on that socket is CD-35.
 
 ---
 

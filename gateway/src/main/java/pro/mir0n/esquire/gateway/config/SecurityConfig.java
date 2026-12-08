@@ -45,6 +45,8 @@
  *                   evictionListener bean; AuthenticationConverter for every token; EsqClaimsValidator with no
  *                   client list; log prefix OAUTH
  * 11/25/2026 mir0n  v2.0.3 -- .oauth2Client() out; 
+ * 11/29/2026 mir0n  v2.0.4 -- ClaimsCache, EvictionListener and WebClientUserClaimsClient from common
+ *                   (backend.security.claims); the cache counts under esq.biz.gw.oauth.total
  */
 package pro.mir0n.esquire.gateway.config;
 
@@ -69,11 +71,11 @@ import org.springframework.security.web.server.context.NoOpServerSecurityContext
 import org.springframework.web.reactive.function.client.WebClient;
 import pro.mir0n.esquire.gateway.security.EsqAccessDeniedHandler;
 import pro.mir0n.esquire.gateway.security.EsqClaimsValidator;
+import pro.mir0n.esquire.backend.security.claims.ClaimsCache;
+import pro.mir0n.esquire.backend.security.claims.EvictionListener;
+import pro.mir0n.esquire.backend.security.claims.WebClientUserClaimsClient;
 import pro.mir0n.esquire.gateway.oauth.AuthenticationConverter;
-import pro.mir0n.esquire.gateway.oauth.ClaimsCache;
-import pro.mir0n.esquire.gateway.oauth.EvictionListener;
 import pro.mir0n.esquire.gateway.oauth.HeaderFilter;
-import pro.mir0n.esquire.gateway.oauth.WebClientUserClaimsClient;
 import reactor.netty.http.client.HttpClient;
 import io.netty.channel.ChannelOption;
 import org.springframework.http.client.reactive.ReactorClientHttpConnector;
@@ -133,7 +135,7 @@ public class SecurityConfig {
                 .clientConnector(new ReactorClientHttpConnector(httpClient))
                 .build();
         ClaimsCache ret = new ClaimsCache(
-                new WebClientUserClaimsClient(webClient, claimsUri), claimsCacheIdleMs);
+                new WebClientUserClaimsClient(webClient, claimsUri), claimsCacheIdleMs, "esq.biz.gw.oauth.total");
         log.info("OAUTH | claimsUri={} cacheIdleMs={} connectTimeoutMs={} claimsTimeoutMs={}",
                 claimsUri, claimsCacheIdleMs, backendConnectTimeoutMs, claimsTimeoutMs);
         return ret;

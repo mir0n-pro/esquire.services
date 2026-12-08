@@ -18,7 +18,7 @@
 #    * ELEVEN COMPONENTS. Redis, Kafka and the browser came OFF. Redis/Kafka are the ALTERNATE audit sinks and sit
 #      idle on this deployment; the frontend is not tracked. A permanently-idle box on a LIVE board teaches the
 #      reader to ignore idle boxes -- the one habit a topology view must never build. They remain in
-#      doc/media/ComponentModel.png, which is where an unwired alternate belongs.
+#      doc/media/ComponentModel.svg, which is where an unwired alternate belongs.
 #    * THE OBSERVABILITY STACK IS NOT ON IT. The viewer is not the system.
 #    * THREE VERTICAL BUS LANES, not one bar and not a mesh. A mesh would assert the very coupling the bus exists
 #      to remove; one bar would hide the only thing the picture is FOR -- which services share a medium and which
@@ -304,7 +304,7 @@ BUS_SERVED = {"paacman"}
 SERVICES_D = "/d/esq-services/?var-application=%s"
 
 # ---------------------------------------------------------------------------------------------------------------
-# LAYOUT: this board is deliberately THE SAME PICTURE as doc/media/ComponentModel.png -- the component model that
+# LAYOUT: this board is deliberately THE SAME PICTURE as doc/media/ComponentModel.svg -- the component model that
 # already ships in the docs. Not a second, differently-arranged drawing of the same system.
 #
 # That matters more than it sounds. A monitoring board and an architecture diagram that disagree about WHERE
@@ -428,7 +428,7 @@ comp("activemq", "ActiveMQ",
      lambda r: [('max(activemq_broker_total_message_count)', "short", "held"),
                 ('max(activemq_broker_current_connections_count)', "short", "conns"),
                 ('max(activemq_broker_memory_percent_usage)', "percent", "memory")],
-     "/d/esq-services/", 373, 596)
+     "/d/esq-services/", 373, 706)
 
 # ---- the edge: gateway -> Explorer (BFF), and KeyCloak ----
 # The gateway is NETTY, not Tomcat, so its bandwidth comes from reactor-netty; /actuator is excluded or the
@@ -460,6 +460,24 @@ comp("keycloak", "KEYCLOAK",
                 ('avg(process_cpu_usage{job="keycloak"}) * 100', "percent", "cpu"),
                 ('sum(jvm_memory_used_bytes{job="keycloak", area="heap"})', "bytes", "heap")],
      "/d/esq-services/", 805, 460)
+# ---- blinkyPostern: the socket face, BELOW KeyCloak in the gateway's column ----
+# The second front door onto the biz lane: money commands over a WebSocket, beside the gateway's REST. It taps the
+# biz lane (request/reply, as the gateway does) and the claims lane (its own claims cache is evicted from it),
+# checks every token on KeyCloak's keys and asks keySmith for the claims. Its work is COMMANDS on sockets, not HTTP
+# requests, so the vitals are commands/s and the sockets held. A 5xx answer to a command rides the border.
+_PST_5XX = '((sum(increase(esq_postern_commands_total{%s, status=~"5.."}[%s])) or vector(0)) > bool 0)'
+comp("blinkypostern", "blinkyPostern",
+     lambda r: health('count(process_uptime_seconds{%s})' % SSEL("blinkypostern", r),
+                      w_cpu(SSEL("blinkypostern", r)),
+                      w_heap(ASEL("blinkypostern", r)),
+                      *w_idle("esq_postern_commands_total", "blinkypostern", r)),
+     lambda r: [('sum(rate(esq_postern_commands_total{%s}[5m]))' % ASEL("blinkypostern", r), "ops", "cmd/s"),
+                ('sum(esq_postern_sockets{%s})' % ASEL("blinkypostern", r), "short", "sockets"),
+                (CPU % SSEL("blinkypostern", r), "percent", "cpu")],
+     SERVICES_D % "blinkypostern", 805, 560,
+     alarm=lambda r: alarm(_PST_5XX % (ASEL("blinkypostern", r), ALERT_HOLD),
+                           w_errlog(ASEL("blinkypostern", r)),
+                           w_fail(ASEL("blinkypostern", r), "messaging_error_total")))
 # The BFF is a StatefulSet too, so its pods carry the same -0 / -1 ordinal and its cards split like the rest.
 comp("backend", "Explorer",
      lambda r: health('max(up{job="esquire-bff"%s})' % AND(r),
@@ -482,9 +500,11 @@ comp("backend", "Explorer",
 # The Collector is the ONE piece that earns a box (I31, mir0n 2026-07-14 -- it was a detail-row panel before). It
 # is the hub EVERY trace in the fleet passes through, and if it starts DROPPING spans then traces go quietly
 # missing and NOTHING else on any dashboard would say so. So it is drawn as a component -- health (up, and not
-# refusing) + accepted / queue / refused. It is deliberately the one box ComponentModel.png does NOT carry: it is
+# refusing) + accepted / queue / refused. It is deliberately the one box ComponentModel.svg does NOT carry: it is
 # about the integrity of OUR DATA, not the health of the tool. No arrows -- a health indicator, not a data-flow
 # node -- and no esq icon, which is itself the tell that this box is the exception, not a system component.
+#xxx: on the broker's row, which moved DOWN with the lanes (706, not 596) -- blinkyPostern takes the place under
+# KeyCloak. OKE runs no postern, so its board keeps both on the old row (OKE_TOP in main()).
 comp("collector", "COLLECTOR",
      lambda r: health('max(up{job="otel-collector"})',
                       # refusing spans = the hub is DROPPING traces; this is the whole reason it earns a box
@@ -492,7 +512,7 @@ comp("collector", "COLLECTOR",
      lambda r: [('sum(rate(otelcol_receiver_accepted_spans_total[5m]))', "ops", "spans/s"),
                 ('sum(otelcol_exporter_queue_size)', "short", "queue"),
                 ('sum(increase(otelcol_receiver_refused_spans_total[%s]))' % ALERT_HOLD, "short", "refused")],
-     "/d/esq-services/", 805, 596, shape="ellipse")
+     "/d/esq-services/", 805, 706, shape="ellipse")
 
 ORDER = list(C.keys())
 
@@ -512,12 +532,13 @@ ORDER = list(C.keys())
 # Local k8s (k8s/values/*.yaml): every app component is replicaCount: 2. Infra -- Postgres, ActiveMQ, KeyCloak --
 # is x1 and stays a single card, which is itself worth seeing: the board then SHOWS what is redundant and what is
 # not, and the three components with nothing behind them are the three single points of failure.
-K8S_CARDS = {n: 2 for n in ("aukeep", "paacman", "biztree", "enyman", "keysmith", "kcmaster", "gateway", "backend")}
+K8S_CARDS = {n: 2 for n in ("aukeep", "paacman", "biztree", "enyman", "keysmith", "kcmaster", "gateway",
+                             "blinkypostern", "backend")}
 
 # The k8s board needs ROOM: a stack is PEEK_X wider than a single card, and the two right-hand columns would
 # otherwise sit ON TOP of the stack in front of them. These three numbers are the ONLY coordinates that differ
 # between the boards -- same arrangement, same lanes, same arrows, same picture.
-K8S_LEFT = {"gateway": 890, "keycloak": 890, "backend": 1140}
+K8S_LEFT = {"gateway": 890, "keycloak": 890, "blinkypostern": 890, "backend": 1140}
 # The gateway and the Explorer sit on the CENTRE LINE of the gap between paacMan and bizTree, so the gateway's biz
 # lane tap runs through the middle of it. A stack is PEEK_Y taller, so the gap is lower on the x2 board:
 #   docker  paacMan ends 110, bizTree starts 160 -> centre 135 -> top 95
@@ -625,7 +646,7 @@ def ordinal(name, r):
 # ---------------------------------------------------------------------------------------------------------------
 # Lanes, left to right: Audit -- Biz Request-Response -- Claim Broadcast -- IAM Request-Response -- Entity
 # Broadcast.
-# THE SAME ORDER AS doc/media/ComponentModel.png, and it must stay that way: a monitoring board and an
+# THE SAME ORDER AS doc/media/ComponentModel.svg, and it must stay that way: a monitoring board and an
 # architecture diagram that disagree about WHERE things are make the reader hold two maps at once, and
 # a reader who spots the difference has no way to know which picture to trust. They carry the model's
 # own names and colours for the same reason.
@@ -645,12 +666,12 @@ BUSES = [
          flow={"enyman": "pub", "keysmith": "pub", "paacman": "pub", "aukeep": "sub"}),
     dict(id="esquire.biz", name="Biz Request-Response Bus", kind="esquire.biz",
          color="#C9A0DC", left=360,
-         flow={"gateway": "both", "paacman": "both"}),
+         flow={"gateway": "both", "paacman": "both", "blinkypostern": "both"}),
     # The claims bus: keySmith (a profile saved) and enyMan (a user moved) publish an eviction; every gateway
     # replica drops that user from its claims cache.
     dict(id="esquire.claims", name="Claim Broadcast Bus", kind="esquire.claims",
          color="#7FC4BE", left=420,
-         flow={"keysmith": "pub", "enyman": "pub", "gateway": "sub"}),
+         flow={"keysmith": "pub", "enyman": "pub", "gateway": "sub", "blinkypostern": "sub"}),
     dict(id="esquire.kc", name="IAM Request-Response Bus", kind="esquire.kc",
          color="#D9C48A", left=480,
          flow={"keysmith": "both", "kcmaster": "both"}),
@@ -660,7 +681,10 @@ BUSES = [
 ]
 
 # The lanes run the full height of the service column, so any service can tap any of them at its own height.
-SPINE_TOP, SPINE_H, SPINE_W = 25, 500, 46
+#xxx: 670, not 500 -- the lanes run well past blinkyPostern's taps (its middle, 600) and end at 695, with the broker
+# moved down under them (706). OKE draws no postern, so main() gives its board the old 500.
+SPINE_TOP, SPINE_H, SPINE_W = 25, 670, 46
+OKE_SPINE_H = 500
 
 # ---------------------------------------------------------------------------------------------------------------
 # POINT-TO-POINT calls -- these get ARROWS, because something called and WAITED for an answer.
@@ -698,6 +722,8 @@ ARROWS = [
     ("keysmith", "postgres"),
     ("aukeep", "postgres"),
     ("kcmaster", "keycloak"),          # the KC admin sync
+    ("blinkypostern", "keycloak"),     # the socket's sign-in: every token checked against KeyCloak's keys
+    ("blinkypostern", "keysmith"),     # the claims of the caller -- keySmith's /esq-claims
 ]
 
 # Where an arrow MUST leave / land, when the generic "whichever axis is further apart wins" rule gets it wrong.
@@ -707,6 +733,10 @@ ARROWS = [
 # edge on the k8s board -- the two boxes land exactly 250px apart on both axes there, the tie goes to horizontal,
 # and the same arrow then leaves a different edge on each board.
 PINNED_EDGE = {
+    #xxx: blinkyPostern -> keySmith leaves the postern's LEFT edge and lands on keySmith's RIGHT edge. The generic
+    # rule picks the TOP edge (the two are further apart vertically), and that line runs across kcMaster.
+    ("blinkypostern", "keysmith"): {"x": -1, "y": 0},
+    ("keysmith", "blinkypostern"): {"x": 1, "y": 0},
     ("backend", "keycloak"): {"x": 0, "y": -1},    # leave Explorer's BOTTOM edge  (canvas y is UP)
     ("keycloak", "backend"): {"x": 0, "y": 1},     # land on KeyCloak's TOP edge
     #xxx: the gateway's LEFT edge carries its two lane taps and, LOW under them, the bizTree call; its other REST
@@ -734,7 +764,7 @@ EDGE_BIAS = {("gateway", "bus:esquire.biz"): 0.25,
              ("keysmith", "gateway"): 0.75}
 
 # Line colours. The lanes carry their own (the bus colours, from the component model); these two are
-# for the point-to-point calls -- RED for the database, as ComponentModel.png draws it, grey for REST.
+# for the point-to-point calls -- RED for the database, as ComponentModel.svg draws it, grey for REST.
 DB_RED = "#C0392B"
 # BLACK, not grey (mir0n). REST is the busiest kind of line on the board and grey made it the FAINTEST -- the
 # reader had to hunt for the one coupling that carries every request. Black is the ink of the drawing; the bus
@@ -762,7 +792,7 @@ LAYERS = [
                                                                #             Collector rides here too (bottom-row
                                                                #             infra hub, the I31 exception box)
     ["paacman", "biztree", "enyman", "keysmith", "kcmaster"],  # 3 --        the services
-    ["gateway", "keycloak"],                                   # 4 --        the edge + identity
+    ["gateway", "keycloak", "blinkypostern"],                  # 4 --        the edge + identity + the socket
     ["backend"],                                               # 5 -- front: the BFF
 ]
 LAYERS_ON = len(LAYERS)   # ALL layers are drawn. LAYERS is the BACK-TO-FRONT Z-ORDER of the whole
@@ -879,7 +909,7 @@ def card(name, r):
 
 # ---------------------------------------------------------------------------------------------------------------
 # AN ICON PER COMPONENT, top-left of its FRONT card (mir0n) -- and they are OURS: doc/logo/*, the same set the
-# README's Component Model legend and ComponentModel.png use. Generic icons from someone else's pack would have
+# README's Component Model legend and ComponentModel.svg use. Generic icons from someone else's pack would have
 # made this board a THIRD picture of the same system, with a third visual vocabulary to learn.
 #
 # ONE icon per component, never one per card (mir0n): the icon says WHAT this is, and the second instance of a
@@ -908,6 +938,7 @@ ICON["keycloak"] = "img/icons/esq/keycloak.svg?v=2"
 # the query makes the URL new without making the FILE new. Bump N whenever the drawing changes.
 ICON["biztree"] = "img/icons/esq/biztree.svg?v=2"
 ICON["gateway"] = "img/icons/esq/gateway.svg?v=3"
+ICON["blinkypostern"] = "img/icons/esq/blinkypostern.svg"
 # A drawing that CHANGES keeps its filename and carries `?v=N`. The canvas fetches its icons from script at
 # runtime, so a browser holding the old drawing under the old URL keeps showing it through any refresh --
 # the query makes the URL new without making the FILE new. Bump N whenever the drawing changes.
@@ -1018,7 +1049,7 @@ def bus_spine(b):
 
 
 def bus_label(b):
-    """The lane's name, ROTATED and running up the lane -- exactly as doc/media/ComponentModel.png draws it.
+    """The lane's name, ROTATED and running up the lane -- exactly as doc/media/ComponentModel.svg draws it.
 
     Rotation, not a horizontal caption: the lane is 46px wide and 500px tall, so horizontal text simply does not
     fit, and a caption parked above or below it detaches the name from the thing it names. The model already
@@ -1511,7 +1542,7 @@ def flat_panels(panels):
 def build():
     """THE DRAWN TOPOLOGY -- the picture. This is the dashboard called "Esquire Topology".
 
-    It is the same arrangement as doc/media/ComponentModel.png: five VERTICAL bus lanes (Audit / Biz
+    It is the same arrangement as doc/media/ComponentModel.svg: five VERTICAL bus lanes (Audit / Biz
     Request-Response / Claim Broadcast / IAM Request-Response / Entity Broadcast, in that order), auKeep and the
     stores to their LEFT, the services to
     their RIGHT, the gateway / Explorer / browser beyond them, and the broker beneath the lanes. The board and the
@@ -1989,7 +2020,7 @@ def main():
     re-tuned for the two gaps this leaves (auKeep's empty slot left of the lanes, the missing audit lane at
     left=300) -- the topology is correct, the hand-laid spacing is mir0n's step, diff-locked to its OWN OKE model.
     """
-    global CARDS, LAYERS, VISIBLE, BUSES, ARROWS
+    global CARDS, LAYERS, VISIBLE, BUSES, ARROWS, SPINE_H
     here = os.path.dirname(os.path.abspath(__file__))
     root = os.path.abspath(os.path.join(here, "..", "..", ".."))
     base = {n: C[n]["left"] for n in C}          # the docker x-coordinates, to restore between targets
@@ -1997,6 +2028,9 @@ def main():
     layers0 = [list(layer) for layer in LAYERS]  # pristine; a target filters dropped components out of the Z-walk
     buses0 = [dict(b) for b in BUSES]            # pristine COPIES -- the OKE target slides a lane's `left`
     arrows0 = list(ARROWS)
+    spine0 = SPINE_H
+    # OKE runs no postern: its board keeps the broker and the Collector on their old row.
+    OKE_TOP = dict(K8S_TOP, activemq=596, collector=596)
     # OKE app tier x2 (the six Java services) and the BFF. auKeep is dropped below.
     OKE_CARDS = {n: 2 for n in ("paacman", "biztree", "enyman", "keysmith", "kcmaster", "gateway", "backend")}
     # (drop_comp, drop_bus, bus_left) per target. OKE: drop auKeep + the audit lane, and shift the four lanes
@@ -2007,10 +2041,11 @@ def main():
             (os.path.join(root, "k8s", "charts", "infra", "grafana", "dashboards",
                           "esquire-topology.json"), K8S_CARDS, K8S_LEFT, K8S_TOP, set(), set(), {}),
             (os.path.join(root, "k8s-oci", "grafana", "esquire-topology.json"),
-                          OKE_CARDS, K8S_LEFT, K8S_TOP, {"aukeep"}, {"audit-c"},
+                          OKE_CARDS, K8S_LEFT, OKE_TOP, {"aukeep", "blinkypostern"}, {"audit-c"},
                           {"esquire.biz": 330, "esquire.claims": 390, "esquire.kc": 450,
                            "esquire.entity": 510})):
         CARDS = model
+        SPINE_H = OKE_SPINE_H if drop_comp else spine0
         LAYERS = [[n for n in layer if n not in drop_comp] for layer in layers0]
         VISIBLE = [n for layer in LAYERS[:LAYERS_ON] for n in layer]
         BUSES = [dict(b) for b in buses0 if b["id"] not in drop_bus]

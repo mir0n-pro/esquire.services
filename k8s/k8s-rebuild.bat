@@ -8,7 +8,8 @@ rem Usage:
 rem   k8s-rebuild.bat                  rebuild all images (java services + backend)
 rem   k8s-rebuild.bat backend          rebuild only explorer/backend (SPA + BFF)
 rem   k8s-rebuild.bat <service>        rebuild a single Spring service
-rem                                    (gateway, biztree, enyman, pacman, paacman, keysmith, kcmaster)
+rem                                    (gateway, biztree, enyman, pacman, paacman, keysmith, kcmaster,
+rem                                     blinky-postern)
 rem
 rem Flags (must come AFTER the target):
 rem   --no-cache                       pass --no-cache to docker compose build
@@ -85,9 +86,10 @@ if /i "%TARGET%"=="paacman"  ( set "SVC=paacman"&set "DIR=paacMan"&goto target_o
 if /i "%TARGET%"=="keysmith" ( set "SVC=keysmith"&set "DIR=keySmith"&goto target_one )
 if /i "%TARGET%"=="kcmaster" ( set "SVC=kcmaster"&set "DIR=kcMaster"&goto target_one )
 if /i "%TARGET%"=="aukeep"   ( set "SVC=aukeep"&set "DIR=auKeep"&goto target_one )
+if /i "%TARGET%"=="blinky-postern" ( set "SVC=blinky-postern"&set "DIR=blinkyPostern"&goto target_one )
 
 echo ERROR: unknown target "%TARGET%"
-echo Valid: all ^| backend ^| gateway ^| biztree ^| enyman ^| pacman ^| paacman ^| keysmith ^| kcmaster ^| aukeep
+echo Valid: all ^| backend ^| gateway ^| biztree ^| enyman ^| pacman ^| paacman ^| keysmith ^| kcmaster ^| aukeep ^| blinky-postern
 exit /b 1
 
 :target_all
@@ -194,6 +196,9 @@ set "SVC=kcmaster"&set "DIR=kcMaster"
 call :one
 if errorlevel 1 exit /b 1
 set "SVC=aukeep"&set "DIR=auKeep"
+call :one
+if errorlevel 1 exit /b 1
+set "SVC=blinky-postern"&set "DIR=blinkyPostern"
 call :one
 if errorlevel 1 exit /b 1
 goto target_backend

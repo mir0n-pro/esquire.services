@@ -71,7 +71,7 @@ An **exemplar** is a single real request pinned onto a metric. On a latency pane
 
 ![The Esquire Topology board on the two-replica stack -- every component as a stack of health-coloured cards, the three bus lanes down the middle, the database and broker below, and the HEALTH / LINES / REDUNDANCY legend bottom-left.](media/topology-screenshot.png)
 
-The board is deliberately the **same drawing** as the component model in the docs (`doc/media/ComponentModel.png`), with the numbers switched on -- so it reads as the documented system, not a second, differently-arranged map. Left to right: the audit sink and the database, then the three bus lanes, then the services, then the gateway and identity, then the Explorer (BFF).
+The board is deliberately the **same drawing** as the component model in the docs (`doc/media/ComponentModel.svg`), with the numbers switched on, so it reads as the documented system, not a second, differently-arranged map. Left to right: the audit sink and the database, then the bus lanes, then the services, then the gateway and identity, then the Explorer (BFF). The socket face, blinkyPostern, sits under KeyCloak in the gateway's column.
 
 ### A component box -- three things at once
 
@@ -100,8 +100,8 @@ Every box tells you three separate things, and it is worth knowing which is whic
 
 ### The lines -- three kinds, told apart by colour and shape
 
-- **The three vertical bus lanes** (coloured bars: **Audit Broadcast**, **IAM Request-Response**, **Entity Broadcast**). Async messaging is drawn as buses you *tap*, not as service-to-service arrows -- because a service publishes to a bus and walks away; who is listening is not its business. Three lanes, not one bar, because the whole point is **which services share a medium and which never meet**: bizTree and keySmith never touch; auKeep hears everyone and answers no one; enyMan is on all three.
-  - **Arrow heads say direction.** Head **on the lane** = the service *publishes* into it. Head **on the service** = the service *consumes* from it. **Double-headed** = request/reply, it does both (the whole IAM bus is like this). The **broker has no head** -- it *is* the medium.
+- **The vertical bus lanes** (coloured bars). The classic board has five: **Audit Broadcast**, **Biz Request-Response**, **Claim Broadcast**, **IAM Request-Response** and **Entity Broadcast**. The compact board has four, because the IAM bus is gone there: kcMaster runs inside Mesnie, so identity is a method call, not a message. Async messaging is drawn as buses you *tap*, not as service-to-service arrows -- because a service publishes to a bus and walks away; who is listening is not its business. Several lanes, not one bar, because the whole point is **which services share a medium and which never meet**: bizTree and keySmith never touch; auKeep hears everyone and answers no one; the gate (the gateway, or gateWard on compact) and blinkyPostern are the two that reach paacMan over the biz lane.
+  - **Arrow heads say direction.** Head **on the lane** = the service *publishes* into it. Head **on the service** = the service *consumes* from it. **Double-headed** = request/reply, it does both (the biz and IAM buses are like this). The **broker has no head** -- it *is* the medium.
 - **Red line = a database call.** A REST/DB call is point-to-point -- something called and *waited* for an answer -- so it gets an arrow. Red is the database specifically.
 - **Black line = a REST/HTTP call.** The busiest kind of line on the board, so it is drawn in the ink of the drawing, not a faint grey.
 
@@ -116,7 +116,19 @@ The two copies are **active-active** -- both serve, neither is a spare. So if on
 ### Two special boxes
 
 - **ActiveMQ (the broker)** sits under the middle lane. Watch its **memory%**: the broker is non-persistent, so the bus lives in RAM, and memory filling is what back-pressures producers when a consumer dies.
-- **COLLECTOR (the ellipse)** is the one box that is *not* a system component -- it is the telemetry hub, drawn as an ellipse so you can tell at a glance it is a different kind of thing. Every trace in the fleet passes through it; if it starts dropping spans, traces go quietly missing and nothing else would say so. That is why it earns a box. It has no arrows -- it is a health indicator, not a data-flow node.
+- **COLLECTOR (the ellipse)** sits on the broker's row, in the gateway's column. It is the one box that is *not* a system component -- it is the telemetry hub, drawn as an ellipse so you can tell at a glance it is a different kind of thing. Every trace in the fleet passes through it; if it starts dropping spans, traces go quietly missing and nothing else would say so. That is why it earns a box. It has no arrows -- it is a health indicator, not a data-flow node.
+
+### The socket face -- blinkyPostern
+
+blinkyPostern is the second front door onto the biz lane: money commands over a WebSocket, beside the gateway's REST. Its card follows the same three rules as every other box. The numbers are different, because its work is commands on sockets, not HTTP requests:
+
+- **cmd/s** -- the commands answered per second.
+- **sockets** -- the signed-in sockets it holds now.
+- **cpu** -- as on the other cards.
+
+The border lights on a 5xx answer to a command, an error in its log, or a bus error. Its lines: double-headed to the biz lane, from the claims lane (a save or a move evicts the caller's claims), straight up to KeyCloak (every token is checked on its keys), and to keySmith for the caller's claims (to Mesnie on the compact board).
+
+On k8s it is a pair, like the gateway. A socket stays on the replica it opened on for its whole life, so an uneven pair shows the order the sockets opened in, not how busy each socket is.
 
 ---
 
@@ -309,6 +321,18 @@ deliberately not split, is in [`Esquire.ObservabilityStack.md`](Esquire.Observab
 | Cores in use by replica | cores per replica, in one unit that means the same on docker and k8s. A replica pinned at its ceiling is CPU-bound. |
 | Effective CPUs the JVM sized itself for | what each JVM believes it runs on (the cgroup quota on a container, not the host). Catches the "JVM sized for the whole host" trap. |
 | Host CPU -- the whole machine | whole-machine load. The load generator and the observability stack share this host, so a busy machine is not the same as a busy Esquire. |
+
+### Socket -- blinkyPostern
+
+The socket's own row. Its meters are its own (`esq.postern.*`), so the gateway's latency bands above stay REST only.
+
+| panel | how to read it |
+|---|---|
+| Sockets open (by replica) | the signed-in sockets each replica holds now. A socket stays where it opened, so a split here is the opening order. |
+| Socket commands (per s, by status) | every answered frame, by status. 2xx is paacMan's work done; 4xx is the client's (a frame that is not a command counts as op `bad-frame`); 503 is the bus down or full; 504 is no answer in time; 500 is the postern's own fault. A refused sign-in is not here: it never became a command. |
+| Socket latency (avg ms): frame to answer vs bus | outer is the whole command as the postern sees it; the bus line is the round trip to paacMan alone. The gap is the postern's own work plus a claims miss. paacMan's own time is on the latency bands row. |
+| Socket p95 (ms) | the same two, as p95. Needs the histogram switch (`ESQ_METRICS_HISTOGRAMS`), as the other p95 panels do. |
+| OAuth claims -- postern cache hit rate | the postern reads the caller's claims again for every command, from its own cache. A miss is a keySmith query inside the outer time. |
 
 ---
 

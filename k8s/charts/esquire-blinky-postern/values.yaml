@@ -1,0 +1,105 @@
+image:
+  repository: esquire.blinky-postern
+  tag: latest
+  pullPolicy: IfNotPresent
+
+# Each replica is its own rod-id on the biz bus (<app>.<instanceNo>, from the pod ordinal), so an answer comes
+# back to the replica that holds the socket. A socket stays on the replica it opened on.
+replicaCount: 1
+
+nodeSelector: {}
+topologySpread:
+  enabled: false
+
+# the socket's port in the container (BLINKY_POSTERN_PORT)
+containerPort: 7071
+
+# The Service in front of the socket. The environment's overlay sets the edge with these values alone:
+#   ingress      -- type ClusterIP, port 7071, ingress.enabled true; ws://, or the ingress's TLS
+#   loadBalancer -- type LoadBalancer, port 7443, ingress.enabled false, springProfilesActive "tls",
+#                   tls.secret set; its own load balancer, no ingress hop, TLS in the postern: wss://
+service:
+  type: ClusterIP
+  port: 7071
+  managementPort: 8090   # actuator/management port; the probes and MANAGEMENT_SERVER_PORT read this
+
+# "tls" turns on the postern's own TLS (the tls profile in application.yml), on the Secret below
+springProfilesActive: ""
+
+tls:
+  # a kubernetes.io/tls Secret (tls.crt, tls.key), made outside the chart; empty = nothing mounted
+  secret: ""
+  mountPath: /etc/esquire-tls
+
+# The socket's own host: one host per app postern. The WebSocket timeouts are on this Ingress alone -- the
+# controller closes a connection idle longer than the read timeout.
+ingress:
+  enabled: true
+  className: nginx
+  host: blinky.esquire.localhost
+  timeoutSeconds: "3600"
+  annotations: {}
+  tls: []
+
+socket:
+  path: /socket
+  appRole: BLINKY
+  # per socket: commands on the bus at once (0 = no limit); over it, held -- 0 = until a place frees up,
+  # N > 0 = up to N ms, then answered 429
+  maxInFlight:               "100"   # BLINKY_POSTERN_MAX_IN_FLIGHT
+  overLimitWaitMs:           "0"   # BLINKY_POSTERN_OVER_LIMIT_WAIT_MS
+  serviceTimes:              "true"   # BLINKY_POSTERN_SERVICE_TIMES
+
+keycloak:
+  host: esquire-infra-kc-keycloak
+  port: 8080
+  path: /kc-auth   # matches KC_HTTP_RELATIVE_PATH on the KC pod
+  realm: esquire
+
+# the claims come from keySmith; the claims bus evicts a user's claims on a change
+backends:
+  keysmithHost: esquire-keysmith-keysmith
+  keysmithPort: 3002
+
+oauth:
+  cacheIdleMs: "60000"
+  claimsTimeoutMs:           "5000"   # BLINKY_POSTERN_OAUTH_CLAIMS_TIMEOUT_MS
+  connectTimeoutMs:          "2000"   # BLINKY_POSTERN_OAUTH_CONNECT_TIMEOUT_MS
+
+# the biz bus (CLIENT) and the claims bus; the shared topology is the esquire-topology ConfigMap
+topologyImport: optional:file:/etc/esquire-topology/topology.yml
+topologyMountPath: /etc/esquire-topology
+biz:
+  busId: esquire.biz
+  slotId: biz
+  timeoutSeconds:            "30"   # BLINKY_POSTERN_BIZ_TIMEOUT_S
+  maxPending:                "10000"   # BLINKY_POSTERN_BIZ_MAX_PENDING
+  sweepMs:                   "500"   # BLINKY_POSTERN_BIZ_SWEEP_MS
+
+logging:
+  levelRoot: ERROR
+  levelSf: ERROR
+  levelMir0n: DEBUG
+  levelDevelop: DEBUG
+  levelMsg: INFO
+  levelAmq: INFO
+  levelJms: INFO
+  developLogPath: /tmp/blinkyPostern-develop.log
+  msgLogPath: /tmp/blinkyPostern-msg.log
+
+# OFF by default, as every service; o11y-on enables it. Empty pillar switches follow the master.
+observability:
+  enabled: "false"
+  tracingEnabled: ""
+  metricsEnabled: ""
+  metricsHistograms: "false"
+  metricsBandwidth: "true"
+  metricsBusiness: "true"
+tracing:
+  otlpEndpoint: http://esquire-infra-otel-collector:4318/v1/traces
+  samplingRatio: "1.0"
+  marksEnabled: "true"
+  msgBusAliveTrace: "false"
+  excludedPaths: "/actuator"
+
+resources: {}
