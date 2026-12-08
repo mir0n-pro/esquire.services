@@ -368,13 +368,13 @@ Where visibility bounds *what a caller can reach*, roles bound *what a caller ca
 ### 5.2 Role types — expandable with the domain
 
 A role in Esquire is itself an **entity with a kind**, so the role system grows the same way any other entity
-does. Four role / permission kinds exist; two are live, two are reserved for domain growth:
+does. Four role / permission kinds exist; three are live, one is reserved for domain growth:
 
 | Role kind | Code | Status | What it governs |
 |---|---|---|---|
 | **Admin** | 980 | live | what admin **functions** a holder may perform, **per entity kind** |
 | **Tools** | 982 | live | tool-side / UI behavior — e.g. the **TREE** role that filters what the Esquire Explorer shows |
-| **Applications** | 984 | reserved | (future) per-application access as the domain grows |
+| **Applications** | 984 | live | which **application** a holder may use; the **BLINKY** role lets a caller in through the blinky socket |
 | **Reports** | 986 | reserved | (future) per-report access as the domain grows |
 
 **Admin roles (980).** An admin role carries, **for each entity kind**, a small permission record — a flag per
@@ -406,9 +406,15 @@ real domain ships its own preset of the same shape (a role, a kind, the allowed 
 deliberately **expandable**: the seed also carries a couple of placeholder tool roles, precisely because the kind
 is meant to be filled per domain — a new tool role is just a new entity of kind 982, no framework change.
 
-**Applications (984) / Reports (986) — reserved.** Declared but **not in use today**, held for domain expansion:
-when a deployment grows per-application or per-report access, the role model already has the slots and the pattern
-is the same (a role entity of the right kind carries the permissions), so the expansion needs no new mechanism.
+**Application roles (984).** One per application that reaches the money services through a gate of its own.
+The one in use is **BLINKY**, seeded as *"Use of Esquire socket interface"*, permission 110, for the admin,
+client and merchant kinds. blinkyPostern, the blinky app's socket server, lets a caller in only when the
+claims hold this role; without it, the socket is closed at sign-in. A second application is a second role of
+kind 984 and a postern of its own; the gate code is the same.
+
+**Reports (986) — reserved.** Declared but **not in use today**, held for domain expansion: when a deployment
+grows per-report access, the role model already has the slot and the pattern is the same (a role entity of the
+right kind carries the permissions), so the expansion needs no new mechanism.
 
 Roles are held in an in-memory `EsqRolesStorage` (declared explicitly per service, per the no-`@Autowired` rule),
 loaded from the seed. Role **exceptions** — a per-node override of a role's default permission — layer on top.
@@ -463,7 +469,7 @@ the role gate does.
 ## 6. Token flow at the edge
 
 Everything above assumes a request reaches a service with the caller's claims on it. **The gateway is where that
-is decided.** It validates the token's signature and expiry against KeyCloak's cached keys, takes the login id,
+is decided** for REST; the socket has its own gate (6.1). It validates the token's signature and expiry against KeyCloak's cached keys, takes the login id,
 puts the claims from keySmith on the request, and strips any `X-Esq-*` header the client sent. A service behind it
 does not check the token again: it reads the subject from the bearer and the claims from the headers, and trusts
 both because only the gateway can have set them.
@@ -475,6 +481,25 @@ removes the check.
 How a browser holds its session (the BFF keeps the token on the server; the browser gets a cookie), what a direct
 client does with its own token, and why the token carries the login id only, are the subject of
 [`Esquire.Auth.TokenPatterns.md`](Esquire.Auth.TokenPatterns.md).
+
+### 6.1 The socket is a second edge
+
+blinkyPostern, the WebSocket server for the blinky app, is a gate of its own, next to the gateway. It does the
+gateway's checks, once per socket, on the upgrade request:
+
+1. The client gets a token from KeyCloak: a person with a login id and password on the public client
+   `esq-socket`, a service account with its client id and secret.
+2. The postern validates the token against KeyCloak's cached keys and takes the login id from it.
+3. It asks keySmith for the claims, as the gateway does, and keeps them in the same kind of cache.
+4. It lets the socket stay open only when the claims hold the application role **BLINKY** (5.2). Otherwise it
+   closes the socket with code 1008.
+
+Each money command on the socket then carries the claims from the cache, so a role taken away shows on the next
+command as a 403. The postern hears the same claims evictions as the gateway (3.2). Only the token is checked
+just once: a socket stays open after its token expires.
+
+The postern never sees a password, and it sends commands only on the bus, never to a service port. How the
+socket works end to end is in [`Esquire.WebSocket.md`](Esquire.WebSocket.md).
 
 ---
 

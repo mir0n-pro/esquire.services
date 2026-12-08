@@ -661,6 +661,51 @@ is running: start paacMan, then the gateway, and only then wait for paacMan to b
 
 ---
 
+## blinkyPostern
+
+The WebSocket gate for the blinky app: a caller signs in with a KeyCloak token on the upgrade request, and each
+money frame goes to paacMan as a command on the Biz bus. It has no database. How it works:
+[Esquire.WebSocket.md](Esquire.WebSocket.md).
+
+**Port:** `BLINKY_POSTERN_PORT` (`7071`, the same on docker). Actuator on `MANAGEMENT_SERVER_PORT` (`8090`).
+**Shared:** [KeyCloak connections](#keycloak-connections) (`KEYCLOAK_HOST`, `KEYCLOAK_PORT`, `KEYCLOAK_PATH`,
+`KEYCLOAK_REALM`, for the token keys only), messaging bus, logging, observability.
+
+| Env var | Default | Description |
+|---|---|---|
+| `BLINKY_POSTERN_SOCKET_PATH` | `/socket` | The socket's path. |
+| `BLINKY_POSTERN_APP_ROLE` | `BLINKY` | The application role (kind 984) a caller needs; without it the socket is closed with 1008. |
+| `BLINKY_POSTERN_OAUTH_CLAIMS_URI` | `http://${KEYSMITH_HOST}:${KEYSMITH_PORT}/esq-claims` | Where the claims come from. `KEYSMITH_HOST` / `KEYSMITH_PORT` default to `biztree` / `3002`; the compact shapes point them at Mesnie. |
+| `BLINKY_POSTERN_OAUTH_CACHE_IDLE_MS` | `60000` | How long unused claims stay in the cache. |
+| `BLINKY_POSTERN_OAUTH_CLAIMS_TIMEOUT_MS` / `BLINKY_POSTERN_OAUTH_CONNECT_TIMEOUT_MS` | `5000` / `2000` | The wait for keySmith's answer, and to connect to it. |
+| `BLINKY_POSTERN_BIZ_TIMEOUT_S` | `30` | The wait for paacMan's answer; then the frame gets 504. |
+| `BLINKY_POSTERN_BIZ_MAX_PENDING` | `10000` | Commands waiting per replica; more gets 503. |
+| `BLINKY_POSTERN_BIZ_SWEEP_MS` | `500` | How often the waiting commands are checked for their time. |
+| `BLINKY_POSTERN_SERVICE_TIMES` | `true` | The answer frame carries paacMan's `innerMs` and `outerMs`. |
+| `BLINKY_POSTERN_MAX_IN_FLIGHT` | `100` | Commands on the bus per socket; `0` = no limit. |
+| `BLINKY_POSTERN_OVER_LIMIT_WAIT_MS` | `0` | How long a command over the limit waits for a free place; `0` = until one frees up. |
+
+It joins two buses: **biz-bus** as the R&R CLIENT, and **claims-bus** to hear claims evictions. The bus ids,
+the broker and the queues come from the topology, as for every service. Its own client settings:
+
+| Env var | Default | Description |
+|---|---|---|
+| `BIZ_BUS_ID` / `BIZ_SLOT_ID` | `esquire.biz` / `biz` | The Biz bus and slot. |
+| `BLINKY_POSTERN_BIZ_FEED_AWAIT_MS` | `100` | How long a send waits for room in the feed. Never `0`: that holds the event loop until there is room. |
+| `BLINKY_POSTERN_BIZ_ANSWER_POOL_SIZE` / `BIZ_POOL_MODE` | `2` / `platform` | The pool that takes the answers. |
+| `BLINKY_POSTERN_BIZ_ANSWER_CONCURRENCY` | `1` | Listener concurrency on the answer queue. |
+| `BLINKY_POSTERN_BIZ_PUBLISHER_POOL_SIZE` / `BLINKY_POSTERN_BIZ_PUBLISHER_POOL_MODE` | `0` / `platform` | The publisher pool for the commands; `0` sends on the calling thread. |
+| `BIZ_SEND_RETRY` (+ `_BACKOFF_SEC`, `_MAX_ATTEMPTS`) | `false` (`1,2,5`, `3`) | Producer send-retry on the command leg, as for the gateway. |
+| `CLAIMS_BUS_ID` / `CLAIMS_SLOT_ID` | `esquire.claims` / `claims` | The claims bus and slot. |
+| `CLAIMS_RX_POOL_SIZE` / `CLAIMS_RX_POOL_MODE` / `CLAIMS_RX_CONCURRENCY` | `1` / `platform` / `1` | The eviction listener. |
+
+**TLS is the Spring profile `tls`** (`SPRING_PROFILES_ACTIVE=tls`), used only when the postern has its own load
+balancer. It serves `wss://` from `BLINKY_POSTERN_TLS_CERT` / `BLINKY_POSTERN_TLS_KEY` (default
+`file:/etc/esquire-tls/tls.crt` / `tls.key`) and picks up a renewed certificate without a restart. Actuator stays
+plain. Behind an ingress the profile is off, and TLS ends in the ingress.
+
+---
+
 ## keySmith
 
 Access-profile / credential routine; publishes KC-sync requests (JMS) to kcMaster, answers the gateway's

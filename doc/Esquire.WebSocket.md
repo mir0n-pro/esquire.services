@@ -7,7 +7,7 @@
   </tr>
 </table>
 
-# Esquire WebSocket -- the blinky socket, from sign-in to answer
+# Esquire WebSocket: the blinky socket, from sign-in to answer
 
 Esquire has a second way in for money commands: a WebSocket. An app opens one socket, signs in once, and then
 sends deposits, withdrawals, and transfers as JSON frames. The answers come back on the same socket.
@@ -42,14 +42,14 @@ who has not seen the code.
 
 | part | what it is | where it lives |
 |---|---|---|
-| blinkyPostern | the socket server: signs callers in and passes money commands to the bus | module `blinkyPostern`, image `esquire.blinky-postern`, chart `esquire-blinky-postern` |
-| blinky | the client: a small Java library and a command line on top of it | module `blinky`, jar `esquire-blinky.jar` |
-| Keycloak client `esq-socket` | where blinky gets its token with a login id and password | `keycloak/import/esquire.json` |
-| role `BLINKY` | the app role a caller needs; type 984 (Apps), permission 110 | the seed (`db.seed2`) |
-| keySmith | gives the postern a user's claims: roles and root paths | as for the gateway |
-| the biz bus `esquire.biz` | carries each command to paacMan and its answer back | the bus topology |
-| paacMan | runs the money command | as for the explorer |
-| hauberk `socket-tx-load` | the load test over the socket | module `hauberk` |
+| <img src="logo/blinkyPostern.svg" alt="blinkyPostern logo" height="22" valign="middle"> blinkyPostern | the socket server: signs callers in and passes money commands to the bus | module `blinkyPostern`, image `esquire.blinky-postern`, chart `esquire-blinky-postern` |
+| <img src="logo/blinky.svg" alt="blinky logo" height="22" valign="middle"> blinky | the client: a small Java library and a command line on top of it | module `blinky`, jar `esquire-blinky.jar` |
+| <img src="logo/keycloak.svg" alt="Keycloak logo" height="22" valign="middle"> Keycloak client `esq-socket` | where blinky gets its token with a login id and password | `keycloak/import/esquire.json` |
+| <img src="logo/esquire.svg" alt="Esquire logo" height="22" valign="middle"> role `BLINKY` | the app role a caller needs; type 984 (Apps), permission 110 | the seed (`db.seed2`) |
+| <img src="logo/keySmith.svg" alt="keySmith logo" height="22" valign="middle"> keySmith | gives the postern a user's claims: roles and root paths | as for the gateway |
+| <img src="logo/herald.5.svg" alt="Herald logo" height="22" valign="middle"> the biz bus `esquire.biz` | carries each command to paacMan and its answer back | the bus topology |
+| <img src="logo/pac-man.svg" alt="paacMan logo" height="22" valign="middle"> paacMan | runs the money command | as for the explorer |
+| <img src="logo/hauberk.svg" alt="hauberk logo" height="22" valign="middle"> hauberk `socket-tx-load` | the load test over the socket | module `hauberk` |
 
 Only the money commands pass: the operation `esq-acct`. Reads stay on REST, through the gateway.
 
@@ -328,7 +328,7 @@ There is no separate server to install. Netty is a library in the postern's jar.
   two writes at once.
 - Actuator is a second, small server in the same process, on 8090.
 
-Why Netty and not Tomcat: the postern is a gate, like the gateway and gateWard, and shares their code -- the
+Why Netty and not Tomcat: the postern is a gate, like the gateway and gateWard, and shares their code. The
 bus client, the claims cache, and the claims client are all non-blocking. On Netty the wait for paacMan holds
 no thread. The price is that reactive code is harder to read and debug. A blocking call made by mistake on an
 event-loop thread stalls every socket that thread serves. Tomcat with virtual threads stays a fair choice for
@@ -346,6 +346,8 @@ on the replica it opened on, so a new replica takes new sockets only.
 The code puts no limit on the number of open sockets. What limits them in practice:
 
 1. **paacMan.** Every command ends there, so the commands per second matter more than the number of sockets.
+   Commands on one account wait for each other on the account's row; see
+   [Many commands on one account](#many-commands-on-one-account).
 2. **Signing in.** Each user needs a token from Keycloak and, on the first command, a claims read from
    keySmith. Many users signing in at the same moment is a burst on both.
 3. **The edge.** On the ingress way, nginx holds two connections per socket and has its own connection
@@ -364,13 +366,16 @@ The postern has its own meters, scraped like every service's:
 | `esq.postern.sockets` | sockets open now |
 | `esq.postern.commands.total` (tags `op`, `status`) | commands answered, by status |
 | `esq.postern.outer` (tag `op`) | the time from frame in to answer out |
-| `esq.postern.inner` (tag `op`) | paacMan's own time, from the answer |
+| `esq.postern.inner` (tag `op`) | the bus round trip, from the send to paacMan's answer |
 | `esq.biz.postern.oauth.total` (tag `result`) | the claims cache: `hit`, `miss`, or `stale` |
 
 Each command is also a span in the trace. Its trace id is the bus id, so one command can be followed from the
 postern to paacMan and back. A command whose socket closed first ends its span as `cancelled`.
 
 The postern's log lines start with `POSTERN |`: `open`, `refused`, `dropped`, `held`, `command failed`.
+
+The topology board shows load that lasts minutes, not seconds. Its commands per second is a 5-minute rate,
+and the open sockets are read every 15 seconds. A burst that is over in one second barely moves either.
 
 ## Running it by hand
 
@@ -406,14 +411,16 @@ deposit belongs in a second run.
 
 | script | what it does |
 |---|---|
-| `blinky\blinky-money.bat docker\|k8s\|k8s-tls [account] [amount]` | signs in as mainadmin, deposits, then withdraws the same amount (default account 11, amount 5) |
+| `blinky\blinky-money.bat docker\|k8s\|k8s-tls\|oke [account] [amount]` | signs in as mainadmin, deposits, then withdraws the same amount (default account 11, amount 5) |
 | `blinky\blinky-money-docker.bat` | the same on docker |
 | `blinky\blinky-money-k8s.bat` | the same on local k8s, the ingress way |
 | `blinky\blinky-money-k8s-tls.bat` | the same on local k8s, the load balancer way, over `wss://` |
+| `blinky\blinky-money-oke.bat` | the same on OKE, `wss://blinky.esquire.mir0n.pro/socket`, with the token from OKE's Keycloak |
 | `blinkyPostern\k8s-tls.bat` | the certificate, the Secret, and the truststore for the load balancer way |
 
-The money script reads the password from `E2E_PASSWORD` in `explorer2\e2e-test\.env`. The k8s targets stop
-unless the kubectl context is `docker-desktop`. The `k8s-tls` target runs Java with
+The money script reads the password from `E2E_PASSWORD` in `explorer2\e2e-test\.env`. The local k8s targets
+stop unless the kubectl context is `docker-desktop`; the `oke` target needs no context, since it goes over the
+internet. OKE's certificate is a public one, so it needs no truststore. The `k8s-tls` target runs Java with
 `-Djavax.net.ssl.trustStore` pointing at the truststore, so the self-signed certificate is trusted.
 
 ### The load test
@@ -432,6 +439,19 @@ hauberk\hauberk.cmd run socket-tx-load --config hauberk-k8s-compact.properties
 - Right after it connects, it sends a frame with no id and waits for the postern's 400. That proves the
   sign-in was accepted; a refused socket fails here, and the worker stops.
 - Gatling trusts any server certificate, so a `wss://` address needs no extra setting.
+- The accounts come from a playground: each worker reads the account pool over REST first. Make the playground
+  with `prepare-for-anything --prep-accounts N` and remove it after with `clean-house`. The sim does not touch
+  the seed accounts.
+- The Gatling report has one line per frame kind: `WS /socket (open)`, `WS /socket (signed in)`, and
+  `WS esq-acct (deposit / transfer / withdrawal)`.
+
+On OKE, the same three steps with the OKE settings:
+
+```
+hauberk\hauberk.cmd run prepare-for-anything --config hauberk-oke.properties --prep-depth 5 --prep-clients 5 --prep-accounts 2
+hauberk\hauberk.cmd run socket-tx-load --config hauberk-oke.properties --tx=4 --duration=300
+hauberk\hauberk.cmd run clean-house --config hauberk-oke.properties
+```
 
 More on hauberk in [Esquire.Haubergeon.md](Esquire.Haubergeon.md).
 
@@ -451,6 +471,38 @@ every run. These numbers describe that machine, not the capacity of the design.
 A command takes about 2 to 3 ms either way. Most of it is the bus and paacMan, so the choice of edge barely
 shows. The first run after the postern pods restart is slower while the JVM warms up. Those runs are left out
 of the table.
+
+### On OKE
+
+OKE runs on four small Always-Free nodes: one for the infrastructure, three for the services. The client ran
+on a laptop, across the internet, so every number below includes that path.
+
+- **One command at a time:** the postern's round trip on the bus took 23 ms. paacMan's own part was 11 ms, and
+  8 ms of that was the database. The bus between the postern and paacMan took about 11.5 ms, against 1 to 2 ms
+  on the laptop.
+- **The load test, 4 sockets for 5 minutes, with o11y on:** 35,280 requests, 0 failed, p95 78 ms, p99 106 ms.
+
+### Many commands on one account
+
+Bursts of deposits, then the same number of withdrawals, all on account 11. The round trip is the postern's
+`esq.postern.inner`; paacMan's time comes from its answers.
+
+| burst | round trip, o11y off | round trip, o11y on | paacMan, o11y off | paacMan, o11y on |
+|---|---|---|---|---|
+| 40 deposits, 1 socket | 113 ms | 203 ms | 77 ms | 73 ms |
+| 40 withdrawals, 1 socket | 38 ms | 140 ms | 27 ms | 80 ms |
+| 100 deposits, 4 sockets | 258 ms | 380 ms | 62 ms | 76 ms |
+| 100 withdrawals, 4 sockets | 286 ms | 403 ms | 76 ms | 83 ms |
+
+All 560 commands answered 200, and the balance came back to zero. The limit is paacMan, but not its CPU,
+which stayed under 26%. A money command locks the account's row in the database, so commands on one account
+run one at a time. paacMan's own time is almost all that wait. Once its receivers (4 per replica, 8 in all)
+wait on the same row, the next commands queue on the bus. At 100 at once, that queue was about 200 ms of
+the round trip. With o11y on it grew to about 300 ms, while paacMan's own time barely moved. One account took
+about 180 to 200 commands a second.
+
+The first burst ran right after a restart, so part of its time is the JVM warming up. The o11y-on means come
+from Prometheus, over 1-minute windows.
 
 ## What it does not do yet
 
@@ -472,4 +524,4 @@ Related: [Esquire.Auth.md](Esquire.Auth.md) for the sign-in and the claims,
 
 ---
 
-*Esquire Frameworks(tm) 2.0 -- mir0n&co -- mir0n.the.programmer@gmail.com*
+*Esquire Frameworks(tm) 2.0, mir0n&co, mir0n.the.programmer@gmail.com*

@@ -18,7 +18,7 @@
 #    * ELEVEN COMPONENTS. Redis, Kafka and the browser came OFF. Redis/Kafka are the ALTERNATE audit sinks and sit
 #      idle on this deployment; the frontend is not tracked. A permanently-idle box on a LIVE board teaches the
 #      reader to ignore idle boxes -- the one habit a topology view must never build. They remain in
-#      doc/media/ComponentModel.Compact.png, which is where an unwired alternate belongs.
+#      doc/media/ComponentModel.Compact.svg, which is where an unwired alternate belongs.
 #    * THE OBSERVABILITY STACK IS NOT ON IT. The viewer is not the system.
 #    * THREE VERTICAL BUS LANES, not one bar and not a mesh. A mesh would assert the very coupling the bus exists
 #      to remove; one bar would hide the only thing the picture is FOR -- which services share a medium and which
@@ -317,7 +317,7 @@ BUS_SERVED = {"paacman"}
 SERVICES_D = "/d/esq-services/?var-application=%s"
 
 # ---------------------------------------------------------------------------------------------------------------
-# LAYOUT: this board is deliberately THE SAME PICTURE as doc/media/ComponentModel.Compact.png -- the component model that
+# LAYOUT: this board is deliberately THE SAME PICTURE as doc/media/ComponentModel.Compact.svg -- the component model that
 # already ships in the docs. Not a second, differently-arranged drawing of the same system.
 #
 # That matters more than it sounds. A monitoring board and an architecture diagram that disagree about WHERE
@@ -515,7 +515,7 @@ comp("backend", "Explorer",
 # The Collector is the ONE piece that earns a box (I31, mir0n 2026-07-14 -- it was a detail-row panel before). It
 # is the hub EVERY trace in the fleet passes through, and if it starts DROPPING spans then traces go quietly
 # missing and NOTHING else on any dashboard would say so. So it is drawn as a component -- health (up, and not
-# refusing) + accepted / queue / refused. It is deliberately the one box ComponentModel.Compact.png does NOT carry: it is
+# refusing) + accepted / queue / refused. It is deliberately the one box ComponentModel.Compact.svg does NOT carry: it is
 # about the integrity of OUR DATA, not the health of the tool. No arrows -- a health indicator, not a data-flow
 # node -- and no esq icon, which is itself the tell that this box is the exception, not a system component.
 #xxx: on the broker's row, which moved DOWN with the lanes (676, not 596) -- blinkyPostern takes the place under
@@ -722,7 +722,7 @@ def ordinal(name, r):
 #  It belongs on the board. That discrepancy is exactly why the board reads the config and not the metrics.)
 # ---------------------------------------------------------------------------------------------------------------
 # Lanes, left to right: Audit -- Biz Request-Response -- Claim Broadcast -- Entity Broadcast.
-# THE SAME ORDER AS doc/media/ComponentModel.Compact.png, and it must stay that way: a monitoring board and an
+# THE SAME ORDER AS doc/media/ComponentModel.Compact.svg, and it must stay that way: a monitoring board and an
 # architecture diagram that disagree about WHERE things are make the reader hold two maps at once, and
 # a reader who spots the difference has no way to know which picture to trust. They carry the model's
 # own names and colours for the same reason.
@@ -837,7 +837,7 @@ PINNED_EDGE = {
 }
 
 # Line colours. The lanes carry their own (the bus colours, from the component model); these two are
-# for the point-to-point calls -- RED for the database, as ComponentModel.Compact.png draws it, grey for REST.
+# for the point-to-point calls -- RED for the database, as ComponentModel.Compact.svg draws it, grey for REST.
 DB_RED = "#C0392B"
 # BLACK, not grey (mir0n). REST is the busiest kind of line on the board and grey made it the FAINTEST -- the
 # reader had to hunt for the one coupling that carries every request. Black is the ink of the drawing; the bus
@@ -980,7 +980,7 @@ def card(name, r):
 
 # ---------------------------------------------------------------------------------------------------------------
 # AN ICON PER COMPONENT, top-left of its FRONT card (mir0n) -- and they are OURS: doc/logo/*, the same set the
-# README's Component Model legend and ComponentModel.Compact.png use. Generic icons from someone else's pack would have
+# README's Component Model legend and ComponentModel.Compact.svg use. Generic icons from someone else's pack would have
 # made this board a THIRD picture of the same system, with a third visual vocabulary to learn.
 #
 # ONE icon per component, never one per card (mir0n): the icon says WHAT this is, and the second instance of a
@@ -1221,7 +1221,7 @@ def bus_spine(b):
 
 
 def bus_label(b):
-    """The lane's name, ROTATED and running up the lane -- exactly as doc/media/ComponentModel.Compact.png draws it.
+    """The lane's name, ROTATED and running up the lane -- exactly as doc/media/ComponentModel.Compact.svg draws it.
 
     Rotation, not a horizontal caption: the lane is 46px wide and 500px tall, so horizontal text simply does not
     fit, and a caption parked above or below it detaches the name from the thing it names. The model already
@@ -1726,7 +1726,7 @@ def flat_panels(panels):
 def build():
     """THE DRAWN TOPOLOGY -- the picture. This is the dashboard called "Esquire Topology".
 
-    It is the same arrangement as doc/media/ComponentModel.Compact.png: four VERTICAL bus lanes (Audit / Biz
+    It is the same arrangement as doc/media/ComponentModel.Compact.svg: four VERTICAL bus lanes (Audit / Biz
     Request-Response / Claim Broadcast / Entity Broadcast, in that order), auKeep and the stores to their LEFT,
     the services to
     their RIGHT, the gateway / Explorer / browser beyond them, and the broker beneath the lanes. The board and the

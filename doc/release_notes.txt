@@ -1,6 +1,25 @@
 Esquire Frameworks(tm) 2.0
 Esquire services
 
+v2.0.4-2612.0813  v2.0.4 -- finalization: the docs describe the WebSocket face
+    :Doc:         Esquire.Auth.md
+                  Esquire.ContinuingDev.md
+                  Esquire.DevProcess.md
+                  Esquire.DevSetup.md
+                  Esquire.GrafanaGuide.md
+                  Esquire.Haubergeon.md
+                  Esquire.HighAvailability.md
+                  Esquire.TestingStack.md
+                  Esquire.WebSocket.md
+                  services.configuring.md
+                  v2.0.x.Goals.md
+                  v2.0.x.Planning.md
+    Components:   doc,
+                  compose,
+                  compose-compact,
+                  k8s,
+                  k8s-compact
+
 v2.0.4-2612.0800  v2.0.4 -- T8: blinkyPostern on OKE
     :Feature:     blinkyPostern runs on OKE, two instances behind the OKE ingress, at
                   wss://blinky.esquire.mir0n.pro/socket

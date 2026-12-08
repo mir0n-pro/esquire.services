@@ -23,7 +23,7 @@ services**, the **browser tier** in front of them, the **messaging bus** that jo
 **backing infrastructure** they run on, and — on demand — the **observability stack** that watches
 them. This section is a map; the architecture docs carry the depth.
 
-<img src="media/ComponentModel.png" alt="Esquire component model — the seven services, the browser tier, the messaging bus, and the backing infrastructure" width="820">
+<img src="media/ComponentModel.svg" alt="Esquire component model — the seven services, the browser tier, the messaging bus, and the backing infrastructure" width="820">
 
 *The Esquire component model: the application services and the browser tier over the messaging bus,
 with the backing infrastructure they depend on. (Larger, in the front-door `README.md`.)*
@@ -356,8 +356,8 @@ lives in `services/k8s-oci/`, whose `README.md` is that runbook; the classic val
 is the classic shape's record.
 
 **Shape.** The Oracle Always-Free envelope: four A1.Flex ARM nodes (one `tier=infra` + three
-`tier=app`, 1 OCPU / 6 GB each). The deploy is HA — each of the four programs runs x2, spread across
-the three app nodes — 8 application pods, beside postgres, ActiveMQ, Keycloak and Redis. Redis is the
+`tier=app`, 1 OCPU / 6 GB each). The deploy is HA — each of the five programs runs x2, spread across
+the three app nodes — 10 application pods, beside postgres, ActiveMQ, Keycloak and Redis. Redis is the
 BFF's shared session store, so a login on one replica is visible to the other. `auKeep` is NOT deployed
 here: OKE takes audit option (a), DB triggers, so its audit ref points at `audit-off` (section 1.3).
 

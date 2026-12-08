@@ -978,8 +978,10 @@ The accounting engine redesigned around per-account concurrency and an open, mes
 - An **object DB** as the single place for account-state synchronization; an M2M snapshot schema.
 - Replication thread(s) for account-change events (logs, account, transaction); `xyRay -> Kafka (or any fan-out
   stream) -> xxRay -> (esq2025, logs, transactions)`.
-- **Messaging-only access to pacMax**, and a **WebSocket / async-media facade** (open architecture) as its front --
-  the BFF gaining a direct REST-messaging route, WebSocket first.
+- **Messaging-only access to pacMax**, and a **WebSocket / async-media facade** (open architecture) as its front.
+  The WebSocket half exists since v2.0.4, as its own service rather than in the BFF: blinkyPostern takes money
+  commands over a socket and sends them on the bus ([Esquire.WebSocket.md](Esquire.WebSocket.md)). The browser
+  on that socket is CD-35.
 
 ---
 
