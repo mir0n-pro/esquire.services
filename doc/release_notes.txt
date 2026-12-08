@@ -1,6 +1,16 @@
 Esquire Frameworks(tm) 2.0
 Esquire services
 
+v2.0.4-2612.0800  v2.0.4 -- T8: blinkyPostern on OKE
+    :Feature:     blinkyPostern runs on OKE, two instances behind the OKE ingress, at
+                  wss://blinky.esquire.mir0n.pro/socket
+    :Doc:         Esquire.WebSocket.md
+    Components:   blinky,
+                  hauberk,
+                  k8s-oci,
+                  k8s-oci-compact,
+                  o11y
+
 v2.0.4-2611.2923  v2.0.4 -- T7: the postern's edge
     :Feature:     blinkyPostern can take its sockets on its own load balancer, with no ingress in front and
                   its own TLS (wss://); each deployment picks this or the ingress in its settings

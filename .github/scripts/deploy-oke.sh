@@ -2,10 +2,10 @@
 # ===========================================================================
 # Esquire services -- deploy the SUPER-COMPACT stack to OKE.
 #
-# OKE runs super-compact and nothing else (2026-08-19): four application processes --
+# OKE runs super-compact and nothing else (2026-08-19): five application processes --
 # Mesnie (enyMan + keySmith + the identity work), gateWard (the gate + the bizTree cache),
-# paacMan and the BFF -- so 8 application pods. pacMan does not run here:
-# its image is pushed with the release, so it can be installed when needed. The k8s-oci folder stays
+# paacMan, blinkyPostern (the blinky app's socket) and the BFF -- so 10 application pods.
+# pacMan does not run here: its image is pushed with the release, so it can be installed when needed. The k8s-oci folder stays
 # in place as the classic record; it is no longer maintained.
 #
 # Bash mirror of k8s-oci-compact/oke-up.bat (the proven manual flow) for a GitHub-HOSTED
@@ -185,6 +185,13 @@ helm upgrade --install esquire-gateward "${CHARTS}/esquire-gateward" --force-con
 
 echo "--- waiting for paacman (gateWard probes it now)"
 kubectl rollout status statefulset/esquire-paacman --timeout=5m
+
+# --- The blinky app's socket, on its own host blinky.esquire.mir0n.pro. A second client of paacMan on the
+#     biz bus, and its claims come from keySmith in Mesnie. ---
+echo "--- blinky-postern"
+helm upgrade --install esquire-blinky-postern "${CHARTS}/esquire-blinky-postern" --force-conflicts \
+  -f "${OCIVALS}/blinky-postern.yaml" \
+  --set image.tag="${IMAGE_TAG}" --wait --timeout 5m
 
 #xxx: pacMan goes only AFTER gateWard is ready -- the gateWard it replaces still sends the account routes
 #     to pacMan. "not found" is the normal case once a cluster runs paacMan.

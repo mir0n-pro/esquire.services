@@ -173,14 +173,14 @@ if they come, are thrown away.
 
 ## Where the socket is reached depends on the deployment
 
-![Three ways in. On docker (compose) the client connects straight to the container at ws://localhost:7071/socket: no edge, no TLS, one TCP connection per socket. On local k8s with the ingress (the default) the client goes to ingress-nginx on the host blinky.esquire.localhost, which connects to one of two postern pods through a ClusterIP Service: ws://blinky.esquire.localhost/socket, two TCP connections per socket. On local k8s with its own load balancer the client goes to a LoadBalancer Service on port 7443, straight to a postern pod with TLS on: wss://blinky.esquire.localhost:7443/socket, one TCP connection per socket. The overlay picks the way with five plain values; the loadBalancer way needs the certificate Secret first. OKE is planned on the ingress way.](img/ws-edges.svg)
+![Three ways in. On docker (compose) the client connects straight to the container at ws://localhost:7071/socket: no edge, no TLS, one TCP connection per socket. On local k8s with the ingress (the default) the client goes to ingress-nginx on the host blinky.esquire.localhost, which connects to one of two postern pods through a ClusterIP Service: ws://blinky.esquire.localhost/socket, two TCP connections per socket. On local k8s with its own load balancer the client goes to a LoadBalancer Service on port 7443, straight to a postern pod with TLS on: wss://blinky.esquire.localhost:7443/socket, one TCP connection per socket. The overlay picks the way with five plain values; the loadBalancer way needs the certificate Secret first. OKE uses the ingress way.](img/ws-edges.svg)
 
 | target | address | in front | TLS |
 |---|---|---|---|
 | docker, classic or compact | `ws://localhost:7071/socket` | nothing: compose publishes the port | no |
 | local k8s, the ingress way (default) | `ws://blinky.esquire.localhost/socket` | ingress-nginx, then a ClusterIP Service | no |
 | local k8s, the load balancer way | `wss://blinky.esquire.localhost:7443/socket` | the postern's own LoadBalancer Service | yes, in the postern |
-| OKE (planned) | `wss://blinky.esquire.mir0n.pro/socket` | the OKE ingress | yes, in the ingress |
+| OKE | `wss://blinky.esquire.mir0n.pro/socket` | the OKE ingress | yes, in the ingress |
 
 On Windows, `blinky.esquire.localhost` needs a line in the hosts file, next to the other two names:
 
@@ -233,6 +233,25 @@ Run it again to renew: the postern picks up a new certificate without a restart.
 
 Docker Desktop publishes a LoadBalancer Service's port on the host's localhost. That is why the address is
 `blinky.esquire.localhost:7443` and not the MetalLB address. Port 7071 on the host belongs to compose.
+
+### Why OKE uses the ingress way
+
+On OKE the socket comes in through the same ingress-nginx and the same Network Load Balancer as the admin
+tool and its REST API. TLS ends in nginx, on the one Let's Encrypt certificate for all three hosts.
+
+The load balancer way keeps the socket apart from the admin path: its own address, its own load balancer, no
+shared nginx. That is why it exists. On OKE it takes more than the five values above:
+
+- **The certificate.** Let's Encrypt proves a host by fetching a file over plain HTTP, on port 80. On OKE nginx
+  answers that request. A host on its own load balancer has nothing on port 80, so its certificate can be
+  neither issued nor renewed. The other proof is a DNS record, and it needs a DNS provider that cert-manager
+  can write to. The domain's provider is not one. So the domain moves, or a second DNS service and a
+  cert-manager plug-in are added for this one name.
+- **The kind of load balancer.** The chart's Service takes no annotations. Without the `nlb` annotation, OKE
+  makes a Flexible Load Balancer, not a Network Load Balancer like the one in front of the ingress.
+
+OKE is a demo setup, and it skips that work. The socket shares the edge with the admin path; the two still
+run in separate pods. A deployment that needs them apart takes the load balancer way and pays for it.
 
 ## The postern's settings
 

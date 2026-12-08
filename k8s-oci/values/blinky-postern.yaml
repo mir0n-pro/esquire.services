@@ -1,0 +1,57 @@
+# Prod (OKE classic, frozen) overrides for k8s/charts/esquire-blinky-postern -- kept in sync with
+# k8s-oci-compact/values/blinky-postern.yaml, not deployed.
+# The socket on its own host behind ingress-nginx: wss://blinky.esquire.mir0n.pro/socket. TLS ends in nginx,
+# on the esquire-tls certificate (cluster/ingress.yaml lists this host), so the postern serves plain ws://.
+image:
+  repository: ghcr.io/mir0n-pro/esquire.blinky-postern
+  # tag injected by oke-up.bat (--set image.tag=%image_tag%) -- single release tag for the whole stack.
+  pullPolicy: Always
+
+# The edge: ingress. loadBalancer (its own OCI load balancer, TLS in the postern) is not used on OKE.
+service:
+  type: ClusterIP
+  port: 7071
+ingress:
+  enabled: true
+  host: blinky.esquire.mir0n.pro
+  #xxx: the Secret cert-manager issues for cluster/ingress.yaml -- no cert-manager annotation here, or a second
+  #     Certificate would fight over the same Secret
+  tls:
+    - hosts:
+        - blinky.esquire.mir0n.pro
+      secretName: esquire-tls
+springProfilesActive: ""
+tls:
+  secret: ""
+
+keycloak:
+  host: esquire-infra-kc-keycloak
+  port: 8080
+  path: /kc-auth                    # matches KC_HTTP_RELATIVE_PATH set on KC pod
+  realm: esquire
+
+backends:
+  keysmithHost: esquire-keysmith-keysmith
+  keysmithPort: 3002
+
+logging:
+  levelRoot: ERROR
+  levelSf: WARN
+  levelMir0n: ERROR
+  levelDevelop: "OFF"
+  levelMsg: "OFF"
+
+nodeSelector:
+  tier: app
+
+replicaCount: 2
+topologySpread:
+  enabled: true
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 384Mi
+  limits:
+    cpu: "1"
+    memory: 512Mi

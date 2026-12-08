@@ -1,4 +1,4 @@
-# v1.2.4 ingress: two public hosts, one cert (SAN-extended).
+# The public ingress: three hosts, one cert (SAN-extended).
 #
 #   esquire.mir0n.pro       -- BFF tier (browser users).
 #     /kc-auth  -> esquire-infra-kc-keycloak:8080  (KC's own authorize / token / jwks)
@@ -7,8 +7,11 @@
 #   api.esquire.mir0n.pro   -- direct gateway access (server-to-server JWT, hauberk).
 #     /         -> esquire-gateway-gateway:8080    (gateway: JWT validation only)
 #
-# Why two hosts on one Ingress:
-#   - cert-manager re-issues a single esquire-tls Secret with both hosts in the
+#   blinky.esquire.mir0n.pro -- the blinky app's socket. Its rule is the postern chart's own Ingress
+#     (values/blinky-postern.yaml); it is in the certificate here, served from the same esquire-tls Secret.
+#
+# Why one Ingress for esquire. and api.:
+#   - cert-manager re-issues a single esquire-tls Secret with every host in the
 #     SAN list, so we don't pay for two LetsEncrypt orders / two A records' worth
 #     of cert renewal.
 #   - The BFF security boundary (browser sees only cookies) and the API security
@@ -18,7 +21,9 @@
 #     BFF -> gateway hop continues to use the ClusterIP service (no extra
 #     latency, no public round-trip).
 #
-# DNS: A record api.esquire.mir0n.pro -> same OCI LB IP as esquire.mir0n.pro.
+# DNS: A records api.esquire.mir0n.pro and blinky.esquire.mir0n.pro -> same OCI LB IP as esquire.mir0n.pro.
+#xxx: every host in the tls list must resolve BEFORE this is applied -- the HTTP-01 order covers them all, so
+#     one missing record fails the renewal of the whole certificate.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -33,6 +38,7 @@ spec:
     - hosts:
         - esquire.mir0n.pro
         - api.esquire.mir0n.pro
+        - blinky.esquire.mir0n.pro
       secretName: esquire-tls
   rules:
     # --- BFF tier ----------------------------------------------------------

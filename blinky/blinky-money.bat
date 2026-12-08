@@ -2,13 +2,15 @@
 rem A deposit and then a withdrawal of the same amount on one account, through blinkyPostern,
 rem signed in as mainadmin. The balance ends where it started.
 rem
-rem   blinky-money.bat docker|k8s|k8s-tls [account] [amount]      (default: account 11, amount 5)
+rem   blinky-money.bat docker|k8s|k8s-tls|oke [account] [amount]      (default: account 11, amount 5)
 rem
 rem   docker   -- either compose shape: ws://localhost:7071/socket, Keycloak on localhost:8081
 rem   k8s      -- either local k8s shape, the ingress edge: ws://blinky.esquire.localhost/socket, Keycloak
 rem               through the ingress
 rem   k8s-tls  -- local k8s, the loadBalancer edge: wss://blinky.esquire.localhost:7443/socket, trusting the
 rem               certificate from blinkyPostern\k8s-tls.bat
+rem   oke      -- OKE through its ingress: wss://blinky.esquire.mir0n.pro/socket, Keycloak on
+rem               https://esquire.mir0n.pro; a public certificate, so no truststore and no kubectl context
 rem
 rem The password is E2E_PASSWORD from explorer2\e2e-test\.env, handed to blinky as BLINKY_PASSWORD.
 rem Requires the blinky jar (mvn -q -DskipTests -pl blinky -am package).
@@ -31,8 +33,11 @@ if /i "%TARGET%"=="docker" (
 ) else if /i "%TARGET%"=="k8s-tls" (
   set "SOCKET=wss://blinky.esquire.localhost:7443/socket"
   set "TOKEN_URL=http://esquire.localhost/kc-auth/realms/esquire/protocol/openid-connect/token"
+) else if /i "%TARGET%"=="oke" (
+  set "SOCKET=wss://blinky.esquire.mir0n.pro/socket"
+  set "TOKEN_URL=https://esquire.mir0n.pro/kc-auth/realms/esquire/protocol/openid-connect/token"
 ) else (
-  echo usage: blinky-money.bat docker^|k8s^|k8s-tls [account] [amount]
+  echo usage: blinky-money.bat docker^|k8s^|k8s-tls^|oke [account] [amount]
   exit /b 2
 )
 
@@ -44,10 +49,13 @@ if /i "%TARGET%"=="k8s-tls" if not exist "%TRUSTSTORE%" (
   exit /b 2
 )
 
-if /i not "%TARGET%"=="docker" (
+set "LOCAL_K8S="
+if /i "%TARGET%"=="k8s" set "LOCAL_K8S=1"
+if /i "%TARGET%"=="k8s-tls" set "LOCAL_K8S=1"
+if defined LOCAL_K8S (
   for /f "delims=" %%i in ('kubectl config current-context') do set "CTX=%%i"
 )
-if /i not "%TARGET%"=="docker" if not "%CTX%"=="docker-desktop" (
+if defined LOCAL_K8S if not "%CTX%"=="docker-desktop" (
   echo ERROR: kubectl context is "%CTX%", not "docker-desktop".
   echo Switch with: kubectl config use-context docker-desktop
   exit /b 2

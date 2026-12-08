@@ -519,7 +519,7 @@ comp("backend", "Explorer",
 # about the integrity of OUR DATA, not the health of the tool. No arrows -- a health indicator, not a data-flow
 # node -- and no esq icon, which is itself the tell that this box is the exception, not a system component.
 #xxx: on the broker's row, which moved DOWN with the lanes (676, not 596) -- blinkyPostern takes the place under
-# KeyCloak. OKE runs no postern, so its board keeps both on the old row (OKE_TOP).
+# KeyCloak, on every board, OKE included.
 comp("collector", "COLLECTOR",
      lambda r: health('max(up{job="otel-collector"})',
                       # refusing spans = the hub is DROPPING traces; this is the whole reason it earns a box
@@ -577,12 +577,14 @@ K8S_LEFT = {"paacman": 560, "mesnie": 560,
 # at 130, Mesnie 0 starts at 332, so the midpoint is 231 and an 80-tall card starts at 191. Horizontally it sits
 # on the legend's TROUBLE column (the legend starts at 30 and its second swatch at +66, so 96). The store is the
 # thing both services write to.
+# blinkyPostern sits under KeyCloak in the gate column, as on the local boards; the Collector and the broker keep
+# the local row (676) below it.
 OKE_LEFT = {"postgres": 96,
             "paacman": 204, "mesnie": 204,
             "activemq": 533,
-            "gateward": 707, "keycloak": 707, "collector": 707,
+            "gateward": 707, "keycloak": 707, "blinkypostern": 707, "collector": 707,
             "backend": 977}
-OKE_TOP = {"postgres": 191, "collector": 596, "activemq": 596}
+OKE_TOP = {"postgres": 191}
 # The biz lane clears the services' front card (which ends at 440) by 80, not by the bare 34 -- the taps need room
 # to read as taps. The claims and entity lanes follow one lane step (60) each, the entity lane ending at 686. AMQ
 # is centred under all three: (520 + 686) / 2 - W/2 = 533. The Collector clears AMQ (ends 673) by 34 at 707, and
@@ -756,9 +758,8 @@ BUSES = [
 
 # The lanes run the full height of the service column, so any service can tap any of them at its own height.
 #xxx: 640, not 500 -- the lanes run well past blinkyPostern's taps (its middle, 570) and end at 665, with the broker
-# moved down under them (676). OKE draws no postern, so main() gives its board the old 500.
+# moved down under them (676).
 SPINE_TOP, SPINE_H, SPINE_W = 25, 640, 46
-OKE_SPINE_H = 500
 
 # ---------------------------------------------------------------------------------------------------------------
 # POINT-TO-POINT calls -- these get ARROWS, because something called and WAITED for an answer.
@@ -2205,7 +2206,7 @@ def main():
     Everything else is the local-k8s compact board. The columns are laid out for this shape (OKE_LEFT), not
     inherited from the compact board -- with auKeep and the audit lane gone there is no empty slot left behind.
     """
-    global CARDS, LAYERS, VISIBLE, BUSES, ARROWS, MIRROR, LEGEND_TOP, SPINE_H
+    global CARDS, LAYERS, VISIBLE, BUSES, ARROWS, MIRROR, LEGEND_TOP
     here = os.path.dirname(os.path.abspath(__file__))
     root = os.path.abspath(os.path.join(here, "..", "..", ".."))
     base = {n: C[n]["left"] for n in C}          # the docker x-coordinates, to restore between targets
@@ -2214,10 +2215,10 @@ def main():
     arrows0 = list(ARROWS)
     # OKE runs SUPER-COMPACT: the app tier x2, and the BFF x2 as well (redis gives it a shared session store).
     # auKeep is dropped below, so it is not listed.
-    OKE_CARDS = {n: 2 for n in ("paacman", "mesnie", "gateward", "backend")}
+    OKE_CARDS = {n: 2 for n in ("paacman", "mesnie", "gateward", "blinkypostern", "backend")}
     # (drop_comp, drop_bus, bus_left) per target. OKE: drop auKeep and the audit lane, and slide the surviving
     # entity lane into the vacated slot (300), which puts it over the broker instead of beside it.
-    mirror0, legend0, spine0 = set(MIRROR), LEGEND_TOP, SPINE_H
+    mirror0, legend0 = set(MIRROR), LEGEND_TOP
     tops0 = {n: C[n]["top"] for n in C}          # the docker y-coordinates, to restore between targets
     pinned0, bias0 = dict(PINNED_EDGE), dict(EDGE_BIAS)
     for path, model, lefts, drop_comp, drop_bus, bus_left, mirror, legend_top, tops, pinned, bias in (
@@ -2227,11 +2228,10 @@ def main():
                           "esquire-topology.json"), K8S_CARDS, K8S_LEFT, set(), set(), {}, mirror0, legend0,
                           {}, {}, {}),
             (os.path.join(root, "k8s-oci-compact", "grafana", "esquire-topology.json"),
-                          OKE_CARDS, OKE_LEFT, {"aukeep", "blinkypostern"}, {"audit-c"}, OKE_BUS_LEFT,
+                          OKE_CARDS, OKE_LEFT, {"aukeep"}, {"audit-c"}, OKE_BUS_LEFT,
                           OKE_MIRROR, OKE_LEGEND_TOP, OKE_TOP, OKE_PINNED_EDGE, OKE_EDGE_BIAS)):
         MIRROR = mirror
         LEGEND_TOP = legend_top
-        SPINE_H = OKE_SPINE_H if drop_comp else spine0
         PINNED_EDGE.clear(); PINNED_EDGE.update(pinned0); PINNED_EDGE.update(pinned)
         EDGE_BIAS.clear();   EDGE_BIAS.update(bias0);     EDGE_BIAS.update(bias)
         CARDS = model

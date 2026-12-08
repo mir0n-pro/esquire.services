@@ -81,5 +81,5 @@
   <rect class="note" x="20" y="385" width="960" height="72" rx="4"/>
   <text class="nt" x="32" y="405">The environment's overlay (values/blinky-postern.yaml) picks the way with five plain values: service.type, service.port,</text>
   <text class="nt" x="32" y="422">ingress.enabled, springProfilesActive, and tls.secret. The chart has no switch of its own. The loadBalancer way needs the</text>
-  <text class="nt" x="32" y="439">certificate Secret first (blinkyPostern/k8s-tls.bat). OKE is planned on the ingress way, where the OKE ingress holds TLS.</text>
+  <text class="nt" x="32" y="439">certificate Secret first (blinkyPostern/k8s-tls.bat). OKE uses the ingress way, where the OKE ingress holds TLS.</text>
 </svg>

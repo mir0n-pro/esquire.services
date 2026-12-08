@@ -4,14 +4,14 @@ setlocal
 rem === ghcr-push.bat -- multi-arch build + push to ghcr.io/mir0n-pro (SUPER-COMPACT) ===
 rem
 rem Usage:
-rem   ghcr-push.bat                  push ALL 7 images
+rem   ghcr-push.bat                  push ALL 9 images
 rem   ghcr-push.bat backend          push only the BFF (multi-stage; explorer SPA baked in)
 rem   ghcr-push.bat <service>        push a single Spring service
-rem                                  (mesnie | gateward | pacman | paacman)
+rem                                  (mesnie | gateward | pacman | paacman | blinky-postern)
 rem   ghcr-push.bat <infra>          push a single infra image
 rem                                  (postgres | keycloak | activemq)
 rem
-rem SEVEN images, not ten: Mesnie is the one image for enyMan, keySmith and the
+rem NINE images, not twelve: Mesnie is the one image for enyMan, keySmith and the
 rem identity work, and gateWard is the one image for the gate and the tree cache.
 rem
 rem Why target-aware: full run takes minutes even with buildx cache; for a
@@ -51,7 +51,7 @@ rem     services2\        (this folder lives here)
 rem       mesnie\         (Dockerfile + target\*.jar)
 rem       gateWard\
 rem       pacMan\
-rem       paacMan\
+rem       paacManrem       blinkyPostern\
 rem       postgres\       (Dockerfile; context = ..\..\ to access db.seed2)
 rem       keycloak\       (Dockerfile.keycloak; context = .)
 rem       activemq\       (Dockerfile; context = .)
@@ -70,9 +70,10 @@ if /i "%TARGET%"=="mesnie"     ( set "SVC_LOWER=mesnie"   & set "SVC_DIR=mesnie"
 if /i "%TARGET%"=="gateward"   ( set "SVC_LOWER=gateward" & set "SVC_DIR=gateWard" & goto target_spring )
 if /i "%TARGET%"=="pacman"     ( set "SVC_LOWER=pacman"   & set "SVC_DIR=pacMan"   & goto target_spring )
 if /i "%TARGET%"=="paacman"    ( set "SVC_LOWER=paacman"  & set "SVC_DIR=paacMan"  & goto target_spring )
+if /i "%TARGET%"=="blinky-postern" ( set "SVC_LOWER=blinky-postern" & set "SVC_DIR=blinkyPostern" & goto target_spring )
 
 echo ERROR: unknown target "%TARGET%"
-echo Valid: all ^| backend ^| mesnie ^| gateward ^| pacman ^| paacman ^| postgres ^| keycloak ^| activemq
+echo Valid: all ^| backend ^| mesnie ^| gateward ^| pacman ^| paacman ^| blinky-postern ^| postgres ^| keycloak ^| activemq
 exit /b 1
 
 :target_all
@@ -80,7 +81,7 @@ rem Every push runs in a CALLed subroutine, and `exit /b 1` inside one returns t
 rem it does not end this script. So each call is followed by its own errorlevel check: without them a failed
 rem build carried on to the next, and the closing `echo Done.` reset errorlevel to 0, so a run that pushed
 rem nothing exited SUCCESSFULLY. GHCR was then missing that image at the release tag while the operator had
-rem been told all eight landed, and the failure surfaced on the cluster as ImagePullBackOff instead.
+rem been told all of them landed, and the failure surfaced on the cluster as ImagePullBackOff instead.
 rem === Spring services (context = service dir; Dockerfile copies target\*.jar) ===
 call :pushSpring mesnie    mesnie
 if errorlevel 1 exit /b 1
@@ -89,6 +90,8 @@ if errorlevel 1 exit /b 1
 call :pushSpring paacman   paacMan
 if errorlevel 1 exit /b 1
 call :pushSpring gateward  gateWard
+if errorlevel 1 exit /b 1
+call :pushSpring blinky-postern blinkyPostern
 if errorlevel 1 exit /b 1
 
 call :pushBackend
@@ -101,8 +104,8 @@ call :pushActivemq
 if errorlevel 1 exit /b 1
 
 echo.
-echo Done. All 7 images pushed to %REGISTRY% as %TAG% for platforms: %PLATFORMS%
-echo (3 Spring services + backend [BFF + SPA] + postgres + keycloak + activemq)
+echo Done. All 9 images pushed to %REGISTRY% as %TAG% for platforms: %PLATFORMS%
+echo (5 Spring services + backend [BFF + SPA] + postgres + keycloak + activemq)
 echo Verify: docker manifest inspect %REGISTRY%/esquire.gateward:%TAG%
 goto :eof
 

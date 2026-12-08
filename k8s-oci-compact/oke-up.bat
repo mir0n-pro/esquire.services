@@ -2,9 +2,9 @@
 rem ===========================================================================
 rem Deploy the SUPER-COMPACT Esquire stack to OKE with prod values overrides.
 rem
-rem Four application processes instead of seven -- Mesnie (enyMan + keySmith +
-rem the identity work), gateWard (the gate + the bizTree cache), paacMan and the
-rem BFF -- so 8 application pods. pacMan does not run here:
+rem Five application processes instead of eight -- Mesnie (enyMan + keySmith +
+rem the identity work), gateWard (the gate + the bizTree cache), paacMan,
+rem blinkyPostern (the blinky app's socket) and the BFF -- so 10 application pods. pacMan does not run here:
 rem its image is pushed with the release, so it can be installed when needed.
 rem
 rem SUPER-COMPACT = the compact composition with audit on option (a), DB triggers:
@@ -217,6 +217,17 @@ kubectl rollout status statefulset/esquire-gateward -n default --timeout=180s
 rem xxx: pacMan goes only AFTER gateWard is ready -- the gateWard it replaces still sends the account
 rem routes to pacMan. Not found is the normal case once a cluster runs paacMan.
 call helm uninstall esquire-pacman 2>nul
+
+rem === The blinky app's socket ===
+rem On its own host blinky.esquire.mir0n.pro: a second client of paacMan on the biz bus, its claims
+rem from keySmith in Mesnie.
+echo --- Installing blinky-postern...
+call helm upgrade --install esquire-blinky-postern %CHARTS%\esquire-blinky-postern --force-conflicts ^
+  -f values\blinky-postern.yaml ^
+  --set image.tag=%IMAGE_TAG% || exit /b 1
+
+echo Waiting for blinky-postern...
+kubectl rollout status statefulset/esquire-blinky-postern -n default --timeout=180s
 
 rem === Backend (BFF) ===
 rem Serves the baked SPA on /, owns /auth/* (OIDC code+PKCE) and /api/* (server-to-server proxy
