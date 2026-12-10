@@ -16,7 +16,6 @@ import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionTemplate;
 import pro.mir0n.esquire.backend.dto.access.EsqAccessProfile;
 import pro.mir0n.esquire.backend.dto.access.EsqUserClaims;
-import pro.mir0n.esquire.backend.jpa.access.EsqRoleJpa;
 import pro.mir0n.esquire.backend.error.InvalidValueException;
 import pro.mir0n.esquire.backend.error.MissingRequestIdException;
 import pro.mir0n.esquire.backend.error.PermissionDeniedException;
@@ -24,6 +23,7 @@ import pro.mir0n.esquire.backend.error.ResourceNotFoundException;
 import pro.mir0n.esquire.backend.jpa.access.EsqAccessProfileJpa;
 import pro.mir0n.esquire.backend.storage.EsqEntityDictionaryStorage;
 import pro.mir0n.esquire.backend.storage.EsqRolesStorage;
+import pro.mir0n.esquire.backend.storage.claims.IClaimsService;
 import pro.mir0n.esquire.backend.validator.ValidatorFactory;
 import pro.mir0n.esquire.backend.service.EsqContextHolder;
 import pro.mir0n.esquire.backend.service.EsqRequestContext;
@@ -61,6 +61,9 @@ class KeySmithServiceTest {
     private pro.mir0n.esquire.audit.AuditBusBridge audit;
 
     @Mock
+    private IClaimsService claimsService;
+
+    @Mock
     private IXRod claimsRod;
 
     private MockedStatic<MessagingBus> messagingBus;
@@ -75,7 +78,8 @@ class KeySmithServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new KeySmithService(accessProfileRepository, transactionTemplate, em, identityGateway, audit);
+        service = new KeySmithService(accessProfileRepository, transactionTemplate, em, identityGateway, audit,
+                claimsService);
         MessagingBus bus = mock(MessagingBus.class, withSettings().strictness(Strictness.LENIENT));
         when(bus.getXRod(pro.mir0n.esquire.common.EsqConstants.BUS_KEY_CLAIMS)).thenReturn(claimsRod);
         messagingBus = mockStatic(MessagingBus.class, withSettings().strictness(Strictness.LENIENT));
@@ -471,52 +475,36 @@ class KeySmithServiceTest {
     // esquireClaims: the gateway's lookup by login id
     // =========================================================
 
-    private EsqRoleJpa role(String name) {
-        EsqRoleJpa ret = new EsqRoleJpa();
-        ret.setName(name);
-        return ret;
-    }
-
     @Test
-    @DisplayName("esquireClaims: uid, root path, role names and change number of the login id's access profile")
+    @DisplayName("esquireClaims: the claims the read in common gives for the login id")
     void esquireClaims_found_returnsClaims() {
-        EsqAccessProfileJpa jpa = jpaWith("N", "N", "Esq-Hauberk@mir0n.pro");
-        jpa.setId("15");
-        jpa.setPath("1.14.");
-        jpa.setChangeNo(3L);
-        when(accessProfileRepository.claims("esq-hauberk@mir0n.pro")).thenReturn(jpa);
-        when(accessProfileRepository.roles("15")).thenReturn(List.of(role("SUPERVIZOR"), role("TREE")));
+        EsqUserClaims found = new EsqUserClaims("Esq-Hauberk@mir0n.pro", "15", "1.14.",
+                List.of("SUPERVIZOR", "TREE"), 3L);
+        when(claimsService.claimsOf("esq-hauberk@mir0n.pro")).thenReturn(found);
 
         EsqUserClaims claims = service.esquireClaims("esq-hauberk@mir0n.pro");
 
-        assertThat(claims).isEqualTo(new EsqUserClaims("Esq-Hauberk@mir0n.pro", "15", "1.14.",
-                List.of("SUPERVIZOR", "TREE"), 3L));
+        assertThat(claims).isEqualTo(found);
     }
 
     @Test
     @DisplayName("esquireClaims: needs no request context -- the gateway asks before any claim is known")
     void esquireClaims_noContext_stillAnswers() {
         EsqContextHolder.clear();
-        EsqAccessProfileJpa jpa = jpaWith("Y", "N", "mainadmin");
-        jpa.setId("5");
-        when(accessProfileRepository.claims("mainadmin")).thenReturn(jpa);
-        when(accessProfileRepository.roles("5")).thenReturn(List.of());
+        when(claimsService.claimsOf("mainadmin")).thenReturn(new EsqUserClaims("mainadmin", "5", "1.", List.of(), 0L));
 
         EsqUserClaims claims = service.esquireClaims("mainadmin");
 
         assertThat(claims.uid()).isEqualTo("5");
-        assertThat(claims.roles()).isEmpty();
-        assertThat(claims.changeNo()).isZero();
     }
 
     @Test
-    @DisplayName("esquireClaims: unknown login id -> ResourceNotFoundException, roles never read")
+    @DisplayName("esquireClaims: unknown login id -> ResourceNotFoundException")
     void esquireClaims_notFound_throwsResourceNotFoundException() {
-        when(accessProfileRepository.claims("nobody")).thenReturn(null);
+        when(claimsService.claimsOf("nobody")).thenReturn(null);
 
         assertThatThrownBy(() -> service.esquireClaims("nobody"))
                 .isInstanceOf(ResourceNotFoundException.class);
-        verify(accessProfileRepository, never()).roles(any());
     }
 
     @Test

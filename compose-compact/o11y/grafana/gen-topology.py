@@ -310,10 +310,15 @@ def w_idle(metric, name, r, sel=ASEL):
 
 
 REQ = 'sum(rate(http_server_requests_seconds_count{%s}[5m]))'
-#xxx: paacMan has NO REST door -- its requests are the account commands arriving on the biz bus. Counted on that
-# bus only: a reply is a send, and a heartbeat is counted nowhere, so this is requests and nothing else.
-BUS_REQ = 'sum(rate(messaging_receive_total{%s, bus_id="esquire.biz"}[5m]))'
+#xxx: paacMan has NO REST door -- its requests are the account commands arriving on the biz slot of the
+# request-response bus. Counted on that slot only: a reply is a send, and a heartbeat is counted nowhere, so this is
+# requests and nothing else.
+BUS_REQ = 'sum(rate(messaging_receive_total{%s, bus_id="esquire.rr", slot="biz"}[5m]))'
 BUS_SERVED = {"paacman"}
+#xxx: Mesnie (keySmith inside it) answers on BOTH doors -- its REST routes and the claims lookup on the claims slot of the
+# request-response bus -- so its request count is the two added; either one alone hides half of its work.
+CLAIMS_REQ = 'sum(rate(messaging_receive_total{%s, bus_id="esquire.rr", slot="claims"}[5m]))'
+CLAIMS_SERVED = {"mesnie"}
 SERVICES_D = "/d/esq-services/?var-application=%s"
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -401,8 +406,14 @@ def _svc(n):
         terms = [w_5xx(ASEL(n, r)), w_errlog(ASEL(n, r)), w_fail(ASEL(n, r), "messaging_error_total")]
         terms += [w_fail(ASEL(n, r), m) for m in SVC_FAIL.get(n, ())]
         return alarm(*terms)
+    def q(r):
+        ret = req % ASEL(n, r)
+        if n in CLAIMS_SERVED:
+            ret = "(%s or vector(0)) + (%s or vector(0))" % (ret, CLAIMS_REQ % ASEL(n, r))
+        return ret
+
     return (h, a,
-            lambda r: [(req % ASEL(n, r), "reqps", "req/s"),
+            lambda r: [(q(r), "reqps", "req/s"),
                        (CPU % SSEL(n, r), "percent", "cpu"),
                        (HEAP % ASEL(n, r), "bytes", "heap")])
 
@@ -476,10 +487,11 @@ comp("keycloak", "KEYCLOAK",
                 ('sum(jvm_memory_used_bytes{job="keycloak", area="heap"})', "bytes", "heap")],
      "/d/esq-services/", 774, 430)
 # ---- blinkyPostern: the socket face, BELOW KeyCloak in the gate's column ----
-# The second front door onto the biz lane: money commands over a WebSocket, beside gateWard's REST. It taps the biz
-# lane (request/reply, as gateWard does) and the claims lane (its own claims cache is evicted from it), checks every
-# token on KeyCloak's keys and asks keySmith -- inside Mesnie -- for the claims. Its work is COMMANDS on sockets,
-# not HTTP requests, so the vitals are commands/s and the sockets held. A 5xx answer to a command rides the border.
+# The second front door onto the request-response lane: money commands over a WebSocket, beside gateWard's REST.
+# It taps that lane (request/reply, as gateWard does: the commands and the claims lookup to keySmith inside Mesnie)
+# and the claims lane (its own claims cache is evicted from it), and checks every token on KeyCloak's keys. Its work
+# is COMMANDS on sockets, not HTTP requests, so the vitals are commands/s and the sockets held. A 5xx answer to a
+# command rides the border.
 _PST_5XX = '((sum(increase(esq_postern_commands_total{%s, status=~"5.."}[%s])) or vector(0)) > bool 0)'
 comp("blinkypostern", "blinkyPostern",
      lambda r: health('count(process_uptime_seconds{%s})' % SSEL("blinkypostern", r),
@@ -563,8 +575,8 @@ K8S_LEFT = {"paacman": 560, "mesnie": 560,
             "backend": 1100}
 
 # OKE (super-compact) COLUMNS -- mir0n's arrangement. auKeep and the audit lane are gone, so the picture is
-# five columns instead of the compact six, and the three surviving lanes (biz, claims, entity) move from the far left to
-# BETWEEN the services and the gate -- which is where the messages actually travel:
+# five columns instead of the compact six, and the three surviving lanes (request-response, claims, entity) move from
+# the far left to BETWEEN the services and the gate -- which is where the messages actually travel:
 #
 #     Esq2025 | paacMan / Mesnie | msgBus + AMQ | gateWard / KEYCLOAK | Explorer
 #
@@ -585,11 +597,11 @@ OKE_LEFT = {"postgres": 96,
             "gateward": 707, "keycloak": 707, "blinkypostern": 707, "collector": 707,
             "backend": 977}
 OKE_TOP = {"postgres": 191}
-# The biz lane clears the services' front card (which ends at 440) by 80, not by the bare 34 -- the taps need room
-# to read as taps. The claims and entity lanes follow one lane step (60) each, the entity lane ending at 686. AMQ
+# The request-response lane clears the services' front card (which ends at 440) by 80, not by the bare 34 -- the
+# taps need room to read as taps. The claims and entity lanes follow one lane step (60) each, the entity lane ending at 686. AMQ
 # is centred under all three: (520 + 686) / 2 - W/2 = 533. The Collector clears AMQ (ends 673) by 34 at 707, and
 # the gate column lines up ON the Collector. The Explorer then clears the gateWard STACK (ends 943) by 34.
-OKE_BUS_LEFT = {"esquire.biz": 520, "esquire.claims": 580, "esquire.entity": 640}
+OKE_BUS_LEFT = {"esquire.rr": 520, "esquire.claims": 580, "esquire.entity": 640}
 # paacMan and Mesnie sit to the LEFT of the lane now, so their stacks must open AWAY from it: instance 1 behind
 # and to the LEFT of instance 0, the same mirror auKeep uses on the other boards. Unmirrored, the strip a card
 # behind keeps for its name and numbers would run straight into the lane its own arrows cross.
@@ -721,7 +733,7 @@ def ordinal(name, r):
 # (Checked both: the live meters agree, except enyMan on esquire.kc -- declared CLIENT, no traffic in the window.
 #  It belongs on the board. That discrepancy is exactly why the board reads the config and not the metrics.)
 # ---------------------------------------------------------------------------------------------------------------
-# Lanes, left to right: Audit -- Biz Request-Response -- Claim Broadcast -- Entity Broadcast.
+# Lanes, left to right: Audit -- Request-Response -- Claim Broadcast -- Entity Broadcast.
 # THE SAME ORDER AS doc/media/ComponentModel.Compact.svg, and it must stay that way: a monitoring board and an
 # architecture diagram that disagree about WHERE things are make the reader hold two maps at once, and
 # a reader who spots the difference has no way to know which picture to trust. They carry the model's
@@ -738,16 +750,18 @@ BUSES = [
     # this reason.
     # FOUR lanes here, and the missing one is missing for a REASON: the IAM request-response bus is GONE --
     # kcMaster runs inside Mesnie, so identity is a method call onto an in-memory queue, not a message. There is
-    # no medium left to draw. The biz bus is request/reply: gateWard sends the account command, paacMan replies.
+    # no medium left to draw. The request-response bus is request/reply, in two slots: biz (gateWard and
+    # blinkyPostern send the account command, paacMan replies) and claims (they ask for a user's claims, Mesnie's
+    # keySmith answers).
     # Mesnie is `both` on the entity lane: enyMan publishes its broadcasts AND listens for its peers' (Goal-4).
     # The claims bus: Mesnie (keySmith on a profile save, enyMan on a user move) publishes an eviction; every
     # gateWard replica drops that user from its claims cache.
     dict(id="audit-c", name="Audit Broadcast Bus", kind="audit-c",
          color="#8FA8C8", left=300,
          flow={"mesnie": "pub", "paacman": "pub", "aukeep": "sub"}),
-    dict(id="esquire.biz", name="Biz Request-Response Bus", kind="esquire.biz",
+    dict(id="esquire.rr", name="Request-Response Bus", kind="esquire.rr",
          color="#C9A0DC", left=360,
-         flow={"gateward": "both", "paacman": "both", "blinkypostern": "both"}),
+         flow={"gateward": "both", "paacman": "both", "blinkypostern": "both", "mesnie": "both"}),
     dict(id="esquire.claims", name="Claim Broadcast Bus", kind="esquire.claims",
          color="#7FC4BE", left=420,
          flow={"mesnie": "pub", "gateward": "sub", "blinkypostern": "sub"}),
@@ -769,7 +783,8 @@ SPINE_TOP, SPINE_H, SPINE_W = 25, 640, 46
 #
 #   gate routes     : gateWard/src/main/resources/application.yml `routes[].uri`. This profile runs NO gateway
 #                     process -- gateWard is the gate, and it proxies to Mesnie (keySmith + enyMan). The account
-#                     routes reach paacMan over the biz lane, not over REST.
+#                     routes reach paacMan over the request-response lane, not over REST, and the claims lookup
+#                     reaches Mesnie there too.
 #                     NOT kcMaster -- there is no route to it. kcMaster is reached ONLY over the bus, which is
 #                     exactly the kind of fact this picture exists to make obvious. (This file drew that arrow
 #                     once; it was invented.)
@@ -796,7 +811,6 @@ ARROWS = [
     ("aukeep", "postgres"),            # the audit sink writes the log rows
     ("mesnie", "keycloak"),            # the KC admin sync -- kcMaster's call, made from inside the household
     ("blinkypostern", "keycloak"),     # the socket's sign-in: every token checked against KeyCloak's keys
-    ("blinkypostern", "mesnie"),       # the claims of the caller -- keySmith's /esq-claims, inside Mesnie
 ]
 
 # Where an arrow MUST leave / land, when the generic "whichever axis is further apart wins" rule gets it wrong.
@@ -832,7 +846,7 @@ PINNED_EDGE = {
     # gateWard -> Esq2025 lands on the store's RIGHT border, at its middle (mir0n) -- the near side, so the
     # line stops at the box instead of running across it. gateWard keeps the facing
     # (left) edge, so this line takes its place in the even spread with the other three and the order down that
-    # edge falls out of the geometry: the biz lane, the entity lane, Esq2025, Mesnie.
+    # edge falls out of the geometry: the request-response lane, the entity lane, Esq2025, Mesnie.
     ("postgres", "gateward"): {"x": 1, "y": 0},    # land on Esq2025's RIGHT border, centre
 }
 
@@ -1651,7 +1665,7 @@ def canvas():
             "where a service publishes to a destination and walks away, and who is listening is not its business. "
             + ("THERE ARE FOUR BARS, not one, because there are FOUR BUSES -- and which services share a medium "
                "(and which never meet) is the whole thing this picture is for: auKeep hears everyone and answers "
-               "no one; gateWard hears the entity and claims lanes and asks on the biz lane. The IAM "
+               "no one; gateWard hears the entity and claims lanes and asks on the request-response lane. The IAM "
                "request-response bus is GONE: kcMaster runs inside Mesnie, so identity is a method call, not a "
                "message. ")
             +
@@ -1726,7 +1740,7 @@ def flat_panels(panels):
 def build():
     """THE DRAWN TOPOLOGY -- the picture. This is the dashboard called "Esquire Topology".
 
-    It is the same arrangement as doc/media/ComponentModel.Compact.svg: four VERTICAL bus lanes (Audit / Biz
+    It is the same arrangement as doc/media/ComponentModel.Compact.svg: four VERTICAL bus lanes (Audit /
     Request-Response / Claim Broadcast / Entity Broadcast, in that order), auKeep and the stores to their LEFT,
     the services to
     their RIGHT, the gateway / Explorer / browser beyond them, and the broker beneath the lanes. The board and the
@@ -1741,9 +1755,9 @@ def build():
     # ---- the BUS, from both ends ----
     p.append(row("The bus -- both ends of every hop", 25))
     p.append(ts("Traffic per BUS (msg/s)", 0, 26, 8, "ops",
-                [tgt("sum by (bus_id) (rate(messaging_send_total[1m]))", "sent -> {{bus_id}}"),
-                 tgt("sum by (bus_id) (rate(messaging_receive_total[1m]))", "recv <- {{bus_id}}")],
-                desc=("The lanes above, as traffic. audit-c, esquire.biz, esquire.claims and esquire.entity are "
+                [tgt("sum by (bus_id, slot) (rate(messaging_send_total[1m]))", "sent -> {{bus_id}}/{{slot}}"),
+                 tgt("sum by (bus_id, slot) (rate(messaging_receive_total[1m]))", "recv <- {{bus_id}}/{{slot}}")],
+                desc=("The lanes above, as traffic. audit-c, esquire.rr, esquire.claims and esquire.entity are "
                       "SEPARATE MEDIA with different participants -- which is what the lanes in the picture say, "
                       "and what a single bar (or a mesh of arrows) would hide. There is no esquire.kc lane on this "
                       "profile: "

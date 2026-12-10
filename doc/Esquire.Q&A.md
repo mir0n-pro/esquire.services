@@ -562,7 +562,7 @@ A. Because roles are **static configuration**, not runtime data, the mismatch ca
 tool that will own role assignment is not built yet.
 
 1. **What decides access.** The claims the gateway puts on every request come from the stored membership rows:
-   keySmith answers `/esq-claims` with the role names read back from `esq2025` by id. A `name` sent in a save is
+   keySmith answers the claims lookup with the role names read back from `esq2025` by id. A `name` sent in a save is
    never stored and never read again. KeyCloak holds no Esquire roles, so there is no second copy that could
    disagree. The most a mismatched request changes is the permission list in its own answer.
 

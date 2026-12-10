@@ -1,5 +1,17 @@
 Esquire blinkyPostern Microservice
 
+12/09/2026 mir0n  v2.0.5 -- the claims lookup on the request-response bus
+BlinkyPosternApplication
+  - v2.0.5 -- the bus keys add rr-claims
+BlinkyPosternConfig
+  - v2.0.5 -- claimsCache(Environment, ObjectMapper, ObjectProvider<Tracer>): common's ClaimsCache
+    on the request-response bus, its settings read under esq.blinky-postern.oauth; the cache-idle-ms,
+    claims-uri, claims-timeout-ms and connect-timeout-ms fields, the WebClient building and the
+    EvictionListener bean out; bizBusClient() on BUS_KEY_BIZ
+socket.PosternSocketHandler
+  - v2.0.5 -- the sign-in hands the request span from the Reactor context (EsqReactiveTrace.spanOf) to
+    claimsOf, a command its command span; the WebClientRequestException -> 503 branch out
+
 11/29/2026 mir0n  v2.0.4 -- T6: code review -- the shared code in common, the per-socket limit
 BlinkyPosternConfig
   - v2.0.4 -- BizBusClient, ClaimsCache, EvictionListener and WebClientUserClaimsClient from common; the claims cache

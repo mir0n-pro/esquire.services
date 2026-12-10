@@ -68,6 +68,7 @@
  *                   itself (the ClaimsBusPublisher out of the constructor); the identity request never carries
  *                   the root path or the roles (identityEvent() loses its roles argument); the race-8c test hook
  *                   (KEYSMITH_TEST_CONNECT_HOLD_MS) out
+ * 12/08/2026 mir0n  v2.0.5 -- esquireClaims() reads the claims from IClaimsService; its 404, meter and trace kept
  */
 
 package pro.mir0n.esquire.keySmith.service.impl;
@@ -96,6 +97,7 @@ import pro.mir0n.esquire.backend.error.PermissionDeniedException;
 import pro.mir0n.esquire.backend.jpa.access.*;
 import pro.mir0n.esquire.backend.storage.EsqEntityDictionaryStorage;
 import pro.mir0n.esquire.backend.storage.EsqRolesStorage;
+import pro.mir0n.esquire.backend.storage.claims.IClaimsService;
 import pro.mir0n.esquire.backend.validator.ValidatorFactory;
 import pro.mir0n.esquire.common.EsqConstants;
 import pro.mir0n.esquire.common.EsqUtils;
@@ -138,6 +140,7 @@ public class KeySmithService implements IKeySmithService {
     private EntityManager em;
     private IIdentityGateway identityGateway;
     private AuditBusBridge audit;
+    private IClaimsService claimsService;
 
     @Override
     @EsqTraced(name = "esq.svc.key.read", label = "read access profile")
@@ -188,18 +191,10 @@ public class KeySmithService implements IKeySmithService {
         EsqUserClaims ret = null;
         String outcome = OUTCOME_ERROR;
         try {
-            EsqAccessProfileJpa jpa = accessProfileRepository.claims(loginId);
-            if (jpa == null) {
+            ret = claimsService.claimsOf(loginId);
+            if (ret == null) {
                 throw new ResourceNotFoundException("esquireClaims", "loginId", loginId);
             }
-            List<EsqRoleJpa> roleRows = accessProfileRepository.roles(jpa.getId());
-            List<String> roles = new ArrayList<>(roleRows.size());
-            for (EsqRoleJpa r : roleRows) {
-                roles.add(r.getName());
-            }
-            long changeNo = jpa.getChangeNo() == null ? 0L : jpa.getChangeNo();
-            ret = new EsqUserClaims(jpa.getLoginId(), jpa.getId(), jpa.getPath(), roles, changeNo);
-            devLog.debug("KeySmithService: esquireClaims: loginId:{}, claims:{}", loginId, ret);
             outcome = OUTCOME_OK;
         } finally {
             meterKeyOp(OP_CLAIMS, outcome);

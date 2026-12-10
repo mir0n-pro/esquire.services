@@ -27,6 +27,7 @@
  *                   esq.pure-oauth is on
  * 11/23/2026 mir0n  v2.0.3 -- the ClaimsBusPublisher bean out; the claims bus is always built beside the kc and
  *                   audit buses
+ * 12/09/2026 mir0n  v2.0.5 -- the bus keys add rr-claims
  */
 
 package pro.mir0n.esquire.keySmith;
@@ -128,7 +129,8 @@ public class KeySmithApplication {
         public void onApplicationEvent(ApplicationEvent event) {
             MessagingBus bus = MessagingBus.getInstance();
             if (event instanceof ApplicationEnvironmentPreparedEvent e) {
-                String[] keys = {EsqConstants.BUS_KEY_KC, EsqConstants.BUS_KEY_AUDIT, EsqConstants.BUS_KEY_CLAIMS};
+                String[] keys = {EsqConstants.BUS_KEY_KC, EsqConstants.BUS_KEY_AUDIT, EsqConstants.BUS_KEY_CLAIMS,
+                        EsqConstants.BUS_KEY_RR_CLAIMS};
                 bus.init(e.getEnvironment(), keys);
                 devLog.debug("MessagingBus initiated (rods built, paused)");
             } else if (event instanceof ApplicationReadyEvent e) {

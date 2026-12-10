@@ -110,6 +110,18 @@ herald:
         send-retry: ${KC_SEND_RETRY:false}
         send-retry-backoff-sec: ${KC_SEND_RETRY_BACKOFF_SEC:1,2,5,5}
         send-retry-max-attempts: ${KC_SEND_RETRY_MAX_ATTEMPTS:0}
+  # the claims lookup on the request-response bus (SERVER): the gates ask for a user's claims here instead of
+  # over REST
+  rr-claims:
+    messaging-bus:
+      bus-id: ${RR_BUS_ID:esquire.rr}
+      slot-id: ${RR_CLAIMS_SLOT_ID:claims}
+      role: SERVER
+      x-rod:
+        receiver-pool:
+          size: ${RR_CLAIMS_REQUEST_POOL_SIZE:4}
+          mode: ${RR_CLAIMS_POOL_MODE:platform}   # platform | virtual | virtual-per-task
+        concurrency: ${RR_CLAIMS_REQUEST_CONCURRENCY:1}
   # OAuth: the eviction topic -- after a save, every gateway drops the user's cached claims.
   claims-bus:
     messaging-bus:
@@ -197,6 +209,7 @@ spring:
   jpa:
     mapping-resources:
       - META-INF/oracle-access-profile.xml
+      - META-INF/oracle-claims.xml
       - META-INF/oracle-roles.xml
     properties:
       hibernate:
@@ -236,6 +249,7 @@ spring:
   jpa:
     mapping-resources:
       - META-INF/postgres-access-profile.xml
+      - META-INF/postgres-claims.xml
       - META-INF/postgres-roles.xml
     properties:
       hibernate:

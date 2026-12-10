@@ -8,6 +8,7 @@
 
 package pro.mir0n.esquire.gateway.oauth;
 
+import io.micrometer.tracing.Span;
 import pro.mir0n.esquire.backend.security.claims.ClaimsCache;
 import pro.mir0n.esquire.backend.security.claims.IUserClaimsClient;
 import org.junit.jupiter.api.DisplayName;
@@ -57,7 +58,7 @@ class OAuthTest {
         }
 
         @Override
-        public Mono<EsqUserClaims> fetch(String loginId) {
+        public Mono<EsqUserClaims> fetch(String loginId, Span span) {
             calls.incrementAndGet();
             askedFor = loginId;
             return answer;

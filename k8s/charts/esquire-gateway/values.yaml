@@ -43,7 +43,7 @@ backends:
 # the biz bus (CLIENT); the shared topology is the esquire-topology ConfigMap, mounted at /etc/esquire-topology
 topologyImport: optional:file:/etc/esquire-topology/topology.yml
 biz:
-  busId: esquire.biz
+  busId: esquire.rr
   slotId: biz
 
 cors:
@@ -51,10 +51,13 @@ cors:
   # https://api.esquire.mir0n.pro.
   allowedOrigins: http://esquire.localhost,http://api.esquire.localhost
 
-# OAuth: the token carries the login id only; the gateway asks keySmith (KEYSMITH_HOST/KEYSMITH_PORT
-# above) and keeps the claims while they are asked for.
+# OAuth: the token carries the login id only; the gateway asks keySmith on the request-response bus and keeps
+# the claims while they are asked for.
 oauth:
   cacheIdleMs: "60000"
+  claimsTimeoutSeconds: "5"
+  claimsMaxPending: "10000"
+  claimsSweepMs: "500"
 
 # R1 outbound HTTP client connection pool (Spring Cloud Gateway -> backend services).
 # Defaults here = the Reactor Netty pool behavior we ran before HA work. The tuned

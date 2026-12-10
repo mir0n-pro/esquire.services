@@ -63,10 +63,11 @@ The token names the caller; `esq2025` says what the caller is. Four values make 
 | root path | `esq_entity_path.ep_path` | the caller's **visibility root** -- the path of the subtree they belong to (Section 4). |
 | roles | the access profile | what the caller may do (Section 5). |
 
-**The gateway asks keySmith by login id.** The call is `GET /esq-claims?loginId=<login id>`, and the answer is
-`EsqUserClaims(loginId, uid, rootPath, roles, changeNo)`. The endpoint is open on the service side and no gateway
-route exposes it, so only a caller inside the cluster network can reach it. A failed lookup fails the
-authentication: a login id with no access profile is refused, and a keySmith that does not answer gives a 503.
+**The gateway asks keySmith by login id.** The request goes on the request-response bus, `esquire.rr`, in the
+`claims` slot, and carries the login id. keySmith answers with `EsqUserClaims(loginId, uid, rootPath, roles,
+changeNo)`, and the answer comes back to the gateway replica that asked. keySmith has no HTTP endpoint for the
+claims; the lookup exists only on the bus. A failed lookup fails the authentication: a login id with no access
+profile is refused, and a keySmith that does not answer gives a 503.
 
 **The cache keeps an answer while it is used.** An entry not read for a minute (`esq.gateway.oauth.cache-idle-ms`,
 default 60000) is dropped. A change to the user's claims drops it at once (Section 3.2), so the next request reads
@@ -474,9 +475,8 @@ puts the claims from keySmith on the request, and strips any `X-Esq-*` header th
 does not check the token again: it reads the subject from the bearer and the claims from the headers, and trusts
 both because only the gateway can have set them.
 
-That trust has a cost. A request that reaches a service without passing the gateway is believed as sent -- the
-network is that boundary, the same one that guards `/esq-claims`. Exposing a service port outside the cluster
-removes the check.
+That trust has a cost. A request that reaches a service without passing the gateway is believed as sent. The
+network is that boundary. Exposing a service port outside the cluster removes the check.
 
 How a browser holds its session (the BFF keeps the token on the server; the browser gets a cookie), what a direct
 client does with its own token, and why the token carries the login id only, are the subject of

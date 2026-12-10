@@ -34,7 +34,7 @@ data:
   ENTITY_BROADCAST_SEND_RETRY_BACKOFF_SEC: {{ .Values.entity.sendRetryBackoff | quote }}
   ENTITY_BROADCAST_SEND_RETRY_MAX_ATTEMPTS: {{ .Values.entity.sendRetryMaxAttempts | quote }}
   # --- biz-bus ref (SERVER: the gateway's account commands) ---
-  BIZ_BUS_ID:                     {{ .Values.biz.busId | quote }}
+  RR_BUS_ID:                      {{ .Values.biz.busId | quote }}
   BIZ_SLOT_ID:                    {{ .Values.biz.slotId | quote }}
   BIZ_REQUEST_POOL_SIZE:          {{ .Values.biz.requestPoolSize | quote }}
   BIZ_POOL_MODE:                  {{ .Values.biz.poolMode | quote }}

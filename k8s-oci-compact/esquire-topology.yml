@@ -10,7 +10,7 @@
 # entirely.
 #
 #   esquire.entity  -- ENTITY_BUS_ID for Mesnie (publisher), gateWard (the tree cache consumer) and paacMan.
-#   esquire.biz     -- BIZ_BUS_ID for gateWard (client) and paacMan (server): the account commands.
+#   esquire.rr      -- RR_BUS_ID for gateWard (client), paacMan (biz server) and Mesnie (claims server).
 #   audit-off       -- AUDIT_BUS_ID for Mesnie and paacMan. The explicit DISABLED bus.
 #
 # What is NOT here, and why:
@@ -65,8 +65,9 @@ herald:
                 pubSubDomain: true
                 # MUST agree with the broker (activemq.xml: persistent="false").
                 persistent: false
-    # --- biz request/response (R&R, two nodes): the gateway's account commands to paacMan ---
-    - bus-id: esquire.biz
+    # --- request/response (R&R, two nodes): slot biz = the gateway's account commands to paacMan,
+    #     slot claims = the gates' claims lookup to keySmith ---
+    - bus-id: esquire.rr
       slots:
         - slot-id: biz
           x-rod:
@@ -97,9 +98,34 @@ herald:
                 timeToLiveMs: 10000
               nodes:
                 - node-id: request
-                  destination: esquire.biz.request
+                  destination: esquire.rr.request
                 - node-id: response
-                  destination: esquire.biz.response
+                  destination: esquire.rr.response
+        # the claims lookup: same queues as biz, kept apart by the SlotID / RodID selectors
+        - slot-id: claims
+          x-rod:
+            rod-class: XRodRR
+            alive: true
+            receiver-pool:
+              size: 4
+              mode: platform
+            concurrency: 1
+            publisher-pool:
+              size: 0
+              mode: platform
+            transport:
+              provider: activemq
+              endpoint: failover:(tcp://esquire-infra-amq-activemq:61616)?timeout=3000
+              request-node: request
+              response-node: response
+              params:
+                persistent: false
+                timeToLiveMs: 10000
+              nodes:
+                - node-id: request
+                  destination: esquire.rr.request
+                - node-id: response
+                  destination: esquire.rr.response
     # --- audit (off): the explicit DISABLED bus. A service points its audit ref at audit-off to run with NO
     #     bus audit -- here the DB triggers carry the audit instead. XRodDisabled is a true no-op; this is the
     #     #17 "disable only when explicitly defined" -- a blank/undefined bus-id (correctly) fails fast instead. ---

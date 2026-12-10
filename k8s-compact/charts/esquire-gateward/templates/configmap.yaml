@@ -29,12 +29,15 @@ data:
   {{- if .Values.backends.pacmanService }}
   PACMAN_SERVICE:       {{ .Values.backends.pacmanService | quote }}
   {{- end }}
-  BIZ_BUS_ID:           {{ .Values.biz.busId | quote }}
+  RR_BUS_ID:            {{ .Values.biz.busId | quote }}
   BIZ_SLOT_ID:          {{ .Values.biz.slotId | quote }}
   KEYSMITH_HOST:        {{ .Values.backends.keysmithHost | quote }}
   KEYSMITH_PORT:        {{ .Values.backends.keysmithPort | quote }}
   CORS_ALLOWED_ORIGINS: {{ .Values.cors.allowedOrigins | quote }}
   ESQ_GW_OAUTH_CACHE_IDLE_MS: {{ .Values.oauth.cacheIdleMs | default "60000" | quote }}
+  ESQ_GW_OAUTH_CLAIMS_TIMEOUT_S: {{ .Values.oauth.claimsTimeoutSeconds | default "5" | quote }}
+  ESQ_GW_OAUTH_CLAIMS_MAX_PENDING: {{ .Values.oauth.claimsMaxPending | default "10000" | quote }}
+  ESQ_GW_OAUTH_CLAIMS_SWEEP_MS: {{ .Values.oauth.claimsSweepMs | default "500" | quote }}
   # --- resilience (R1): outbound httpclient connection pool (gate -> backends) ---
   GW_POOL_MAX_CONNECTIONS:    {{ .Values.resilience.gwPoolMaxConnections | quote }}
   GW_POOL_ACQUIRE_TIMEOUT_MS: {{ .Values.resilience.gwPoolAcquireTimeoutMs | quote }}
@@ -106,7 +109,6 @@ data:
   # the service's own knobs from application.yml, at its defaults; the bus legs' values are the topology's
   GW_BIZ_MAX_PENDING:               {{ .Values.biz.maxPending | quote }}
   GW_BIZ_SWEEP_MS:                  {{ .Values.biz.sweepMs | quote }}
-  ESQ_GW_OAUTH_CLAIMS_TIMEOUT_MS:   {{ .Values.oauth.claimsTimeoutMs | quote }}
   GW_CONNECT_TIMEOUT_MS:            {{ .Values.resilience.gwConnectTimeoutMs | quote }}
   GW_RESPONSE_TIMEOUT:              {{ .Values.resilience.gwResponseTimeout | quote }}
   GW_RETRY_READ:                    {{ .Values.resilience.retryRead | quote }}

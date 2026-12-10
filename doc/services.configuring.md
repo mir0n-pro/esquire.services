@@ -159,7 +159,7 @@ Esquire catalog: which buses exist and the env that drives them. The vocabulary:
     Kinesis) always takes the in-code path, through the framework's `OwnExcluding` filter.
   - **timeToLiveMs** (`activemq`, `transport.params.timeToLiveMs`, default off): how long a sent message may
     wait in the broker for a consumer, in ms. Past it the broker drops the message instead of delivering it.
-    The `esquire.biz` leg sets `10000`, the shortest gateway limit (10 s; `/esq-acct` waits 30 s), so a command
+    The `esquire.rr` legs set `10000`, the shortest gateway limit (10 s; `/esq-acct` waits 30 s), so a command
     that waited in the queue while paacMan was down never runs after its client got a 504. The value is one per
     leg, so it also applies to the answers and the alive heartbeats. The broker judges expiry by the sender's
     clock, so the sender and the broker need clocks that agree.
@@ -472,7 +472,7 @@ request and the proxy hop, not the identity call.
 Edge service: Spring Cloud Gateway, the JWT check against KeyCloak's keys, the OAuth claims lookup in keySmith,
 CORS, and the route table (see [Gateway routes](#gateway-routes)).
 
-**Port:** `GATEWAY_PORT` (default `8080`). **Shared:** messaging bus (biz-bus CLIENT, entity-bus in compact),
+**Port:** `GATEWAY_PORT` (default `8080`). **Shared:** messaging bus (biz-bus and rr-claims CLIENT, entity-bus in compact),
 logging (below).
 
 | Env var | Default | Description |
@@ -515,16 +515,20 @@ enables.
 ### OAuth claims (the lookup in keySmith)
 
 The token names the caller by login id. The gateway asks keySmith for the caller's uid, root path, and roles
-(`GET /esq-claims?loginId=`), keeps the answer in a cache per replica, and puts it on the request as the
-`X-Esq-UID`, `X-Esq-Root-Path`, and `X-Esq-Roles` headers -- or as fields of the command on the biz bus. It
+on the request-response bus (`esquire.rr`, slot `claims`), keeps the answer in a cache per replica, and puts it on the request as the
+`X-Esq-UID`, `X-Esq-Root-Path`, and `X-Esq-Roles` headers -- or as fields of the command on the bus. It
 strips any of those headers a client sent. The design is in [`Esquire.Auth.md`](Esquire.Auth.md).
 
 | Env var | Default | Description |
 |---|---|---|
-| `ESQ_GW_OAUTH_CLAIMS_URI` | `http://<KEYSMITH_HOST>:<KEYSMITH_PORT>/esq-claims` | keySmith's claims endpoint. The gateway refuses to start without one. |
-| `KEYSMITH_HOST` / `KEYSMITH_PORT` | `biztree` / `3002` | where keySmith answers; also the upstream of the keySmith routes. gateWard points them at Mesnie. |
+| `KEYSMITH_HOST` / `KEYSMITH_PORT` | `biztree` / `3002` | the upstream of the keySmith routes. gateWard points them at Mesnie. |
 | `ESQ_GW_OAUTH_CACHE_IDLE_MS` | `60000` | how long a cached answer lives with no request for it. An eviction drops it sooner. |
-| `ESQ_GW_OAUTH_CLAIMS_TIMEOUT_MS` | `5000` | the deadline of one claims call. The call connects under the routes' connect timeout. |
+| `ESQ_GW_OAUTH_CLAIMS_TIMEOUT_S` | `5` | how long a lookup waits for keySmith's answer. Then the request gets a 503. |
+| `ESQ_GW_OAUTH_CLAIMS_MAX_PENDING` | `10000` | lookups waiting per replica. More get a 503. |
+| `ESQ_GW_OAUTH_CLAIMS_SWEEP_MS` | `500` | how often the waiting lookups are checked for their time. |
+| `RR_BUS_ID` / `RR_CLAIMS_SLOT_ID` | `esquire.rr` / `claims` | the request-response bus and slot of the claims lookup (R&R CLIENT). |
+| `RR_CLAIMS_FEED_AWAIT_MS` | `100` | how long a lookup waits for room in the feed. Never `0`: that holds the event loop until there is room. |
+| `RR_CLAIMS_ANSWER_POOL_SIZE` / `RR_CLAIMS_POOL_MODE` / `RR_CLAIMS_ANSWER_CONCURRENCY` | `1` / `platform` / `1` | the pool that takes the answers. |
 | `CLAIMS_BUS_ID` / `CLAIMS_SLOT_ID` | `esquire.claims` / `claims` | the Claim Broadcast Bus the gateway listens on for evictions (keySmith and enyMan publish). |
 | `CLAIMS_RX_POOL_SIZE` / `CLAIMS_RX_POOL_MODE` / `CLAIMS_RX_CONCURRENCY` | `1` / `platform` / `1` | the eviction listener's pool. |
 
@@ -555,19 +559,19 @@ budget is in the local-k8s AND OKE overlays.
 | `GW_POOL_MAX_CONNECTIONS` | `16` | Backend connection pool max-connections. |
 | `GW_POOL_ACQUIRE_TIMEOUT_MS` | `45000` | Pool acquire-timeout (ms). |
 
-### The account service: pacMan over HTTP or paacMan over the Biz bus
+### The account service: pacMan over HTTP or paacMan over the request-response bus
 
 The account routes (`pacman-*`) go to the service `PACMAN_SERVICE` names. `paacman` sends each command over the
-Biz request/response bus and waits for the answer; `pacman` calls pacMan over HTTP. A name not in the list
+request-response bus (slot `biz`) and waits for the answer; `pacman` calls pacMan over HTTP. A name not in the list
 stops the gateway at start, so a typo never routes anywhere. The route filters stay the same, but on the bus
 their Retry never fires: a bus command is never resent. The 503 or 504 tells the client, and the client decides
 whether to send it again.
 
 | Env var | Default | Description |
 |---|---|---|
-| `PACMAN_SERVICE` | `paacman` | Which service the account routes go to: `paacman` (the Biz bus) or `pacman` (HTTP, `PACMAN_HOST` / `PACMAN_PORT`). |
-| `BIZ_BUS_ID` | `esquire.biz` | Biz request/response bus-id (R&R CLIENT). |
-| `BIZ_SLOT_ID` | `biz` | Biz slot-id. |
+| `PACMAN_SERVICE` | `paacman` | Which service the account routes go to: `paacman` (the request-response bus) or `pacman` (HTTP, `PACMAN_HOST` / `PACMAN_PORT`). |
+| `RR_BUS_ID` | `esquire.rr` | The request-response bus-id (R&R CLIENT). |
+| `BIZ_SLOT_ID` | `biz` | The slot of the account commands. |
 | `GW_BIZ_TIMEOUT_S` | `GW_CB_SLOW_TIMEOUT_S` (`30`) | How long a command waits for its answer before the client gets a 504. |
 | `GW_BIZ_MAX_PENDING` | `10000` | How many commands may wait for an answer at once; one more is a 503. |
 | `GW_BIZ_SWEEP_MS` | `500` | How often the waiting commands are checked against their timeout. |
@@ -635,9 +639,9 @@ pacMan joins **entity-bus** (SERVER -- broadcasts UE) and **audit-bus** (UA prod
 
 ## paacMan
 
-Accounting over the bus: pacMan's code, with the account commands taken from the Biz request/response bus
-instead of HTTP. It has no REST face; the gateway reaches it with `PACMAN_SERVICE=paacman` (see
-[the account service](#the-account-service-pacman-over-http-or-paacman-over-the-biz-bus)).
+Accounting over the bus: pacMan's code, with the account commands taken from the request-response bus
+(slot `biz`) instead of HTTP. It has no REST face; the gateway reaches it with `PACMAN_SERVICE=paacman` (see
+[the account service](#the-account-service-pacman-over-http-or-paacman-over-the-request-response-bus)).
 
 **Port:** `PAACMAN_PORT` (`3000` code / `3008` on docker). **Shared:** DB token `PAACMAN`, messaging bus,
 logging, [audit logging](#audit-logging-producers-enyman-pacman-keysmith).
@@ -648,8 +652,8 @@ entity and audit settings are pacMan's, above. The Biz ones:
 
 | Env var | Default | Description |
 |---|---|---|
-| `BIZ_BUS_ID` | `esquire.biz` | Biz request/response bus-id (R&R SERVER). |
-| `BIZ_SLOT_ID` | `biz` | Biz slot-id. |
+| `RR_BUS_ID` | `esquire.rr` | The request-response bus-id (R&R SERVER). |
+| `BIZ_SLOT_ID` | `biz` | The slot of the account commands. |
 | `BIZ_REQUEST_POOL_SIZE` | `4` | Receive pool that runs the commands: it bounds how many are served at once. |
 | `BIZ_POOL_MODE` | `platform` | Receive-pool threads: `platform` \| `virtual` \| `virtual-per-task`. |
 | `BIZ_REQUEST_CONCURRENCY` | `1` | Listener concurrency on the request queue. |
@@ -664,7 +668,7 @@ is running: start paacMan, then the gateway, and only then wait for paacMan to b
 ## blinkyPostern
 
 The WebSocket gate for the blinky app: a caller signs in with a KeyCloak token on the upgrade request, and each
-money frame goes to paacMan as a command on the Biz bus. It has no database. How it works:
+money frame goes to paacMan as a command on the request-response bus. It has no database. How it works:
 [Esquire.WebSocket.md](Esquire.WebSocket.md).
 
 **Port:** `BLINKY_POSTERN_PORT` (`7071`, the same on docker). Actuator on `MANAGEMENT_SERVER_PORT` (`8090`).
@@ -675,9 +679,10 @@ money frame goes to paacMan as a command on the Biz bus. It has no database. How
 |---|---|---|
 | `BLINKY_POSTERN_SOCKET_PATH` | `/socket` | The socket's path. |
 | `BLINKY_POSTERN_APP_ROLE` | `BLINKY` | The application role (kind 984) a caller needs; without it the socket is closed with 1008. |
-| `BLINKY_POSTERN_OAUTH_CLAIMS_URI` | `http://${KEYSMITH_HOST}:${KEYSMITH_PORT}/esq-claims` | Where the claims come from. `KEYSMITH_HOST` / `KEYSMITH_PORT` default to `biztree` / `3002`; the compact shapes point them at Mesnie. |
 | `BLINKY_POSTERN_OAUTH_CACHE_IDLE_MS` | `60000` | How long unused claims stay in the cache. |
-| `BLINKY_POSTERN_OAUTH_CLAIMS_TIMEOUT_MS` / `BLINKY_POSTERN_OAUTH_CONNECT_TIMEOUT_MS` | `5000` / `2000` | The wait for keySmith's answer, and to connect to it. |
+| `BLINKY_POSTERN_OAUTH_CLAIMS_TIMEOUT_S` | `5` | How long a claims lookup waits for keySmith's answer. Then the socket is closed with 1011. |
+| `BLINKY_POSTERN_OAUTH_CLAIMS_MAX_PENDING` | `10000` | Claims lookups waiting per replica. |
+| `BLINKY_POSTERN_OAUTH_CLAIMS_SWEEP_MS` | `500` | How often the waiting lookups are checked for their time. |
 | `BLINKY_POSTERN_BIZ_TIMEOUT_S` | `30` | The wait for paacMan's answer; then the frame gets 504. |
 | `BLINKY_POSTERN_BIZ_MAX_PENDING` | `10000` | Commands waiting per replica; more gets 503. |
 | `BLINKY_POSTERN_BIZ_SWEEP_MS` | `500` | How often the waiting commands are checked for their time. |
@@ -685,17 +690,20 @@ money frame goes to paacMan as a command on the Biz bus. It has no database. How
 | `BLINKY_POSTERN_MAX_IN_FLIGHT` | `100` | Commands on the bus per socket; `0` = no limit. |
 | `BLINKY_POSTERN_OVER_LIMIT_WAIT_MS` | `0` | How long a command over the limit waits for a free place; `0` = until one frees up. |
 
-It joins two buses: **biz-bus** as the R&R CLIENT, and **claims-bus** to hear claims evictions. The bus ids,
+It joins two buses: the request-response bus as an R&R CLIENT twice (**biz-bus** for the commands,
+**rr-claims** for the claims lookup), and **claims-bus** to hear claims evictions. The bus ids,
 the broker and the queues come from the topology, as for every service. Its own client settings:
 
 | Env var | Default | Description |
 |---|---|---|
-| `BIZ_BUS_ID` / `BIZ_SLOT_ID` | `esquire.biz` / `biz` | The Biz bus and slot. |
+| `RR_BUS_ID` / `BIZ_SLOT_ID` | `esquire.rr` / `biz` | The request-response bus and the slot of the commands. |
 | `BLINKY_POSTERN_BIZ_FEED_AWAIT_MS` | `100` | How long a send waits for room in the feed. Never `0`: that holds the event loop until there is room. |
 | `BLINKY_POSTERN_BIZ_ANSWER_POOL_SIZE` / `BIZ_POOL_MODE` | `2` / `platform` | The pool that takes the answers. |
 | `BLINKY_POSTERN_BIZ_ANSWER_CONCURRENCY` | `1` | Listener concurrency on the answer queue. |
 | `BLINKY_POSTERN_BIZ_PUBLISHER_POOL_SIZE` / `BLINKY_POSTERN_BIZ_PUBLISHER_POOL_MODE` | `0` / `platform` | The publisher pool for the commands; `0` sends on the calling thread. |
 | `BIZ_SEND_RETRY` (+ `_BACKOFF_SEC`, `_MAX_ATTEMPTS`) | `false` (`1,2,5`, `3`) | Producer send-retry on the command leg, as for the gateway. |
+| `RR_CLAIMS_SLOT_ID` | `claims` | The slot of the claims lookup. |
+| `RR_CLAIMS_FEED_AWAIT_MS` / `RR_CLAIMS_ANSWER_POOL_SIZE` / `RR_CLAIMS_POOL_MODE` / `RR_CLAIMS_ANSWER_CONCURRENCY` | `100` / `1` / `platform` / `1` | The claims lookup's feed wait and answer pool. |
 | `CLAIMS_BUS_ID` / `CLAIMS_SLOT_ID` | `esquire.claims` / `claims` | The claims bus and slot. |
 | `CLAIMS_RX_POOL_SIZE` / `CLAIMS_RX_POOL_MODE` / `CLAIMS_RX_CONCURRENCY` | `1` / `platform` / `1` | The eviction listener. |
 
@@ -708,14 +716,14 @@ plain. Behind an ingress the profile is off, and TLS ends in the ingress.
 
 ## keySmith
 
-Access-profile / credential routine; publishes KC-sync requests (JMS) to kcMaster, answers the gateway's
-claims lookup (`GET /esq-claims`), and publishes a claims eviction after every save.
+Access-profile / credential routine; publishes KC-sync requests (JMS) to kcMaster, answers the gates'
+claims lookup on the request-response bus, and publishes a claims eviction after every save.
 
 **Port:** `KEYSMITH_PORT` (`3000` code / `3002` deployed). **Shared:** DB token `KEYSMITH`, messaging
 bus, logging, [audit logging](#audit-logging-producers-enyman-pacman-keysmith).
 
-keySmith joins **kc-bus** (R&R CLIENT to kcMaster, publishing KC-sync requests), **claims-bus** (publishes the
-evictions), and **audit-bus** (UA producer).
+keySmith joins **kc-bus** (R&R CLIENT to kcMaster, publishing KC-sync requests), **rr-claims** (R&R SERVER: the
+claims lookup), **claims-bus** (publishes the evictions), and **audit-bus** (UA producer).
 
 | Env var | Default | Description |
 |---|---|---|
@@ -725,6 +733,8 @@ evictions), and **audit-bus** (UA producer).
 | `AUDIT_BUS_ID` | *(see [audit logging](#audit-logging-producers-enyman-pacman-keysmith))* | Audit sink bus-id (UA producer). |
 | `CLAIMS_BUS_ID` / `CLAIMS_SLOT_ID` | `esquire.claims` / `claims` | Claim Broadcast Bus (publisher): the eviction after every access-profile save. |
 | `CLAIMS_PUBLISHER_POOL_SIZE` / `CLAIMS_PUBLISHER_POOL_MODE` / `CLAIMS_FEED_AWAIT_MS` | `0` / `platform` / `0` | the eviction publisher's pool and feed wait. |
+| `RR_BUS_ID` / `RR_CLAIMS_SLOT_ID` | `esquire.rr` / `claims` | The request-response bus and slot of the claims lookup (R&R SERVER). |
+| `RR_CLAIMS_REQUEST_POOL_SIZE` / `RR_CLAIMS_POOL_MODE` / `RR_CLAIMS_REQUEST_CONCURRENCY` | `4` / `platform` / `1` | The pool that serves the lookups. |
 
 ---
 
@@ -920,7 +930,7 @@ meter").
 All routes apply the same filters: `DedupeResponseHeader=... RETAIN_FIRST`, `RewritePath` (strip
 nothing — identity), and `TokenRelay=`. `EntityKind=isAcct` is a custom predicate routing account
 commands to the account service; the same path without it falls through to enyMan. The account service is
-paacMan over the Biz bus or pacMan over HTTP, by `PACMAN_SERVICE`.
+paacMan over the request-response bus or pacMan over HTTP, by `PACMAN_SERVICE`.
 
 | Route id | Path(s) | Method | Predicate | Upstream |
 |---|---|---|---|---|

@@ -14,11 +14,12 @@ data:
   KEYCLOAK_PORT:              {{ .Values.keycloak.port | quote }}
   KEYCLOAK_PATH:              {{ .Values.keycloak.path | default "" | quote }}
   KEYCLOAK_REALM:             {{ .Values.keycloak.realm | quote }}
-  KEYSMITH_HOST:              {{ .Values.backends.keysmithHost | quote }}
-  KEYSMITH_PORT:              {{ .Values.backends.keysmithPort | quote }}
   BLINKY_POSTERN_OAUTH_CACHE_IDLE_MS: {{ .Values.oauth.cacheIdleMs | quote }}
+  BLINKY_POSTERN_OAUTH_CLAIMS_TIMEOUT_S: {{ .Values.oauth.claimsTimeoutSeconds | quote }}
+  BLINKY_POSTERN_OAUTH_CLAIMS_MAX_PENDING: {{ .Values.oauth.claimsMaxPending | quote }}
+  BLINKY_POSTERN_OAUTH_CLAIMS_SWEEP_MS: {{ .Values.oauth.claimsSweepMs | quote }}
   TOPOLOGY_IMPORT:            {{ .Values.topologyImport | quote }}
-  BIZ_BUS_ID:                 {{ .Values.biz.busId | quote }}
+  RR_BUS_ID:                  {{ .Values.biz.busId | quote }}
   BIZ_SLOT_ID:                {{ .Values.biz.slotId | quote }}
   LOG_LEVEL_ROOT:             {{ .Values.logging.levelRoot | quote }}
   LOG_LEVEL_SF:               {{ .Values.logging.levelSf | quote }}
@@ -45,8 +46,6 @@ data:
   BLINKY_POSTERN_BIZ_TIMEOUT_S:             {{ .Values.biz.timeoutSeconds | quote }}
   BLINKY_POSTERN_BIZ_MAX_PENDING:           {{ .Values.biz.maxPending | quote }}
   BLINKY_POSTERN_BIZ_SWEEP_MS:              {{ .Values.biz.sweepMs | quote }}
-  BLINKY_POSTERN_OAUTH_CLAIMS_TIMEOUT_MS:   {{ .Values.oauth.claimsTimeoutMs | quote }}
-  BLINKY_POSTERN_OAUTH_CONNECT_TIMEOUT_MS:  {{ .Values.oauth.connectTimeoutMs | quote }}
   BLINKY_POSTERN_MAX_IN_FLIGHT:             {{ .Values.socket.maxInFlight | quote }}
   BLINKY_POSTERN_OVER_LIMIT_WAIT_MS:        {{ .Values.socket.overLimitWaitMs | quote }}
   BLINKY_POSTERN_SERVICE_TIMES:             {{ .Values.socket.serviceTimes | quote }}

@@ -6,14 +6,16 @@ esq:
     socket-path: ${BLINKY_POSTERN_SOCKET_PATH:/socket}
     app-role:    ${BLINKY_POSTERN_APP_ROLE:BLINKY}
     jwk-set-uri: http://${KEYCLOAK_HOST:keycloak}:${KEYCLOAK_PORT:8080}${KEYCLOAK_PATH:}/realms/${KEYCLOAK_REALM:esquire}/protocol/openid-connect/certs
-    # The claims: the token carries the login id only; the postern takes the Esquire claims from keySmith
-    # (claims-uri) into a cache kept while asked for. The claims bus evicts a user when keySmith or enyMan
-    # changes them.
+    # The claims: the token carries the login id only; the postern asks keySmith for the Esquire claims on the
+    # request-response bus (rr-claims) and keeps them in a cache while asked for. The claims bus evicts a user
+    # when keySmith or enyMan changes them.
     oauth:
       cache-idle-ms:      ${BLINKY_POSTERN_OAUTH_CACHE_IDLE_MS:60000}
-      claims-uri:         ${BLINKY_POSTERN_OAUTH_CLAIMS_URI:http://${KEYSMITH_HOST:biztree}:${KEYSMITH_PORT:3002}/esq-claims}
-      claims-timeout-ms:  ${BLINKY_POSTERN_OAUTH_CLAIMS_TIMEOUT_MS:5000}
-      connect-timeout-ms: ${BLINKY_POSTERN_OAUTH_CONNECT_TIMEOUT_MS:2000}
+      # how long a lookup waits for keySmith (then the sign-in fails), how many may wait at once, and how
+      # often the waiting ones are checked
+      claims-timeout-seconds: ${BLINKY_POSTERN_OAUTH_CLAIMS_TIMEOUT_S:5}
+      claims-max-pending:     ${BLINKY_POSTERN_OAUTH_CLAIMS_MAX_PENDING:10000}
+      claims-sweep-ms:        ${BLINKY_POSTERN_OAUTH_CLAIMS_SWEEP_MS:500}
     # The biz bus seam (BizBusClient): how long a command waits for its answer before the client gets an error
     # frame (504), how many may wait at once (more is a 503), and how often the waiting ones are checked.
     biz-bus:
@@ -48,7 +50,7 @@ herald:
   # this instance's rod-id. transmit() only feeds the rod, so the event loop never waits on the broker.
   biz-bus:
     messaging-bus:
-      bus-id: ${BIZ_BUS_ID:esquire.biz}
+      bus-id: ${RR_BUS_ID:esquire.rr}
       slot-id: ${BIZ_SLOT_ID:biz}
       role: CLIENT
       x-rod:
@@ -63,6 +65,19 @@ herald:
         send-retry: ${BIZ_SEND_RETRY:false}
         send-retry-backoff-sec: ${BIZ_SEND_RETRY_BACKOFF_SEC:1,2,5}
         send-retry-max-attempts: ${BIZ_SEND_RETRY_MAX_ATTEMPTS:3}
+  # the claims lookup on the request-response bus (CLIENT): on a cache miss the claims cache asks keySmith here
+  # and gets the answer back on this instance's rod-id
+  rr-claims:
+    messaging-bus:
+      bus-id: ${RR_BUS_ID:esquire.rr}
+      slot-id: ${RR_CLAIMS_SLOT_ID:claims}
+      role: CLIENT
+      x-rod:
+        feed-await-ms: ${RR_CLAIMS_FEED_AWAIT_MS:100}   # never 0 here: 0 holds the event loop until the feed has room
+        receiver-pool:
+          size: ${RR_CLAIMS_ANSWER_POOL_SIZE:1}
+          mode: ${RR_CLAIMS_POOL_MODE:platform}   # platform | virtual | virtual-per-task
+        concurrency: ${RR_CLAIMS_ANSWER_CONCURRENCY:1}
   # the eviction topic -- keySmith and enyMan tell every postern replica to drop a user's claims
   claims-bus:
     messaging-bus:

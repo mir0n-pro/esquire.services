@@ -351,7 +351,7 @@ services:
       # v1.2.10 worker-pool mode (platform | virtual | virtual-per-task; default platform -- UNVALIDATED, see HA doc 5.5)
       # the biz request-response bus (SERVER): the gate's account commands arrive here, not over REST.
       # The receive pool bounds how many run at once.
-      - BIZ_BUS_ID=esquire.biz
+      - RR_BUS_ID=esquire.rr
       - BIZ_SLOT_ID=biz
       - BIZ_REQUEST_POOL_SIZE=${BIZ_REQUEST_POOL_SIZE:-4}
       - BIZ_POOL_MODE=${BIZ_POOL_MODE:-platform}
@@ -400,7 +400,6 @@ services:
       # the service's own knobs from application.yml, at its defaults; the bus legs' values are the topology's
       - GW_BIZ_MAX_PENDING=10000
       - GW_BIZ_SWEEP_MS=500
-      - ESQ_GW_OAUTH_CLAIMS_TIMEOUT_MS=5000
       - GW_CONNECT_TIMEOUT_MS=2000
       - GW_RESPONSE_TIMEOUT=35s
       - GW_RETRY_READ=3
@@ -447,7 +446,7 @@ services:
       - PACMAN_HOST=pacman
       # the service of the pacMan family the pacMan routes go to: paacman (over the biz bus) or pacman (HTTP)
       - PACMAN_SERVICE=${PACMAN_SERVICE:-paacman}
-      - BIZ_BUS_ID=esquire.biz
+      - RR_BUS_ID=esquire.rr
       - BIZ_SLOT_ID=biz
       - KEYSMITH_PORT=3003
       - KEYSMITH_HOST=mesnie
@@ -459,8 +458,11 @@ services:
       - CORS_ALLOWED_ORIGINS=http://localhost:4200,http://localhost:3000
       - GW_SERVICE_METRICS_ENABLED=true
       # OAuth -- the token carries the login id only; gateWard asks keySmith in mesnie for the Esquire
-      # claims (KEYSMITH_HOST/KEYSMITH_PORT above make the claims URI).
+      # claims on the request-response bus (the topology's esquire.rr, slot claims).
       - ESQ_GW_OAUTH_CACHE_IDLE_MS=${ESQ_GW_OAUTH_CACHE_IDLE_MS:-60000}
+      - ESQ_GW_OAUTH_CLAIMS_TIMEOUT_S=${ESQ_GW_OAUTH_CLAIMS_TIMEOUT_S:-5}
+      - ESQ_GW_OAUTH_CLAIMS_MAX_PENDING=${ESQ_GW_OAUTH_CLAIMS_MAX_PENDING:-10000}
+      - ESQ_GW_OAUTH_CLAIMS_SWEEP_MS=${ESQ_GW_OAUTH_CLAIMS_SWEEP_MS:-500}
       # --- the ward: the cache this process now holds, and the database it fills itself from ---
       - DB_BIZTREE_VENDOR=${DB_BIZTREE_VENDOR:-dev-postgres}
       - DB_BIZTREE_PORT=${DB_BIZTREE_PORT:-5432}
@@ -539,8 +541,6 @@ services:
       - BLINKY_POSTERN_BIZ_TIMEOUT_S=30
       - BLINKY_POSTERN_BIZ_MAX_PENDING=10000
       - BLINKY_POSTERN_BIZ_SWEEP_MS=500
-      - BLINKY_POSTERN_OAUTH_CLAIMS_TIMEOUT_MS=5000
-      - BLINKY_POSTERN_OAUTH_CONNECT_TIMEOUT_MS=2000
       - BLINKY_POSTERN_SERVICE_TIMES=true
       - BLINKY_POSTERN_MAX_IN_FLIGHT=100
       - BLINKY_POSTERN_OVER_LIMIT_WAIT_MS=0
@@ -561,15 +561,16 @@ services:
       - DEVELOP_LOG_PATH=logs/blinkyPostern-develop.log
       - MSG_LOG_PATH=logs/blinkyPostern-msg.log
       - TOPOLOGY_IMPORT=optional:file:/etc/esquire/topology.yml
-      - BIZ_BUS_ID=esquire.biz
+      - RR_BUS_ID=esquire.rr
       - BIZ_SLOT_ID=biz
-      - KEYSMITH_PORT=3003
-      - KEYSMITH_HOST=mesnie
       - KEYCLOAK_HOST=host.docker.internal
       - KEYCLOAK_PORT=8081
       - KEYCLOAK_PATH=/kc-auth
       - KEYCLOAK_REALM=esquire
       - BLINKY_POSTERN_OAUTH_CACHE_IDLE_MS=${BLINKY_POSTERN_OAUTH_CACHE_IDLE_MS:-60000}
+      - BLINKY_POSTERN_OAUTH_CLAIMS_TIMEOUT_S=${BLINKY_POSTERN_OAUTH_CLAIMS_TIMEOUT_S:-5}
+      - BLINKY_POSTERN_OAUTH_CLAIMS_MAX_PENDING=${BLINKY_POSTERN_OAUTH_CLAIMS_MAX_PENDING:-10000}
+      - BLINKY_POSTERN_OAUTH_CLAIMS_SWEEP_MS=${BLINKY_POSTERN_OAUTH_CLAIMS_SWEEP_MS:-500}
       - ESQ_OBSERVABILITY_ENABLED=${ESQ_OBSERVABILITY_ENABLED:-false}
       - ESQ_TRACING_ENABLED=${ESQ_TRACING_ENABLED:-${ESQ_OBSERVABILITY_ENABLED:-false}}
       - ESQ_METRICS_ENABLED=${ESQ_METRICS_ENABLED:-${ESQ_OBSERVABILITY_ENABLED:-false}}

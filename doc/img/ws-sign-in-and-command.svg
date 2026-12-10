@@ -37,7 +37,7 @@
   <rect class="hdrx" x="230" y="45" width="140" height="34" rx="4"/><text class="hdrtxtx" x="300" y="67" text-anchor="middle">Keycloak</text>
   <rect class="hdr" x="430" y="45" width="140" height="34" rx="4"/><text class="hdrtxt" x="500" y="67" text-anchor="middle">blinkyPostern</text>
   <rect class="hdr" x="610" y="45" width="140" height="34" rx="4"/><text class="hdrtxt" x="680" y="67" text-anchor="middle">keySmith</text>
-  <rect class="hdrbus" x="790" y="45" width="180" height="34" rx="14"/><text class="hdrtxtb" x="880" y="67" text-anchor="middle">biz bus + paacMan</text>
+  <rect class="hdrbus" x="790" y="45" width="180" height="34" rx="14"/><text class="hdrtxtb" x="880" y="67" text-anchor="middle">esquire.rr + paacMan</text>
 
   <line class="life" x1="100" y1="79" x2="100" y2="540"/>
   <line class="life" x1="300" y1="79" x2="300" y2="540"/>
@@ -58,7 +58,7 @@
   <text class="nt" x="518" y="216">4. the token checked on Keycloak's public keys</text>
 
   <polyline class="msg" points="500,250 676,250"/>
-  <text class="mt" x="508" y="244">5. claims for the login id</text>
+  <text class="mt" x="508" y="244">5. claims on esquire.rr</text>
   <polyline class="ret" points="680,278 504,278"/>
   <text class="mt" x="508" y="272">6. roles and roots (then cached)</text>
 
@@ -74,7 +74,7 @@
   <text class="nt" x="518" y="416">8. checks: money only, the per-socket limit</text>
 
   <polyline class="bus" points="500,445 876,445"/>
-  <text class="mt" x="508" y="439">9. command on esquire.biz.request, a fresh bus id</text>
+  <text class="mt" x="508" y="439">9. command on esquire.rr.request, a fresh bus id</text>
   <polyline class="ret" points="880,478 504,478"/>
   <text class="mt" x="508" y="472">10. answer to this replica's rod id</text>
 

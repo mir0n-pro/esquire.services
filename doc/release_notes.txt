@@ -1,6 +1,38 @@
 Esquire Frameworks(tm) 2.0
 Esquire services
 
+v2.0.5-2612.0919  v2.0.5 -- the claims lookup on the request-response bus
+    :Feature:     the gateway, gateWard and blinkyPostern ask keySmith (Mesnie on compact) for a user's
+                  claims on the message bus; the claims REST call is gone
+    :Refactoring: the money command bus is a request-response bus for any request, esquire.rr, with two
+                  slots: the money commands and the claims lookup
+    :Refactoring: the claims read and its answer on the bus are one shared copy in the common library
+    :Feature:     the claims lookup shows in the request's trace; the bus panels and the topology boards
+                  show each slot of a bus apart
+    :Doc:         Esquire.Auth.md
+                  Esquire.Auth.TokenPatterns.md
+                  Esquire.GrafanaGuide.md
+                  Esquire.Messaging.md
+                  Esquire.ObservabilityStack.md
+                  Esquire.Q&A.md
+                  Esquire.TestingStack.md
+                  Esquire.WebSocket.md
+                  services.configuring.md
+    Components:   doc,
+                  common,
+                  gateway,
+                  gateWard,
+                  blinkyPostern,
+                  keySmith,
+                  mesnie,
+                  paacMan,
+                  compose,
+                  compose-compact,
+                  k8s,
+                  k8s-compact,
+                  k8s-oci,
+                  k8s-oci-compact,
+                  o11y
 v2.0.4-2612.0813  v2.0.4 -- finalization: the docs describe the WebSocket face
     :Doc:         Esquire.Auth.md
                   Esquire.ContinuingDev.md

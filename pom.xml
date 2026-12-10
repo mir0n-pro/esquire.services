@@ -56,7 +56,7 @@
    The Equire service set is a single Product but it has a set of modules.
    They might have their own versioning
 -->
-        <revision>2.0.4</revision>
+        <revision>2.0.5</revision>
 <!--
         <esquire.version>2.0.3</esquire.version>
         <common.version>${esquire.version}</common.version>
@@ -77,7 +77,7 @@
         <!-- the two products this line now sits on. Armoury is the base (utils + pro.mir0n.o11y) and
              the generic test harness; Herald is the messaging bus, its transport providers and the keep. -->
         <armoury.version>2.0.1</armoury.version>
-        <herald.version>2.0.1</herald.version>
+        <herald.version>2.0.2</herald.version>
         <!-- war version -->
         <!-- war.version>${esquire.version}</war.version -->
 

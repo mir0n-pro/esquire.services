@@ -1,5 +1,18 @@
 Esquire Gateway Microservice
 
+12/09/2026 mir0n  v2.0.5 -- the claims lookup on the request-response bus
+GatewayApplication
+  - v2.0.5 -- the bus keys add rr-claims
+GatewayConfig
+  - v2.0.5 -- bizBusClient() on BUS_KEY_BIZ
+config.SecurityConfig
+  - v2.0.5 -- claimsCache(Environment, ObjectMapper, ObjectProvider<Tracer>): common's ClaimsCache
+    on the request-response bus, its settings read under esq.gateway.oauth; the cache-idle-ms,
+    claims-uri, claims-timeout-ms and connect-timeout fields, assertOAuthWiring(), the WebClient
+    building and the EvictionListener bean out
+oauth.AuthenticationConverter
+  - v2.0.5 -- claimsOf takes the request span from the Reactor context (EsqReactiveTrace.spanOf)
+
 11/29/2026 mir0n  v2.0.4 -- T6: code review -- the shared code in common, the per-socket limit
 GatewayConfig
   - v2.0.4 -- bizBusClient() @Bean: common's BizBusClient on esq.gateway.biz-bus.timeout-seconds / max-pending /

@@ -1,5 +1,9 @@
 Esquire Mesnie Microservice
 
+12/09/2026 mir0n  v2.0.5 -- the claims lookup on the request-response bus
+MesnieApplication
+  - v2.0.5 -- the bus keys add rr-claims
+
 11/23/2026 mir0n  v2.0.3 -- pure OAuth only: Mesnie
 MesnieApplication
   - v2.0.3 -- the ClaimsBusPublisher bean out; the claims bus is always built beside the entity and audit

@@ -17,6 +17,7 @@
  * 11/18/2026 mir0n  v2.0.2 -- the claims bus is built beside the entity and biz buses while
  *                   esq.gateway.pure-oauth.clients is not empty
  * 11/22/2026 mir0n  v2.0.3 -- the claims bus is always built beside the entity and biz buses
+ * 12/09/2026 mir0n  v2.0.5 -- the bus keys add rr-claims
  */
 
 package pro.mir0n.esquire.gateWard;
@@ -124,7 +125,7 @@ public class GateWardApplication {
             MessagingBus bus = MessagingBus.getInstance();
             if (event instanceof ApplicationEnvironmentPreparedEvent e) {
                 bus.init(e.getEnvironment(), new String[]{EsqConstants.BUS_KEY_ENTITY, EsqConstants.BUS_KEY_BIZ,
-                        EsqConstants.BUS_KEY_CLAIMS});
+                        EsqConstants.BUS_KEY_CLAIMS, EsqConstants.BUS_KEY_RR_CLAIMS});
                 devLog.debug("MessagingBus initiated (rods built, paused)");
             } else if (event instanceof ApplicationReadyEvent e) {
                 bus.start();                             // run them -- traffic flows only from here

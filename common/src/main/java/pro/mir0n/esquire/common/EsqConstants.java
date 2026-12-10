@@ -32,6 +32,7 @@
  *                   JWT_CLAIM_REALM_ACCESS and JWT_CLAIM_REALM_ACCESS_ROLES removed
  * 11/24/2026 mir0n  v2.0.3 -- PROP_PURE_OAUTH, ESQ_GW_INNER_START_TIME and PD_DETAILS removed
  * 11/25/2026 mir0n  v2.0.3 -- JWT_CLAIM_ENTITY_ID and JWT_CLAIM_ENTITY_ROOTPATH removed;
+ * 12/09/2026 mir0n  v2.0.5 -- BUS_KEY_RR_CLAIMS (rr-claims), RR_OP_CLAIMS (esq-claims), RR_KEY_LOGIN_ID
  */
 package pro.mir0n.esquire.common;
 
@@ -93,6 +94,12 @@ public class EsqConstants {
     public static final String BUS_KEY_ENTITY           = "entity-bus";
     public static final String BUS_KEY_BIZ              = "biz-bus";
     public static final String BUS_KEY_CLAIMS           = "claims-bus";
+    public static final String BUS_KEY_RR_CLAIMS        = "rr-claims";
+
+    // --- the claims request on the request-response bus: the login id in, the user's claims out (the answer
+    //     carries BIZ_KEY_STATUS and BIZ_KEY_RESULT or BIZ_KEY_PROBLEM). ---
+    public static final String RR_OP_CLAIMS       = "esq-claims";
+    public static final String RR_KEY_LOGIN_ID    = "loginId";
 
     // --- the biz request-response bus: a command names its operation (the REST path it stands for) and carries
     //     the caller's claims (uid in the event header, root path and roles here), the cmd and the body; the

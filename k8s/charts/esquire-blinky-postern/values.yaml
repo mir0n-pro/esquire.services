@@ -56,21 +56,18 @@ keycloak:
   path: /kc-auth   # matches KC_HTTP_RELATIVE_PATH on the KC pod
   realm: esquire
 
-# the claims come from keySmith; the claims bus evicts a user's claims on a change
-backends:
-  keysmithHost: esquire-keysmith-keysmith
-  keysmithPort: 3002
-
+# the claims come from keySmith on the request-response bus; the claims bus evicts a user's claims on a change
 oauth:
   cacheIdleMs: "60000"
-  claimsTimeoutMs:           "5000"   # BLINKY_POSTERN_OAUTH_CLAIMS_TIMEOUT_MS
-  connectTimeoutMs:          "2000"   # BLINKY_POSTERN_OAUTH_CONNECT_TIMEOUT_MS
+  claimsTimeoutSeconds: "5"
+  claimsMaxPending: "10000"
+  claimsSweepMs: "500"
 
 # the biz bus (CLIENT) and the claims bus; the shared topology is the esquire-topology ConfigMap
 topologyImport: optional:file:/etc/esquire-topology/topology.yml
 topologyMountPath: /etc/esquire-topology
 biz:
-  busId: esquire.biz
+  busId: esquire.rr
   slotId: biz
   timeoutSeconds:            "30"   # BLINKY_POSTERN_BIZ_TIMEOUT_S
   maxPending:                "10000"   # BLINKY_POSTERN_BIZ_MAX_PENDING

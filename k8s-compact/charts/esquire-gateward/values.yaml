@@ -19,7 +19,7 @@ springProfilesActive: "console,dev-postgres,cache-h2"
 topologyImport: optional:file:/etc/esquire/topology.yml
 # the biz bus (CLIENT): the gate's account commands to paacMan
 biz:
-  busId: esquire.biz
+  busId: esquire.rr
   slotId: biz
   maxPending:                "10000"   # GW_BIZ_MAX_PENDING
   sweepMs:                   "500"   # GW_BIZ_SWEEP_MS
@@ -56,11 +56,13 @@ cors:
   # https://api.esquire.mir0n.pro.
   allowedOrigins: http://esquire.localhost,http://api.esquire.localhost
 
-# OAuth: the token carries the login id only; gateWard asks keySmith in mesnie (KEYSMITH_HOST/KEYSMITH_PORT)
+# OAuth: the token carries the login id only; gateWard asks keySmith in mesnie on the request-response bus
 # and keeps the claims while they are asked for.
 oauth:
   cacheIdleMs: "60000"
-  claimsTimeoutMs:           "5000"   # ESQ_GW_OAUTH_CLAIMS_TIMEOUT_MS
+  claimsTimeoutSeconds: "5"
+  claimsMaxPending: "10000"
+  claimsSweepMs: "500"
 
 # R1 outbound HTTP client connection pool (gate -> backend services).
 # Defaults here = the Reactor Netty pool behavior we ran before HA work.

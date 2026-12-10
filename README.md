@@ -202,9 +202,9 @@ run as a single instance here; each is a third-party platform that brings its **
       </tr>
     </table>
     Five logical channels:
-       <br> - <i>Biz Request-Response Bus</i> -- carries the account commands (deposit, withdrawal, transfer,
+       <br> - <i>Request-Response Bus</i> -- carries the account commands (deposit, withdrawal, transfer,
          account reads) from the gateway and blinkyPostern to paacMan, and each answer back to the copy that
-         sent it
+         sent it. It also carries the gates' question to keySmith: what may this user do
        <br> - <i>IAM Request-Response Bus</i> -- carries sign-in commands (create / update / delete user)
          from keySmith to kcMaster, and acknowledgement replies back
        <br> - <i>Entity Broadcast Bus</i> -- enyMan and paacMan publish entity change events on every mutation;
@@ -229,7 +229,7 @@ run as a single instance here; each is a third-party platform that brings its **
     Personal Account Manager; the accounting service; manages account balance
        operations: deposit, withdrawal, cross-currency transfer; the place where business logic lives;
        all other services exist to support it.
-       <br><br>paacMan runs pacMan's code, but takes its commands from the Biz Request-Response Bus instead
+       <br><br>paacMan runs pacMan's code, but takes its commands from the Request-Response Bus instead
        of HTTP. Every HTTP call between services costs time: a connection, the servlet chain, a second token
        check. Processing a business request has to be fast. HTTP is the first bottleneck removed.
   </td></tr>
@@ -353,7 +353,7 @@ run as a single instance here; each is a third-party platform that brings its **
     </table>
     The WebSocket gate of the blinky app, next to the gateway. A caller signs in once per socket with a
        token; the postern asks keySmith what that caller may do, as the gateway does, and lets in only a
-       holder of the app role BLINKY. Each money command on the socket goes on the Biz Request-Response Bus
+       holder of the app role BLINKY. Each money command on the socket goes on the Request-Response Bus
        to paacMan, and the answer comes back on the same socket. Reachable at
        <code>wss://blinky.esquire.mir0n.pro/socket</code>. Its client, <b>blinky</b>, is a Java library with
        a command line. See <a href="doc/Esquire.WebSocket.md">the WebSocket</a>.

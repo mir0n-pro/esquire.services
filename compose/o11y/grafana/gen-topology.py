@@ -297,10 +297,15 @@ def w_idle(metric, name, r, sel=ASEL):
 
 
 REQ = 'sum(rate(http_server_requests_seconds_count{%s}[5m]))'
-#xxx: paacMan has NO REST door -- its requests are the account commands arriving on the biz bus. Counted on that
-# bus only: a reply is a send, and a heartbeat is counted nowhere, so this is requests and nothing else.
-BUS_REQ = 'sum(rate(messaging_receive_total{%s, bus_id="esquire.biz"}[5m]))'
+#xxx: paacMan has NO REST door -- its requests are the account commands arriving on the biz slot of the
+# request-response bus. Counted on that slot only: a reply is a send, and a heartbeat is counted nowhere, so this is
+# requests and nothing else.
+BUS_REQ = 'sum(rate(messaging_receive_total{%s, bus_id="esquire.rr", slot="biz"}[5m]))'
 BUS_SERVED = {"paacman"}
+#xxx: keySmith answers on BOTH doors -- its REST routes and the claims lookup on the claims slot of the
+# request-response bus -- so its request count is the two added; either one alone hides half of its work.
+CLAIMS_REQ = 'sum(rate(messaging_receive_total{%s, bus_id="esquire.rr", slot="claims"}[5m]))'
+CLAIMS_SERVED = {"keysmith"}
 SERVICES_D = "/d/esq-services/?var-application=%s"
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -386,13 +391,19 @@ def _svc(n):
         terms = [w_5xx(ASEL(n, r)), w_errlog(ASEL(n, r)), w_fail(ASEL(n, r), "messaging_error_total")]
         terms += [w_fail(ASEL(n, r), m) for m in SVC_FAIL.get(n, ())]
         return alarm(*terms)
+    def q(r):
+        ret = req % ASEL(n, r)
+        if n in CLAIMS_SERVED:
+            ret = "(%s or vector(0)) + (%s or vector(0))" % (ret, CLAIMS_REQ % ASEL(n, r))
+        return ret
+
     return (h, a,
-            lambda r: [(req % ASEL(n, r), "reqps", "req/s"),
+            lambda r: [(q(r), "reqps", "req/s"),
                        (CPU % SSEL(n, r), "percent", "cpu"),
                        (HEAP % ASEL(n, r), "bytes", "heap")])
 
 
-#xxx: the gap above bizTree is wider on purpose -- the gateway's biz lane tap runs through it, at its own height.
+#xxx: the gap above bizTree is wider on purpose -- the gateway's request-response lane tap runs through it, at its own height.
 for _n, _lbl, _top in (("paacman", "paacMan", 30), ("biztree", "bizTree", 160),
                        ("enyman", "enyMan", 260), ("keysmith", "keySmith", 360)):
     _h, _a, _v = _svc(_n)
@@ -461,9 +472,9 @@ comp("keycloak", "KEYCLOAK",
                 ('sum(jvm_memory_used_bytes{job="keycloak", area="heap"})', "bytes", "heap")],
      "/d/esq-services/", 805, 460)
 # ---- blinkyPostern: the socket face, BELOW KeyCloak in the gateway's column ----
-# The second front door onto the biz lane: money commands over a WebSocket, beside the gateway's REST. It taps the
-# biz lane (request/reply, as the gateway does) and the claims lane (its own claims cache is evicted from it),
-# checks every token on KeyCloak's keys and asks keySmith for the claims. Its work is COMMANDS on sockets, not HTTP
+# The second front door onto the request-response lane: money commands over a WebSocket, beside the gateway's REST.
+# It taps that lane (request/reply, as the gateway does: the commands and the claims lookup) and the claims lane (its
+# own claims cache is evicted from it), and checks every token on KeyCloak's keys. Its work is COMMANDS on sockets, not HTTP
 # requests, so the vitals are commands/s and the sockets held. A 5xx answer to a command rides the border.
 _PST_5XX = '((sum(increase(esq_postern_commands_total{%s, status=~"5.."}[%s])) or vector(0)) > bool 0)'
 comp("blinkypostern", "blinkyPostern",
@@ -539,8 +550,8 @@ K8S_CARDS = {n: 2 for n in ("aukeep", "paacman", "biztree", "enyman", "keysmith"
 # otherwise sit ON TOP of the stack in front of them. These three numbers are the ONLY coordinates that differ
 # between the boards -- same arrangement, same lanes, same arrows, same picture.
 K8S_LEFT = {"gateway": 890, "keycloak": 890, "blinkypostern": 890, "backend": 1140}
-# The gateway and the Explorer sit on the CENTRE LINE of the gap between paacMan and bizTree, so the gateway's biz
-# lane tap runs through the middle of it. A stack is PEEK_Y taller, so the gap is lower on the x2 board:
+# The gateway and the Explorer sit on the CENTRE LINE of the gap between paacMan and bizTree, so the gateway's
+# request-response lane tap runs through the middle of it. A stack is PEEK_Y taller, so the gap is lower on the x2 board:
 #   docker  paacMan ends 110, bizTree starts 160 -> centre 135 -> top 95
 #   k8s     paacMan 1 ends 130, bizTree starts 160 -> centre 145 -> top 105
 K8S_TOP = {"gateway": 105, "backend": 105}
@@ -644,7 +655,7 @@ def ordinal(name, r):
 # is the design.
 #
 # ---------------------------------------------------------------------------------------------------------------
-# Lanes, left to right: Audit -- Biz Request-Response -- Claim Broadcast -- IAM Request-Response -- Entity
+# Lanes, left to right: Audit -- Request-Response -- Claim Broadcast -- IAM Request-Response -- Entity
 # Broadcast.
 # THE SAME ORDER AS doc/media/ComponentModel.svg, and it must stay that way: a monitoring board and an
 # architecture diagram that disagree about WHERE things are make the reader hold two maps at once, and
@@ -660,13 +671,14 @@ BUSES = [
     # reply; kcMaster receives the request and sends the reply back. A single arrowhead on that bus would
     # be a lie in one direction or the other -- and the component model draws it with double arrows for exactly
     # this reason.
-    # The biz bus is request/reply too: the gateway sends the account command, paacMan runs it and replies.
+    # The request-response bus is request/reply too, in two slots: biz (the gateway and blinkyPostern send the
+    # account command, paacMan runs it and replies) and claims (they ask for a user's claims, keySmith answers).
     dict(id="audit-c", name="Audit Broadcast Bus", kind="audit-c",
          color="#8FA8C8", left=300,
          flow={"enyman": "pub", "keysmith": "pub", "paacman": "pub", "aukeep": "sub"}),
-    dict(id="esquire.biz", name="Biz Request-Response Bus", kind="esquire.biz",
+    dict(id="esquire.rr", name="Request-Response Bus", kind="esquire.rr",
          color="#C9A0DC", left=360,
-         flow={"gateway": "both", "paacman": "both", "blinkypostern": "both"}),
+         flow={"gateway": "both", "paacman": "both", "blinkypostern": "both", "keysmith": "both"}),
     # The claims bus: keySmith (a profile saved) and enyMan (a user moved) publish an eviction; every gateway
     # replica drops that user from its claims cache.
     dict(id="esquire.claims", name="Claim Broadcast Bus", kind="esquire.claims",
@@ -693,7 +705,8 @@ OKE_SPINE_H = 500
 # than a missing one: it sends the next reader looking for a coupling that does not exist.
 #
 #   gateway routes  : gateway/src/main/resources/application.yml `routes[].uri` -> keySmith, bizTree, enyMan.
-#                     THREE services. The account routes reach paacMan over the biz lane, not over REST.
+#                     THREE services. The account routes reach paacMan over the request-response lane, not
+#                     over REST, and the claims lookup reaches keySmith there too.
 #                     NOT kcMaster -- there is no route to it. kcMaster is reached ONLY over the bus, which is
 #                     exactly the kind of fact this picture exists to make obvious. (This file drew that arrow
 #                     once; it was invented.)
@@ -723,7 +736,6 @@ ARROWS = [
     ("aukeep", "postgres"),
     ("kcmaster", "keycloak"),          # the KC admin sync
     ("blinkypostern", "keycloak"),     # the socket's sign-in: every token checked against KeyCloak's keys
-    ("blinkypostern", "keysmith"),     # the claims of the caller -- keySmith's /esq-claims
 ]
 
 # Where an arrow MUST leave / land, when the generic "whichever axis is further apart wins" rule gets it wrong.
@@ -733,10 +745,6 @@ ARROWS = [
 # edge on the k8s board -- the two boxes land exactly 250px apart on both axes there, the tie goes to horizontal,
 # and the same arrow then leaves a different edge on each board.
 PINNED_EDGE = {
-    #xxx: blinkyPostern -> keySmith leaves the postern's LEFT edge and lands on keySmith's RIGHT edge. The generic
-    # rule picks the TOP edge (the two are further apart vertically), and that line runs across kcMaster.
-    ("blinkypostern", "keysmith"): {"x": -1, "y": 0},
-    ("keysmith", "blinkypostern"): {"x": 1, "y": 0},
     ("backend", "keycloak"): {"x": 0, "y": -1},    # leave Explorer's BOTTOM edge  (canvas y is UP)
     ("keycloak", "backend"): {"x": 0, "y": 1},     # land on KeyCloak's TOP edge
     #xxx: the gateway's LEFT edge carries its two lane taps and, LOW under them, the bizTree call; its other REST
@@ -751,12 +759,12 @@ PINNED_EDGE = {
 
 # Where a line MUST sit along its edge, when the even spread puts it in the wrong place. The value is the canvas
 # anchor: y is UP, so a POSITIVE number lifts the point above the middle of a side edge. Keyed (box, other end) --
-# a lane is "bus:<id>". The gateway's two taps -- biz above, claims below -- sit 10 px either side of the middle of
-# its left edge, so both run through the gap above bizTree (docker 110..160, k8s 130..160).
+# a lane is "bus:<id>". The gateway's two taps -- request-response above, claims below -- sit 10 px either side of
+# the middle of its left edge, so both run through the gap above bizTree (docker 110..160, k8s 130..160).
 #xxx: the gateway's arrows land HIGH on a service's right edge, 10 px below the card's top. On the x2 board the card
 # behind peeks out 20 px down, so only that top strip of the front card's right edge is uncovered -- landing there
 # reaches the front card ("glue to the upper box") without running across instance 1.
-EDGE_BIAS = {("gateway", "bus:esquire.biz"): 0.25,
+EDGE_BIAS = {("gateway", "bus:esquire.rr"): 0.25,
              ("gateway", "bus:esquire.claims"): -0.25,
              ("gateway", "biztree"): -0.75,
              ("biztree", "gateway"): 0.75,
@@ -1464,12 +1472,12 @@ def canvas():
             "where a service publishes to a destination and walks away, and who is listening is not its business. "
             + (("THERE ARE FOUR BARS, not one, because there are FOUR BUSES -- and which services share a medium "
                 "(and which never meet) is the whole thing this picture is for: bizTree and keySmith never touch; "
-                "the gateway hears the claims bus only. One bar would hide that. ")
+                "the gateway is on the request-response and claims buses only. One bar would hide that. ")
                if "aukeep" not in VISIBLE else
                ("THERE ARE FIVE BARS, not one, because there are FIVE BUSES -- and which services share a medium "
                 "(and which never meet) is the whole thing this picture is for: bizTree and keySmith never touch; "
-                "auKeep hears everyone and answers no one; the gateway hears the claims bus only. One bar would "
-                "hide all of that. "))
+                "auKeep hears everyone and answers no one; the gateway is on the request-response and claims "
+                "buses only. One bar would hide all of that. "))
             +
             "The observability stack is deliberately NOT on this board: the viewer is not the system, and six "
             "boxes of tooling watching the tooling would drown the question this board exists to answer."),
@@ -1542,7 +1550,7 @@ def flat_panels(panels):
 def build():
     """THE DRAWN TOPOLOGY -- the picture. This is the dashboard called "Esquire Topology".
 
-    It is the same arrangement as doc/media/ComponentModel.svg: five VERTICAL bus lanes (Audit / Biz
+    It is the same arrangement as doc/media/ComponentModel.svg: five VERTICAL bus lanes (Audit /
     Request-Response / Claim Broadcast / IAM Request-Response / Entity Broadcast, in that order), auKeep and the
     stores to their LEFT, the services to
     their RIGHT, the gateway / Explorer / browser beyond them, and the broker beneath the lanes. The board and the
@@ -1557,13 +1565,13 @@ def build():
     # ---- the BUS, from both ends ----
     p.append(row("The bus -- both ends of every hop", 25))
     p.append(ts("Traffic per BUS (msg/s)", 0, 26, 8, "ops",
-                [tgt("sum by (bus_id) (rate(messaging_send_total[1m]))", "sent -> {{bus_id}}"),
-                 tgt("sum by (bus_id) (rate(messaging_receive_total[1m]))", "recv <- {{bus_id}}")],
-                desc=("The four lanes above, as traffic. esquire.biz, esquire.claims, esquire.kc and "
+                [tgt("sum by (bus_id, slot) (rate(messaging_send_total[1m]))", "sent -> {{bus_id}}/{{slot}}"),
+                 tgt("sum by (bus_id, slot) (rate(messaging_receive_total[1m]))", "recv <- {{bus_id}}/{{slot}}")],
+                desc=("The four lanes above, as traffic. esquire.rr, esquire.claims, esquire.kc and "
                       "esquire.entity are SEPARATE MEDIA with different participants -- which is what the four "
                       "lanes in the picture say, and what a single bar (or a mesh of arrows) would hide."
                       if "aukeep" not in VISIBLE else
-                      "The five lanes above, as traffic. audit-c, esquire.biz, esquire.claims, esquire.kc and "
+                      "The five lanes above, as traffic. audit-c, esquire.rr, esquire.claims, esquire.kc and "
                       "esquire.entity are SEPARATE MEDIA with different participants -- which is what the five "
                       "lanes in the picture say, and what a single bar (or a mesh of arrows) would hide.")))
     p.append(ts("Queue depth per destination  (what the BROKER holds)", 8, 26, 8, "short",
@@ -2042,7 +2050,7 @@ def main():
                           "esquire-topology.json"), K8S_CARDS, K8S_LEFT, K8S_TOP, set(), set(), {}),
             (os.path.join(root, "k8s-oci", "grafana", "esquire-topology.json"),
                           OKE_CARDS, K8S_LEFT, OKE_TOP, {"aukeep", "blinkypostern"}, {"audit-c"},
-                          {"esquire.biz": 330, "esquire.claims": 390, "esquire.kc": 450,
+                          {"esquire.rr": 330, "esquire.claims": 390, "esquire.kc": 450,
                            "esquire.entity": 510})):
         CARDS = model
         SPINE_H = OKE_SPINE_H if drop_comp else spine0

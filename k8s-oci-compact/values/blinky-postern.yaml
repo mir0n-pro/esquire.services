@@ -30,10 +30,6 @@ keycloak:
   path: /kc-auth                    # matches KC_HTTP_RELATIVE_PATH set on KC pod
   realm: esquire
 
-backends:
-  keysmithHost: esquire-mesnie
-  keysmithPort: 3003
-
 logging:
   levelRoot: ERROR
   levelSf: WARN

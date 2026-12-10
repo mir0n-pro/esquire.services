@@ -16,6 +16,7 @@
  * 11/23/2026 mir0n  v2.0.3 -- the preferred_username claim name is EsqConstants.JWT_CLAIM_PREFERRED_USERNAME;
  *                   the own CLAIM_PREFERRED_USERNAME out
  * 11/29/2026 mir0n  v2.0.4 -- ClaimsCache from common (backend.security.claims)
+ * 12/09/2026 mir0n  v2.0.5 -- claimsOf takes the request span from the Reactor context (EsqReactiveTrace.spanOf)
  */
 
 package pro.mir0n.esquire.gateway.oauth;
@@ -30,6 +31,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import pro.mir0n.esquire.backend.dto.access.EsqUserClaims;
+import pro.mir0n.esquire.backend.o11y.EsqReactiveTrace;
 import pro.mir0n.esquire.common.EsqConstants;
 import reactor.core.publisher.Mono;
 
@@ -48,7 +50,7 @@ public class AuthenticationConverter implements Converter<Jwt, Mono<AbstractAuth
     @Override
     public Mono<AbstractAuthenticationToken> convert(Jwt jwt) {
         String loginId = jwt.getClaimAsString(EsqConstants.JWT_CLAIM_PREFERRED_USERNAME);
-        return cache.claimsOf(loginId)
+        return Mono.deferContextual(context -> cache.claimsOf(loginId, EsqReactiveTrace.spanOf(context)))
                 .map(claims -> authenticationOf(jwt, claims))
                 .onErrorMap(AuthenticationConverter::notAuthenticated);
     }

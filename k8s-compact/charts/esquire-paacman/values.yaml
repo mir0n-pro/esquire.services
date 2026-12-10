@@ -57,7 +57,7 @@ entity:
 # biz-bus ref: paacMan is the SERVER of the biz request-response bus -- the gate's account commands arrive
 # here, not over REST. The receive pool bounds how many run at once.
 biz:
-  busId: esquire.biz
+  busId: esquire.rr
   slotId: biz
   requestPoolSize: "4"
   poolMode: "platform"            # BIZ_POOL_MODE (platform | virtual | virtual-per-task)

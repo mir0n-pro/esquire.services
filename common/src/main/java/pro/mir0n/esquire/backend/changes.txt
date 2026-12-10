@@ -1,5 +1,49 @@
 Esquire Backend common microservice classes
 
+12/09/2026 mir0n  v2.0.5 -- the claims lookup on the request-response bus
+messaging.biz.BizBusClient
+  - v2.0.5 -- the constructor takes the bus key (busKey, timeoutSeconds, maxPending, sweepMs,
+    ObjectProvider<Tracer>); the sweep thread and the error texts name the bus key
+o11y.EsqReactiveTrace  (new)
+  - v2.0.5 -- created: spanOf(ContextView), the span of the server observation in the Reactor context
+o11y.EsqRodObserver
+  - v2.0.5 -- retryBackoff(busId, slotId, backoffMs) and retryDropped(busId, slotId, msgType):
+    messaging.retry.backoff and messaging.retry.dropped tagged with slot
+security.SecurityConfiguration
+  - v2.0.5 -- /esq-claims no longer permitted with no token
+security.claims.BusUserClaimsClient  (new)
+  - v2.0.5 -- created: IUserClaimsClient on the request-response bus: the esq-claims request with the
+    login id, the trace id as its correlation id; 404 -> BadCredentialsException, any other status but
+    200 -> 502
+security.claims.ClaimsBusServer  (new)
+  - v2.0.5 -- created: IBusServer for the esq-claims request: EsqRequestScope MDC, INCOMING / OUTGOING,
+    esq.srv.outer / esq.srv.inner meters; answers 200 with the claims, 404 with no access profile, 400
+    with no login id, statusOf(ex) on an error
+security.claims.ClaimsCache
+  - v2.0.5 -- ClaimsCache(PropertyResolver, prefix, ObjectMapper, ObjectProvider<Tracer>, meterName):
+    <prefix>.claims-timeout-seconds (5) / claims-max-pending (10000) / claims-sweep-ms (500) /
+    cache-idle-ms (60000) read here; its own BizBusClient on rr-claims and a BusUserClaimsClient;
+    start() / stop() run that bus client, start() turns on the EvictionListener; claimsOf(loginId, span)
+    hands the caller's span to the lookup
+security.claims.IUserClaimsClient
+  - v2.0.5 -- fetch(loginId, span): the caller's span, null when there is no trace
+security.claims.WebClientUserClaimsClient  (removed)
+  - v2.0.5 -- removed
+storage.claims.IClaimsService  (new)
+  - v2.0.5 -- created: claimsOf(loginId), the user's claims from the access profile, null when none
+storage.claims.JpaClaimsRepository  (new)
+  - v2.0.5 -- created: claims(loginId) and claimRoles(id), native queries on
+    EsqAccessProfileJpa / EsqRoleJpa
+storage.claims.JpaClaimsService  (new)
+  - v2.0.5 -- created: IClaimsService on JpaClaimsRepository: the profile by login id, then its role
+    names, as EsqUserClaims
+resources/META-INF/postgres-claims.xml  (new)
+  - v2.0.5 -- EsqAccessProfileJpa.claims (moved from keySmith's postgres-access-profile.xml) and
+    EsqAccessProfileJpa.claimRoles, with their result-set mappings
+resources/META-INF/oracle-claims.xml  (new)
+  - v2.0.5 -- EsqAccessProfileJpa.claims (moved from keySmith's oracle-access-profile.xml) and
+    EsqAccessProfileJpa.claimRoles, with their result-set mappings
+
 11/29/2026 mir0n  v2.0.4 -- T6: code review -- the shared code in common, the per-socket limit
 messaging.biz.BizBusClient  (new)
   - v2.0.4 -- moved from gateway.bus to common backend.messaging.biz: a plain class built by each service's @Bean --

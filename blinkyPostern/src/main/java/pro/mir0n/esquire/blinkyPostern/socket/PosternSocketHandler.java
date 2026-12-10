@@ -21,6 +21,8 @@
  *                   is held until a place frees up, or with a wait answered 429 once it runs out (counted under its
  *                   op); doOnCancel ends the span of a command its socket closed under; BizBusClient and ClaimsCache
  *                   from common, SocketCommand from blinkyPostern.dto
+ * 12/09/2026 mir0n  v2.0.5 -- the sign-in hands the request span from the Reactor context (EsqReactiveTrace.spanOf) to
+ *                   claimsOf, a command its command span; the WebClientRequestException -> 503 branch out
  */
 
 package pro.mir0n.esquire.blinkyPostern.socket;
@@ -35,13 +37,13 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder;
-import org.springframework.web.reactive.function.client.WebClientRequestException;
 import org.springframework.web.reactive.socket.CloseStatus;
 import org.springframework.web.reactive.socket.WebSocketHandler;
 import org.springframework.web.reactive.socket.WebSocketMessage;
 import org.springframework.web.reactive.socket.WebSocketSession;
 import org.springframework.web.server.ResponseStatusException;
 import pro.mir0n.esquire.backend.dto.access.EsqUserClaims;
+import pro.mir0n.esquire.backend.o11y.EsqReactiveTrace;
 import pro.mir0n.esquire.backend.messaging.biz.BizBusClient;
 import pro.mir0n.esquire.backend.security.claims.ClaimsCache;
 import pro.mir0n.esquire.common.EsqConstants;
@@ -126,7 +128,8 @@ public class PosternSocketHandler implements WebSocketHandler {
         if (loginId == null || loginId.isBlank()) {
             ret = Mono.error(new SignInRefusedException("the token carries no login id"));
         } else {
-            ret = claims.claimsOf(loginId).map(this::withAppRole);
+            ret = Mono.deferContextual(context -> claims.claimsOf(loginId, EsqReactiveTrace.spanOf(context)))
+                    .map(this::withAppRole);
         }
         return ret;
     }
@@ -239,7 +242,7 @@ public class PosternSocketHandler implements WebSocketHandler {
     private void start(PosternSession session, SocketCommand command, long frameInMs, Disposable.Swap slot) {
         Span span = meters.commandSpan(command);
         String busCorrelationId = busCorrelationIdOf(span);
-        Disposable subscription = claims.claimsOf(session.getLoginId())
+        Disposable subscription = claims.claimsOf(session.getLoginId(), span)
                 .flatMap(userClaims -> sendTimed(commandOf(command, busCorrelationId, userClaims), command, span))
                 .doOnCancel(() -> meters.cancelled(span))
                 .doFinally(signal -> finished(session, command, slot))
@@ -328,8 +331,6 @@ public class PosternSocketHandler implements WebSocketHandler {
             ret = 504;
         } else if (error instanceof AuthenticationException) {
             ret = 403;
-        } else if (error instanceof WebClientRequestException) {
-            ret = 503;
         } else {
             ret = 500;
         }

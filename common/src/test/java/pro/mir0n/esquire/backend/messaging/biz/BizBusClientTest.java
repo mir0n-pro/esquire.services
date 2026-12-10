@@ -32,7 +32,7 @@ class BizBusClientTest {
     }
 
     private BizBusClient client(long timeoutSeconds, int maxPending) {
-        BizBusClient ret = new BizBusClient(timeoutSeconds, maxPending, 500, mock(ObjectProvider.class));
+        BizBusClient ret = new BizBusClient("biz-bus", timeoutSeconds, maxPending, 500, mock(ObjectProvider.class));
         ret.attach(rod);
         return ret;
     }

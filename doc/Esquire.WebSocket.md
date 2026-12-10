@@ -47,7 +47,7 @@ who has not seen the code.
 | <img src="logo/keycloak.svg" alt="Keycloak logo" height="22" valign="middle"> Keycloak client `esq-socket` | where blinky gets its token with a login id and password | `keycloak/import/esquire.json` |
 | <img src="logo/esquire.svg" alt="Esquire logo" height="22" valign="middle"> role `BLINKY` | the app role a caller needs; type 984 (Apps), permission 110 | the seed (`db.seed2`) |
 | <img src="logo/keySmith.svg" alt="keySmith logo" height="22" valign="middle"> keySmith | gives the postern a user's claims: roles and root paths | as for the gateway |
-| <img src="logo/herald.5.svg" alt="Herald logo" height="22" valign="middle"> the biz bus `esquire.biz` | carries each command to paacMan and its answer back | the bus topology |
+| <img src="logo/herald.5.svg" alt="Herald logo" height="22" valign="middle"> the request-response bus `esquire.rr` | carries each command to paacMan (slot `biz`) and the claims lookup to keySmith (slot `claims`), and their answers back | the bus topology |
 | <img src="logo/pac-man.svg" alt="paacMan logo" height="22" valign="middle"> paacMan | runs the money command | as for the explorer |
 | <img src="logo/hauberk.svg" alt="hauberk logo" height="22" valign="middle"> hauberk `socket-tx-load` | the load test over the socket | module `hauberk` |
 
@@ -55,9 +55,9 @@ Only the money commands pass: the operation `esq-acct`. Reads stay on REST, thro
 
 ## The big picture
 
-![The blinky socket. A client (blinky, or the hauberk sim) gets a token from Keycloak, then opens a socket through the edge of its deployment: ingress-nginx, or the postern's own load balancer with TLS in the postern. On docker there is no edge; the port is 7071 on the host. blinkyPostern (one to ten replicas) checks the token, takes the user's claims from keySmith once, and listens on the claims bus for evictions. Each money frame becomes a command on the biz bus to paacMan, and the answer comes back to the same replica. The gateway sends the explorer's money commands on the same biz bus, so one paacMan serves both gates.](img/ws-big-picture.svg)
+![The blinky socket. A client (blinky, or the hauberk sim) gets a token from Keycloak, then opens a socket through the edge of its deployment: ingress-nginx, or the postern's own load balancer with TLS in the postern. On docker there is no edge; the port is 7071 on the host. blinkyPostern (one to ten replicas) checks the token, takes the user's claims from keySmith once over the request-response bus, and listens on the claims bus for evictions. Each money frame becomes a command on the request-response bus to paacMan, and the answer comes back to the same replica. The gateway sends the explorer's money commands on the same bus, so one paacMan serves both gates.](img/ws-big-picture.svg)
 
-The postern never calls paacMan by address. It puts a command on the biz bus, and paacMan picks it up. The
+The postern never calls paacMan by address. It puts a command on the request-response bus, and paacMan picks it up. The
 gateway does the same for the explorer, so both gates share one paacMan.
 
 ## Signing in happens once, on the upgrade request
@@ -89,7 +89,7 @@ again. A role taken away shows on the next command as a 403, on the same socket.
 
 ## One command, from frame to answer
 
-![The sequence. Sign-in, once per socket: blinky asks Keycloak for a token, opens the socket with it, the postern checks it on Keycloak's keys and takes the claims from keySmith; with no BLINKY role or a bad token, the socket is closed with code 1008. Then for each command: blinky sends a frame, the postern checks it, puts a command on esquire.biz.request with a fresh bus id, the answer comes back to this replica's rod id, and the postern sends the answer frame. Many commands overlap, and the client matches the answers by correlationId.](img/ws-sign-in-and-command.svg)
+![The sequence. Sign-in, once per socket: blinky asks Keycloak for a token, opens the socket with it, the postern checks it on Keycloak's keys and takes the claims from keySmith on the bus; with no BLINKY role or a bad token, the socket is closed with code 1008. Then for each command: blinky sends a frame, the postern checks it, puts a command on esquire.rr.request with a fresh bus id, the answer comes back to this replica's rod id, and the postern sends the answer frame. Many commands overlap, and the client matches the answers by correlationId.](img/ws-sign-in-and-command.svg)
 
 Here is what happens to one frame.
 
@@ -98,10 +98,10 @@ Here is what happens to one frame.
    `kind`, an `id`, and `fields` as an object.
 3. The postern checks the per-socket limit (the next section).
 4. It builds the same money command the gateway builds for the explorer, with the user's claims in it.
-5. It sends the command on `esquire.biz.request` under a fresh bus id of 32 characters. The client's own id
+5. It sends the command on `esquire.rr.request` under a fresh bus id of 32 characters. The client's own id
    stays in the postern.
-6. paacMan runs the command and sends the answer on `esquire.biz.response`. The answer goes to the replica
-   that sent the command: each replica has its own rod id, `<app>.<instanceNo>`.
+6. paacMan runs the command and sends the answer on `esquire.rr.response`. The answer goes to the replica
+   that sent the command: each replica has its own rod id, `<app>.<instanceNo>.<slot>`.
 7. The postern turns the answer into a frame with the client's `correlationId` and sends it on the socket.
 
 A bad frame does not close the socket. It gets an error frame, and the socket stays open.
@@ -264,11 +264,11 @@ variables.
 | `esq.blinky-postern.socket-path` | `BLINKY_POSTERN_SOCKET_PATH` | `/socket` | the socket's path |
 | `esq.blinky-postern.app-role` | `BLINKY_POSTERN_APP_ROLE` | `BLINKY` | the role a caller needs |
 | `esq.blinky-postern.jwk-set-uri` | `KEYCLOAK_HOST`, `KEYCLOAK_PORT`, `KEYCLOAK_PATH`, `KEYCLOAK_REALM` | `keycloak`, 8080, none, `esquire` | where the token's keys are read |
-| `oauth.claims-uri` | `BLINKY_POSTERN_OAUTH_CLAIMS_URI` (or `KEYSMITH_HOST`, `KEYSMITH_PORT`) | keySmith's `/esq-claims` | where the claims come from |
 | `oauth.cache-idle-ms` | `BLINKY_POSTERN_OAUTH_CACHE_IDLE_MS` | 60000 | how long unused claims stay in the cache |
-| `oauth.claims-timeout-ms` | `BLINKY_POSTERN_OAUTH_CLAIMS_TIMEOUT_MS` | 5000 | the wait for keySmith's answer |
-| `oauth.connect-timeout-ms` | `BLINKY_POSTERN_OAUTH_CONNECT_TIMEOUT_MS` | 2000 | the wait to connect to keySmith |
-| `biz-bus.timeout-seconds` | `BLINKY_POSTERN_BIZ_TIMEOUT_S` | 30 | the wait for paacMan's answer; then 504 |
+| `oauth.claims-timeout-seconds` | `BLINKY_POSTERN_OAUTH_CLAIMS_TIMEOUT_S` | 5 | the wait for keySmith's claims, then the socket is closed with 1011 |
+| `oauth.claims-max-pending` | `BLINKY_POSTERN_OAUTH_CLAIMS_MAX_PENDING` | 10000 | claims lookups waiting per replica |
+| `oauth.claims-sweep-ms` | `BLINKY_POSTERN_OAUTH_CLAIMS_SWEEP_MS` | 500 | how often the waiting lookups are checked for time |
+| `biz-bus.timeout-seconds` | `BLINKY_POSTERN_BIZ_TIMEOUT_S` | 30 | the wait for paacMan's answer, then 504 |
 | `biz-bus.max-pending` | `BLINKY_POSTERN_BIZ_MAX_PENDING` | 10000 | commands waiting per replica; more is a 503 |
 | `biz-bus.sweep-ms` | `BLINKY_POSTERN_BIZ_SWEEP_MS` | 500 | how often the waiting commands are checked for time |
 | `service-times` | `BLINKY_POSTERN_SERVICE_TIMES` | true | the answer carries `innerMs` and `outerMs` |
@@ -298,7 +298,8 @@ any certificate.
 
 ### The bus settings live in the topology
 
-The postern joins two buses: the biz bus as a CLIENT, and the claims bus to hear evictions. `application.yml`
+The postern joins two buses. On the request-response bus it is a CLIENT twice, once per slot: `biz` for the
+commands, `claims` for the claims lookup. On the claims bus it hears evictions. `application.yml`
 names their settings, but the values come from the bus topology (`compose/topology/esquire-topology.yml` on
 docker, the `esquire-topology` ConfigMap on k8s). The broker address, the queue names, and the time a command
 may sit on the queue (10 seconds) are set there. See [Esquire.Messaging.md](Esquire.Messaging.md).

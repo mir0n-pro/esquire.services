@@ -106,7 +106,7 @@ herald:
   # pool runs the requests -- its size and mode bound how many are served at once.
   biz-bus:
     messaging-bus:
-      bus-id: ${BIZ_BUS_ID:esquire.biz}
+      bus-id: ${RR_BUS_ID:esquire.rr}
       slot-id: ${BIZ_SLOT_ID:biz}
       role: SERVER
       x-rod:

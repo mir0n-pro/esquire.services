@@ -542,7 +542,7 @@ services:
       # v1.2.10 worker-pool mode (platform | virtual | virtual-per-task; default platform -- UNVALIDATED, see HA doc 5.5)
       # the biz request-response bus (SERVER): the gateway's account commands arrive here, not over REST.
       # The receive pool bounds how many run at once.
-      - BIZ_BUS_ID=esquire.biz
+      - RR_BUS_ID=esquire.rr
       - BIZ_SLOT_ID=biz
       - BIZ_REQUEST_POOL_SIZE=${BIZ_REQUEST_POOL_SIZE:-4}
       - BIZ_POOL_MODE=${BIZ_POOL_MODE:-platform}
@@ -808,7 +808,7 @@ services:
       - PACMAN_SERVICE=${PACMAN_SERVICE:-paacman}
       # the topology mount below
       - TOPOLOGY_IMPORT=optional:file:/etc/esquire-topology/topology.yml
-      - BIZ_BUS_ID=esquire.biz
+      - RR_BUS_ID=esquire.rr
       - BIZ_SLOT_ID=biz
       - KEYSMITH_PORT=3005
       - KEYSMITH_HOST=keysmith
@@ -838,8 +838,11 @@ services:
       - ESQ_TRACING_MARKS_ENABLED=${ESQ_TRACING_MARKS_ENABLED:-true}
       - ESQ_TRACING_EXCLUDED_PATHS=${ESQ_TRACING_EXCLUDED_PATHS:-/actuator}
       # OAuth -- the token carries the login id only; the gateway asks keySmith for the Esquire
-      # claims (KEYSMITH_HOST/KEYSMITH_PORT above make the claims URI).
+      # claims on the request-response bus (the topology's esquire.rr, slot claims).
       - ESQ_GW_OAUTH_CACHE_IDLE_MS=${ESQ_GW_OAUTH_CACHE_IDLE_MS:-60000}
+      - ESQ_GW_OAUTH_CLAIMS_TIMEOUT_S=${ESQ_GW_OAUTH_CLAIMS_TIMEOUT_S:-5}
+      - ESQ_GW_OAUTH_CLAIMS_MAX_PENDING=${ESQ_GW_OAUTH_CLAIMS_MAX_PENDING:-10000}
+      - ESQ_GW_OAUTH_CLAIMS_SWEEP_MS=${ESQ_GW_OAUTH_CLAIMS_SWEEP_MS:-500}
     # --enable-native-access=ALL-UNNAMED : the gateway is the ONE Netty runtime in the fleet (Spring
     # Cloud Gateway); the rest are Tomcat. Netty loads a native library, and on Java 25 (JEP 472) that
     # is a RESTRICTED method -- the JVM warns today and says so itself: "Restricted methods will be
@@ -878,8 +881,6 @@ services:
       - BLINKY_POSTERN_BIZ_TIMEOUT_S=30
       - BLINKY_POSTERN_BIZ_MAX_PENDING=10000
       - BLINKY_POSTERN_BIZ_SWEEP_MS=500
-      - BLINKY_POSTERN_OAUTH_CLAIMS_TIMEOUT_MS=5000
-      - BLINKY_POSTERN_OAUTH_CONNECT_TIMEOUT_MS=2000
       - BLINKY_POSTERN_SERVICE_TIMES=true
       - BLINKY_POSTERN_MAX_IN_FLIGHT=100
       - BLINKY_POSTERN_OVER_LIMIT_WAIT_MS=0
@@ -898,16 +899,17 @@ services:
       - MSG_LOG_PATH=logs/blinkyPostern-msg.log
       # the topology mount below
       - TOPOLOGY_IMPORT=optional:file:/etc/esquire-topology/topology.yml
-      - BIZ_BUS_ID=esquire.biz
+      - RR_BUS_ID=esquire.rr
       - BIZ_SLOT_ID=biz
-      # the claims come from keySmith; the token is checked on the Keycloak keys
-      - KEYSMITH_PORT=3005
-      - KEYSMITH_HOST=keysmith
+      # the token is checked on the Keycloak keys
       - KEYCLOAK_HOST=host.docker.internal
       - KEYCLOAK_PORT=8081
       - KEYCLOAK_PATH=/kc-auth
       - KEYCLOAK_REALM=esquire
       - BLINKY_POSTERN_OAUTH_CACHE_IDLE_MS=${BLINKY_POSTERN_OAUTH_CACHE_IDLE_MS:-60000}
+      - BLINKY_POSTERN_OAUTH_CLAIMS_TIMEOUT_S=${BLINKY_POSTERN_OAUTH_CLAIMS_TIMEOUT_S:-5}
+      - BLINKY_POSTERN_OAUTH_CLAIMS_MAX_PENDING=${BLINKY_POSTERN_OAUTH_CLAIMS_MAX_PENDING:-10000}
+      - BLINKY_POSTERN_OAUTH_CLAIMS_SWEEP_MS=${BLINKY_POSTERN_OAUTH_CLAIMS_SWEEP_MS:-500}
       - LOG_LEVEL_ROOT=ERROR
       - LOG_LEVEL_SF=ERROR
       - LOG_LEVEL_MIR0N=${LOG_LEVEL_MIR0N:-DEBUG}

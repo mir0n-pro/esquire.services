@@ -27,12 +27,15 @@ data:
   PACMAN_SERVICE:       {{ .Values.backends.pacmanService | quote }}
   {{- end }}
   TOPOLOGY_IMPORT:      {{ .Values.topologyImport | quote }}
-  BIZ_BUS_ID:           {{ .Values.biz.busId | quote }}
+  RR_BUS_ID:            {{ .Values.biz.busId | quote }}
   BIZ_SLOT_ID:          {{ .Values.biz.slotId | quote }}
   KEYSMITH_HOST:        {{ .Values.backends.keysmithHost | quote }}
   KEYSMITH_PORT:        {{ .Values.backends.keysmithPort | quote }}
   CORS_ALLOWED_ORIGINS: {{ .Values.cors.allowedOrigins | quote }}
   ESQ_GW_OAUTH_CACHE_IDLE_MS: {{ .Values.oauth.cacheIdleMs | default "60000" | quote }}
+  ESQ_GW_OAUTH_CLAIMS_TIMEOUT_S: {{ .Values.oauth.claimsTimeoutSeconds | default "5" | quote }}
+  ESQ_GW_OAUTH_CLAIMS_MAX_PENDING: {{ .Values.oauth.claimsMaxPending | default "10000" | quote }}
+  ESQ_GW_OAUTH_CLAIMS_SWEEP_MS: {{ .Values.oauth.claimsSweepMs | default "500" | quote }}
   # --- resilience (R1): outbound httpclient connection pool (gateway -> backends) ---
   GW_POOL_MAX_CONNECTIONS:    {{ .Values.resilience.gwPoolMaxConnections | quote }}
   GW_POOL_ACQUIRE_TIMEOUT_MS: {{ .Values.resilience.gwPoolAcquireTimeoutMs | quote }}

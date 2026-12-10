@@ -1,5 +1,6 @@
 package pro.mir0n.esquire.blinkyPostern.socket;
 
+import io.micrometer.tracing.Span;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
@@ -59,7 +60,7 @@ class PosternSocketHandlerTest {
 
     @BeforeEach
     void setUp() {
-        claims = new ClaimsCache(loginId -> {
+        claims = new ClaimsCache((loginId, span) -> {
             fetches.incrementAndGet();
             return Mono.just(new EsqUserClaims(loginId, UID, "1.5.", rolesNow, fetches.get()));
         }, 60000, "esq.biz.postern.oauth.total");
@@ -195,7 +196,7 @@ class PosternSocketHandlerTest {
     @Test
     @DisplayName("keySmith failing at sign-in is the server's fault: closed 1011")
     void claimsDown() {
-        ClaimsCache down = new ClaimsCache(loginId -> Mono.error(new IllegalStateException("keySmith down")), 60000,
+        ClaimsCache down = new ClaimsCache((loginId, span) -> Mono.error(new IllegalStateException("keySmith down")), 60000,
                 "esq.biz.postern.oauth.total");
         PosternSocketHandler h = new PosternSocketHandler(token -> decode(token), down, bus,
                 new PosternFrames(MAPPER), "BLINKY", PosternMeters.off(), true, 0, 0);
