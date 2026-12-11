@@ -16,7 +16,7 @@ import pro.mir0n.esquire.backend.error.InvalidValueException;
 import pro.mir0n.esquire.backend.error.ResourceNotFoundException;
 import pro.mir0n.esquire.backend.jpa.access.EsqPermissionJpa;
 import pro.mir0n.esquire.backend.jpa.access.EsqRoleJpa;
-import pro.mir0n.esquire.backend.jpa.entity.EsqAcctJpa;
+import pro.mir0n.esquire.pacMan.jpa.entity.EsqAcctJpa;
 import pro.mir0n.esquire.backend.storage.EsqEntityDictionaryStorage;
 import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 import pro.mir0n.esquire.backend.storage.EsqRolesStorage;
@@ -63,10 +63,10 @@ class AcctTransactionProcessorTransferTest {
     static void initStorage() {
         EsqObjectKindStorage.getInstance().init(
             new EsqObjectKind(50, "clAcct", "Client Account", "clAccts", "Client account",
-                false, false, true, "", false, false, "", null, null, null, false));
+                false, false, "", false, false, "", null, null, null, false, true, "acct"));
         EsqObjectKindStorage.getInstance().init(
             new EsqObjectKind(54, "paper", "Paper Account", "papers", "Paper account",
-                false, false, true, "", false, false, "", null, null, null, false));
+                false, false, "", false, false, "", null, null, null, false, true, "acct"));
 
         EsqRoleJpa roleJpa = new EsqRoleJpa();
         roleJpa.setId("1");

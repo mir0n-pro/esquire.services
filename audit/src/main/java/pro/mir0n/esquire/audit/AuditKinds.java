@@ -12,6 +12,8 @@
  *                   sub-entity / parameter / auth kinds use the named EsqConstants.
  * 06/18/2026 mir0n  self-contained: the statement-key names (the audit *_log data) live here now, not in the
  *                   (now generic) SQL store. This + the *_log SQL resources are the audit director's data.
+ * 12/10/2026 mir0n  v2.0.5 -- ACCOUNT removed; all(storage, bizFamilyKeys): a kind in a biz family maps to that
+ *                   family's statement key
  */
 package pro.mir0n.esquire.audit;
 
@@ -32,18 +34,22 @@ public final class AuditKinds {
     public static final String PERSON  = "person";
     public static final String ADDRESS = "address";
     public static final String USR_PAR = "usrPar";
-    public static final String ACCOUNT = "account";
     public static final String AUTH    = "auth";
 
     private AuditKinds() {
     }
 
+    //xxx: a domain's kinds come by biz family: bizFamilyKeys (biz family -> statement key) is the service's config
     /** The complete audit kind -> statement-key map (requires the kind dictionary to be loaded). */
-    public static Map<Integer, String> all(EsqObjectKindStorage storage) {
+    public static Map<Integer, String> all(EsqObjectKindStorage storage, Map<String, String> bizFamilyKeys) {
         Map<Integer, String> ret = new HashMap<>();
         for (EsqObjectKind k : storage.getAll()) {
-            if (k.isAcct()) {
-                ret.put(k.getId(), ACCOUNT);
+            String familyKey = null;
+            if (k.getBizFamily() != null) {
+                familyKey = bizFamilyKeys.get(k.getBizFamily());
+            }
+            if (familyKey != null) {
+                ret.put(k.getId(), familyKey);
             } else if (k.isUsr()) {
                 ret.put(k.getId(), USER);
             } else if (k.isOrg()) {

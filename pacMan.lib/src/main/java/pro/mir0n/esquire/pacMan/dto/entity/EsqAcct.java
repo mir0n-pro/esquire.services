@@ -1,8 +1,8 @@
 /*
  *  Esquire frameworks (tm)
- *  common library
+ *  pacMan.lib
  *
- *  Copyright(c) 2001, 2025 mir0n&co www.mir0n.me
+ *  Copyright(c) 2001, 2026 mir0n&co www.mir0n.pro
  *  mailto:mir0n.the.programmer@gmail.com
  *
  *  History:
@@ -10,10 +10,12 @@
  * 02/13/2026 mir0n  use EsqEntityJpa for children
  * 02/28/2026 mir0n  empty fillPerson/fillAddress/fillBizAddress stubs added
  * 04/09/2026 mir0n  fundedDate, negativeAllowed fields added; wired in fillDetails()
+ * 12/10/2026 mir0n  v2.0.5 -- moved from common (pro.mir0n.esquire.backend.dto.entity) to pacMan.lib, package
+ *                   pro.mir0n.esquire.pacMan.dto.entity
  */
 
 
-package pro.mir0n.esquire.backend.dto.entity;
+package pro.mir0n.esquire.pacMan.dto.entity;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
@@ -22,7 +24,7 @@ import lombok.experimental.SuperBuilder;
 import pro.mir0n.esquire.backend.dto.EsqEntity;
 import pro.mir0n.esquire.backend.jpa.EsqEntityJpa;
 import pro.mir0n.esquire.backend.jpa.EsqNameValueJpa;
-import pro.mir0n.esquire.backend.jpa.entity.EsqAcctJpa;
+import pro.mir0n.esquire.pacMan.jpa.entity.EsqAcctJpa;
 
 import java.util.List;
 

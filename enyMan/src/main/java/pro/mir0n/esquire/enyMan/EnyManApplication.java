@@ -31,6 +31,7 @@
  *                   kc and audit buses
  * 11/23/2026 mir0n  v2.0.3 -- the kc leg out: the IIdentityGateway bean (KcBusAdapter) out; the buses are
  *                   entity, audit and claims
+ * 12/10/2026 mir0n  v2.0.5 -- PacManLib.install() after the kinds load
  */
 
 package pro.mir0n.esquire.enyMan;
@@ -45,6 +46,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import pro.mir0n.esquire.backend.o11y.ObservabilityConfig;
+import pro.mir0n.esquire.pacMan.PacManLib;
 import pro.mir0n.esquire.backend.storage.EsqEntityDictionaryStorage;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.SpringBootConfiguration;
@@ -95,6 +97,7 @@ public class EnyManApplication {
                 System.exit(-1); // Exit the JVM immediately
             }
             devLog.debug("EsqObjectKindStorage loaded");
+            PacManLib.install();
 
             result = EsqEntityDictionaryStorage.getInstance().init((String)null);
             if (!result) {

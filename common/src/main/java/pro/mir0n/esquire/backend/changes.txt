@@ -1,5 +1,37 @@
 Esquire Backend common microservice classes
 
+12/10/2026 mir0n  v2.0.5 -- pacMan.lib: the account domain out of the framework
+dto.EsqEntity
+  - v2.0.5 -- @Schema description: EsqOrg, EsqUsr and a domain's own entities (EsqAcct no longer named)
+dto.EsqEntityDictionary
+  - v2.0.5 -- findChildListField(): the name of the first tab-ikn-list field, null when none
+dto.EsqEntityFactory
+  - v2.0.5 -- install(factory), a protected constructor, itSelf volatile; the account branch out of
+    createEntity()
+dto.EsqObjectKind
+  - v2.0.5 -- acct removed; pathParentOnly read from the kinds file in place of the hardcoded
+    isPathParentOnly(); the biz family: declareBizFamily(), isBizFamilyDeclared(), inFamily() (by identity),
+    isEntity(), getFamily(), getBizFamily(); an element common does not know is a biz family flag (setFamily():
+    true or false only, declared, one per kind, never org or usr); getBizFamiliesAsFields() writes the declared
+    families to the JSON
+dto.EsqObjectKinds
+  - v2.0.5 -- bizFamilies (<bizFamilies><family>), each declared as the list is read
+dto.access.EsqPermission
+  - v2.0.5 -- @Schema example of the flags: the domain's own after security
+dto.entity.EsqUsr
+  - v2.0.5 -- accounts -> children (@JsonIgnore); getAttributesAsFields() writes the children under the name of
+    the kind's dictionary list field (findChildListField())
+dto.entity.EsqAcct  (removed)
+  - v2.0.5 -- moved to pacMan.lib (pro.mir0n.esquire.pacMan.dto.entity)
+jpa.entity.EsqAcctJpa  (removed)
+  - v2.0.5 -- moved to pacMan.lib (pro.mir0n.esquire.pacMan.jpa.entity)
+storage.EsqObjectKindStorage
+  - v2.0.5 -- UNKNOWN on the new EsqObjectKind constructor; the load fails on a biz family on an org or user
+    kind
+storage.EsqRolesStorage
+  - v2.0.5 -- AdminCmd.ACCT removed; isFlagPermitted(permission, flag, cmdName) reads a flag by position,
+    isAdminCmdPermitted() calls it
+
 12/09/2026 mir0n  v2.0.5 -- the claims lookup on the request-response bus
 messaging.biz.BizBusClient
   - v2.0.5 -- the constructor takes the bus key (busKey, timeoutSeconds, maxPending, sweepMs,

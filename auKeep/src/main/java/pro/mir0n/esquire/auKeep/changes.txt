@@ -1,5 +1,10 @@
 Esquire auKeep service
 
+12/10/2026 mir0n  v2.0.5 -- pacMan.lib: the account domain out of the framework
+messaging.AuditConsumerConfig
+  - v2.0.5 -- esquire.audit.biz-families (biz family -> statement key) bound and handed to AuditKeepDirector; a
+    family the kinds file does not declare fails the start
+
 10/22/2026 mir0n  v2.0.1 -- the bus refs under herald
 messaging.AuditConsumerConfig
   - AUDIT_BUS_ID is built from BusConstants.CONFIG_ROOT

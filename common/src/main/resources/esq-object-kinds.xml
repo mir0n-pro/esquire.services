@@ -1,4 +1,7 @@
 <object-kinds>
+  <bizFamilies>
+    <family>acct</family>
+  </bizFamilies>
   <kinds>
 
 <!-- System -->
@@ -204,6 +207,7 @@
         <command>key</command>
         <command>delete</command>
       </commands>
+      <pathParentOnly>true</pathParentOnly>
     </kind>
 
 <!-- SysAdmin Link-->
@@ -240,6 +244,7 @@
         <command>key</command>
         <command>delete</command>
       </commands>
+      <pathParentOnly>true</pathParentOnly>
     </kind>
 
 <!-- Admin Link-->
@@ -380,6 +385,7 @@
         <command>acct</command>
         <command>delete</command>
       </commands>
+      <pathParentOnly>true</pathParentOnly>
     </kind>
 
 <!-- Client Account Link-->
@@ -397,6 +403,7 @@
       <commands>
         <command>acct</command>
       </commands>
+      <pathParentOnly>true</pathParentOnly>
     </kind>
 
 <!-- Merchant Account -->
@@ -415,6 +422,7 @@
         <command>acct</command>
         <command>delete</command>
       </commands>
+      <pathParentOnly>true</pathParentOnly>
     </kind>
 
 <!-- Merchant Account Link-->
@@ -432,6 +440,7 @@
       <commands>
         <command>acct</command>
       </commands>
+      <pathParentOnly>true</pathParentOnly>
     </kind>
 
 
@@ -451,6 +460,7 @@
         <command>acct</command>
         <command>delete</command>
       </commands>
+      <pathParentOnly>true</pathParentOnly>
     </kind>
 
 <!-- Paper Client Account Link-->
@@ -468,6 +478,7 @@
       <commands>
         <command>acct</command>
       </commands>
+      <pathParentOnly>true</pathParentOnly>
     </kind>
 
 <!-- Role/Permissions kind: Admin -->

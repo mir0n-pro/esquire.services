@@ -12,7 +12,7 @@ package pro.mir0n.esquire.bizTree.messaging;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
-/** Handler for a single eventType + kindBits combination in the broadcast dispatch map. */
+/** Handler for a single eventType + family combination in the broadcast dispatch map. */
 public interface IBizTreeEventHandler {
     void handle(String entityId, int entityKind, JsonNode textNode) throws Exception;
 }

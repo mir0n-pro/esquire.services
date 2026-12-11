@@ -25,13 +25,13 @@ class AuditKindsTest {
 
     @Test
     void mapsEntitySubEntityAndParamKinds() {
-        Map<Integer, String> m = AuditKinds.all(EsqObjectKindStorage.getInstance());
+        Map<Integer, String> m = AuditKinds.all(EsqObjectKindStorage.getInstance(), Map.of("acct", "account"));
 
         assertThat(m)
                 .containsEntry(20, AuditKinds.ORG)                                   // org (isOrg)
                 .containsEntry(30, AuditKinds.USER)                                  // sysadmin (isUsr)
                 .containsEntry(34, AuditKinds.USER)                                  // client   (isUsr)
-                .containsEntry(50, AuditKinds.ACCOUNT)                               // cacct    (isAcct)
+                .containsEntry(50, "account")                                       // cacct    (family acct)
                 .containsEntry(EsqConstants.KIND_ORG_PAR, AuditKinds.ORG_PAR)
                 .containsEntry(EsqConstants.KIND_USR_PAR, AuditKinds.USR_PAR)
                 .containsEntry(EsqConstants.KIND_PERSON_PRIMARY, AuditKinds.PERSON)

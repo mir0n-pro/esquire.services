@@ -1,6 +1,6 @@
 /*
  *  Esquire frameworks (tm)
- *  common library
+ *  pacMan.lib
  *
  *  Copyright(c) 2001, 2026 mir0n&co www.mir0n.pro
  *  mailto:mir0n.the.programmer@gmail.com
@@ -11,9 +11,11 @@
  * 04/09/2026 mir0n  fundedDate, negativeAllowed fields added
  * 06/05/2026 mir0n  fillMap() override (IMappable): emits ccy/balance/status/fundedDate/negativeAllowed
  *                   on top of super (name/desc/parentId) for the x-Rod account audit body
+ * 12/10/2026 mir0n  v2.0.5 -- moved from common (pro.mir0n.esquire.backend.jpa.entity) to pacMan.lib, package
+ *                   pro.mir0n.esquire.pacMan.jpa.entity
  */
 
-package pro.mir0n.esquire.backend.jpa.entity;
+package pro.mir0n.esquire.pacMan.jpa.entity;
 
 import jakarta.persistence.Entity;
 import lombok.*;

@@ -34,7 +34,7 @@ class EnyManControllerTest {
     static void initStorage() {
         EsqObjectKindStorage.getInstance().init(
             new EsqObjectKind(10, "org", "Org", "orgs", "Test org",
-                true, false, false, "", false, false, "", null, null, null, false)
+                true, false, "", false, false, "", null, null, null, false, false, null)
         );
     }
 

@@ -275,7 +275,7 @@ spring:
           uri: ${esq.gateway.pacman.services.${esq.gateway.pacman.service}}
           predicates:
             - Path=/esq-cmd
-            - EntityKind=isAcct
+            - EntityKind=acct
           metadata:
             allowedMethods:
               - GET
@@ -337,7 +337,7 @@ spring:
           predicates:
             - Path=/esq-cmd-save
             - Method=POST
-            - EntityKind=isAcct
+            - EntityKind=acct
           metadata:
             allowedMethods:
               - POST
@@ -454,7 +454,7 @@ spring:
           predicates:
             - Path=/esq-cmd-del
             - Method=POST
-            - EntityKind=isAcct
+            - EntityKind=acct
           metadata:
             allowedMethods:
               - POST
@@ -513,7 +513,7 @@ spring:
           predicates:
             - Path=/esq-acct
             - Method=POST
-            - EntityKind=isAcct
+            - EntityKind=acct
           metadata:
             allowedMethods:
               - POST

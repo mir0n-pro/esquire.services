@@ -1,5 +1,12 @@
 Esquire audit library
 
+12/10/2026 mir0n  v2.0.5 -- pacMan.lib: the account domain out of the framework
+AuditKeepDirector
+  - v2.0.5 -- AuditKeepDirector(bizFamilyKeys); kinds() hands the biz family keys to AuditKinds.all()
+AuditKinds
+  - v2.0.5 -- ACCOUNT removed; all(storage, bizFamilyKeys): a kind in a biz family maps to that family's
+    statement key
+
 10/17/2026 mir0n  v2.0.0 -- the 2.0 line: the bus, the keep and the base libraries moved out
 (every file that imported them)
   - pro.mir0n.esquire.messaging -> pro.mir0n.messaging, pro.mir0n.esquire.dataKeep -> pro.mir0n.dataKeep,

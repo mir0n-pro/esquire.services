@@ -21,6 +21,7 @@
  * 06/12/2026 mir0n  insertPerson(): adPk / bizAdPk params long -> Long (admin has no address -> nullable FK)
  * 08/11/2026 mir0n  v1.2.12 -- the user, person, address and custom-parameter update statements take a
  *                   changeNo @Param; deletePersonBankInfo removed with the bank-info table
+ * 12/10/2026 mir0n  v2.0.5 -- userAccts() removed
  */
 
 package pro.mir0n.esquire.enyMan.jpa;
@@ -33,7 +34,6 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import pro.mir0n.esquire.backend.jpa.EsqNameValueJpa;
 import pro.mir0n.esquire.enyMan.jpa.EsqMoveRecord;
-import pro.mir0n.esquire.backend.jpa.entity.EsqAcctJpa;
 import pro.mir0n.esquire.backend.jpa.entity.EsqParRow;
 import pro.mir0n.esquire.backend.jpa.entity.EsqAddressJpa;
 import pro.mir0n.esquire.backend.jpa.entity.EsqPersonJpa;
@@ -48,8 +48,6 @@ public interface EsqUsrRepository extends JpaRepository<EsqUsrJpa, String> {
     EsqUsrJpa detailUsr(@Param("id") String id, @Param("rootPath") String rootPath);
     @NativeQuery
     EsqUsrJpa detailUsrForUpdate(@Param("id") String id, @Param("rootPath") String rootPath);
-    @NativeQuery
-    List<EsqAcctJpa> userAccts(@Param("id") String id, @Param("rootPath") String rootPath);
     @NativeQuery
     List<EsqNameValueJpa> customUsr(@Param("id") String id);
 

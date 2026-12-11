@@ -21,6 +21,11 @@
             <artifactId>esquire-common</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency>
+            <groupId>pro.mir0n.esquire</groupId>
+            <artifactId>esquire-pacMan-lib</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <!-- the biz bus (CLIENT) to paacMan, and the claims bus (eviction) -->
         <dependency>
             <groupId>pro.mir0n</groupId>

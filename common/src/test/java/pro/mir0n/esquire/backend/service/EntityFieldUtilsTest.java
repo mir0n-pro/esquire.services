@@ -5,7 +5,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import pro.mir0n.esquire.backend.dto.EsqEntityField;
 import pro.mir0n.esquire.backend.dto.EsqEntityLayer;
-import pro.mir0n.esquire.backend.jpa.entity.EsqAcctJpa;
+import lombok.Getter;
+import lombok.Setter;
+import pro.mir0n.esquire.backend.jpa.EsqEntityJpa;
 
 import java.util.ArrayList;
 
@@ -13,6 +15,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
 class EntityFieldUtilsTest {
+
+    @Getter @Setter
+    public static class SampleJpa extends EsqEntityJpa {
+        private String status;
+        private String ccy;
+    }
 
     private EsqEntityLayer layer;
 
@@ -38,7 +46,7 @@ class EntityFieldUtilsTest {
     @DisplayName("enforceDefaults: non-nullable field, null on entity -> default applied")
     void enforceDefaults_nonNullable_nullOnEntity_appliesDefault() {
         layer.getFields().add(field("status", "N", "O"));
-        EsqAcctJpa acct = new EsqAcctJpa();
+        SampleJpa acct = new SampleJpa();
         acct.setStatus(null);
 
         EntityFieldUtils.enforceDefaults(layer, acct);
@@ -52,7 +60,7 @@ class EntityFieldUtilsTest {
     @DisplayName("enforceDefaults: non-nullable field, already set -> not overwritten")
     void enforceDefaults_nonNullable_alreadySet_doesNotOverwrite() {
         layer.getFields().add(field("status", "N", "O"));
-        EsqAcctJpa acct = new EsqAcctJpa();
+        SampleJpa acct = new SampleJpa();
         acct.setStatus("C");
 
         EntityFieldUtils.enforceDefaults(layer, acct);
@@ -66,7 +74,7 @@ class EntityFieldUtilsTest {
     @DisplayName("enforceDefaults: nullable field, null on entity -> not touched")
     void enforceDefaults_nullable_nullOnEntity_doesNotApply() {
         layer.getFields().add(field("ccy", "Y", "USD"));
-        EsqAcctJpa acct = new EsqAcctJpa();
+        SampleJpa acct = new SampleJpa();
         acct.setCcy(null);
 
         EntityFieldUtils.enforceDefaults(layer, acct);
@@ -80,7 +88,7 @@ class EntityFieldUtilsTest {
     @DisplayName("enforceDefaults: non-nullable field with no defaultValue -> not touched")
     void enforceDefaults_nonNullable_noDefault_doesNotApply() {
         layer.getFields().add(field("ccy", "N", null));
-        EsqAcctJpa acct = new EsqAcctJpa();
+        SampleJpa acct = new SampleJpa();
         acct.setCcy(null);
 
         EntityFieldUtils.enforceDefaults(layer, acct);
@@ -93,7 +101,7 @@ class EntityFieldUtilsTest {
     @Test
     @DisplayName("enforceDefaults: null layer -> no exception")
     void enforceDefaults_nullLayer_noException() {
-        EsqAcctJpa acct = new EsqAcctJpa();
+        SampleJpa acct = new SampleJpa();
         assertThatCode(() -> EntityFieldUtils.enforceDefaults(null, acct)).doesNotThrowAnyException();
     }
 
@@ -112,7 +120,7 @@ class EntityFieldUtilsTest {
     @DisplayName("enforceDefaults: unknown field name on entity -> silently skipped")
     void enforceDefaults_unknownField_silentlySkipped() {
         layer.getFields().add(field("nonExistentField", "N", "X"));
-        EsqAcctJpa acct = new EsqAcctJpa();
+        SampleJpa acct = new SampleJpa();
         assertThatCode(() -> EntityFieldUtils.enforceDefaults(layer, acct)).doesNotThrowAnyException();
     }
 }

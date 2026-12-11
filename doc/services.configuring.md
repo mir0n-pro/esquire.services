@@ -823,7 +823,9 @@ block -- auKeep is the consumer side.)
 | `AUDIT_SLOT_ID` | `audit` | The audit `slot-id`. |
 
 The keep director is wired in code, not selected by config: one `IKeepDirector` = `AuditKeepDirector`,
-which declares its kinds + SQL group `audit`. A future replication / doc-DB keep is a different
+which declares its kinds + SQL group `audit`. The domain's kinds come by biz family: `esquire.audit.biz-families`
+in auKeep's `application.yml` maps a family to its audit statement key (for example `acct: account`, the demonstration's family of accounts). It is a fixed
+setting, with no env var. A family the kinds file does not declare stops auKeep at start. A future replication / doc-DB keep is a different
 `IKeepDirector`, also wired in code.
 
 The apply-pool sizing (`receiver-pool.size`, `receiver-pool.mode`, `concurrency`) is the audit leg's `x-rod` block
@@ -928,23 +930,24 @@ meter").
 ## Gateway routes
 
 All routes apply the same filters: `DedupeResponseHeader=... RETAIN_FIRST`, `RewritePath` (strip
-nothing — identity), and `TokenRelay=`. `EntityKind=isAcct` is a custom predicate routing account
-commands to the account service; the same path without it falls through to enyMan. The account service is
+nothing — identity), and `TokenRelay=`. `EntityKind=acct` is a custom predicate: a request whose kind is
+in the family `acct` (an account kind, in the kinds file) goes to the account service; the same path
+without it falls through to enyMan. `EntityKind=org` and `usr` test the framework's own families. The account service is
 paacMan over the request-response bus or pacMan over HTTP, by `PACMAN_SERVICE`.
 
 | Route id | Path(s) | Method | Predicate | Upstream |
 |---|---|---|---|---|
 | `keysmith-route` | `/esq-key` | GET, POST | — | keySmith |
 | `biztree-route` | `/esq`, `/esq-path`, `/esq-enode`, `/esq-tree`, `/esq-sweep` | GET, POST | — | bizTree |
-| `pacman-route` | `/esq-cmd` | GET, POST | `EntityKind=isAcct` | paacMan / pacMan |
+| `pacman-route` | `/esq-cmd` | GET, POST | `EntityKind=acct` | paacMan / pacMan |
 | `enyman-route` | `/esq-cmd`, `/esq-dict`, `/esq-kinds` | GET, POST | — | enyMan |
-| `pacman-save-route` | `/esq-cmd-save` | POST | `EntityKind=isAcct` | paacMan / pacMan |
+| `pacman-save-route` | `/esq-cmd-save` | POST | `EntityKind=acct` | paacMan / pacMan |
 | `enyman-save-route` | `/esq-cmd-save` | POST | — | enyMan |
 | `keysmith-save-route` | `/esq-key-save` | POST | — | keySmith |
 | `enyman-new-route` | `/esq-cmd-new` | POST | — | enyMan *(account CREATE routes to enyMan)* |
-| `pacman-del-route` | `/esq-cmd-del` | POST | `EntityKind=isAcct` | paacMan / pacMan |
+| `pacman-del-route` | `/esq-cmd-del` | POST | `EntityKind=acct` | paacMan / pacMan |
 | `enyman-del-route` | `/esq-cmd-del` | POST | — | enyMan |
-| `pacman-acct-route` | `/esq-acct` | POST | `EntityKind=isAcct` | paacMan / pacMan |
+| `pacman-acct-route` | `/esq-acct` | POST | `EntityKind=acct` | paacMan / pacMan |
 | `enyman-move-route` | `/esq-move` | POST | — | enyMan |
 | `enyman-tree-route` | `/esq-cmd-tree` | GET | — | enyMan |
 

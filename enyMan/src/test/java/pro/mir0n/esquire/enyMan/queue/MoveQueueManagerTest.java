@@ -22,6 +22,7 @@ import pro.mir0n.messaging.xrod.impl.XRodDisabled;
 import pro.mir0n.esquire.enyMan.jpa.EntityPathLookup;
 import pro.mir0n.esquire.enyMan.jpa.EsqEntityDictionaryRepository;
 import pro.mir0n.esquire.enyMan.jpa.EsqOrgRepository;
+import pro.mir0n.esquire.enyMan.jpa.EsqAcctRepository;
 import pro.mir0n.esquire.enyMan.jpa.EsqUsrRepository;
 import pro.mir0n.esquire.enyMan.messaging.EntityBusAdapter;
 
@@ -62,6 +63,7 @@ class MoveQueueManagerTest {
     @Mock private EsqEntityDictionaryRepository dictRepo;
     @Mock private EsqOrgRepository orgRepo;
     @Mock private EsqUsrRepository usrRepo;
+    @Mock private EsqAcctRepository acctRepo;
     @Mock private TransactionTemplate txTemplate;
     @Mock private EntityManager em;
     @Mock private EntityBusAdapter publisher;
@@ -74,15 +76,15 @@ class MoveQueueManagerTest {
         EsqObjectKindStorage oks = EsqObjectKindStorage.getInstance();
         // acct kind (path-parent-only): ep_path equals parent USR path
         oks.init(new EsqObjectKind(50, "clAcct", "Client Account", "clAccts", "Test acct",
-                false, false, true, "", false, false, "", null, null, null, false));
+                false, false, "", false, false, "", null, null, null, false, true, "acct"));
         // org kind (not path-parent-only): ep_path = parent + ownId + "."
         oks.init(new EsqObjectKind(20, "org", "Org", "orgs", "Test org",
-                true, false, false, "", false, false, "", null, null, null, false));
+                true, false, "", false, false, "", null, null, null, false, false, null));
     }
 
     @BeforeEach
     void setUp() {
-        manager = new MoveQueueManager(dictRepo, orgRepo, usrRepo, txTemplate, em,
+        manager = new MoveQueueManager(dictRepo, orgRepo, usrRepo, acctRepo, txTemplate, em,
                 publisher, pathLookup, new AuditBusBridge(noopRod()), 16, 0, 0);
         // Do not call manager.start() -- we want to invoke process() directly without
         // racing the daemon worker thread. The rig is constructed but unstarted.
@@ -149,7 +151,7 @@ class MoveQueueManagerTest {
     void inMove_graceLingersAfterDrain() throws InterruptedException {
         // A manager with a 500ms grace: after a move drains, inMove() must stay true within the window so a
         // CREATE landing just behind the move is still caught (the grace=0 manager reads false at this same point).
-        MoveQueueManager graced = new MoveQueueManager(dictRepo, orgRepo, usrRepo, txTemplate, em,
+        MoveQueueManager graced = new MoveQueueManager(dictRepo, orgRepo, usrRepo, acctRepo, txTemplate, em,
                 publisher, pathLookup, new AuditBusBridge(noopRod()), 16, 0, 500);
         graced.start();
         try {

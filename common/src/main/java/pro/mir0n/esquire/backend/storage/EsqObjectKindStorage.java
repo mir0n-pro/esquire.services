@@ -2,7 +2,7 @@
  *  Esquire frameworks (tm)
  *  common library
  *
- *  Copyright(c) 2001, 2025 mir0n&co www.mir0n.me
+ *  Copyright(c) 2001, 2026 mir0n&co www.mir0n.pro
  *  mailto:mir0n.the.programmer@gmail.com
  *
  *  History:
@@ -10,6 +10,8 @@
  * 03/21/2026 mir0n  devLog added; dual error pattern; unused imports removed
  * 04/07/2026 mir0n  storage changed from List to Map<Integer, EsqObjectKind> for O(1) lookup
  *                   get(): getOrDefault(id, UNKNOWN); getAll(): returns defensive copy
+ * 12/10/2026 mir0n  v2.0.5 -- UNKNOWN on the new EsqObjectKind constructor; the load fails on a biz family on an org
+ *                   or user kind
  */
 
 package pro.mir0n.esquire.backend.storage;
@@ -40,7 +42,8 @@ public class EsqObjectKindStorage {
 
     private static EsqObjectKindStorage itSelf = new EsqObjectKindStorage();
     private static Map<Integer, EsqObjectKind> storage = new HashMap<>();
-    public static EsqObjectKind UNKNOWN = new EsqObjectKind(-1, "unknown", "Unknown", "unknown", "Unknown entity", false, false, false, "", false, false, "", null, null, null,false);
+    public static EsqObjectKind UNKNOWN = new EsqObjectKind(-1, "unknown", "Unknown", "unknown", "Unknown entity", false, false, "", false, false, "", null, null, null,
+            false, false, null);
     //private EsqEntityDictionaryStorage() {};
 
      public static EsqObjectKindStorage getInstance() {
@@ -78,7 +81,13 @@ public class EsqObjectKindStorage {
             String xml = loadResourceContent(fileName);
             EsqObjectKinds kinds = xmlMapper.readValue(xml, EsqObjectKinds.class);
             if (kinds != null && kinds.getKinds() != null) {
-                kinds.getKinds().forEach(k -> storage.put(k.getId(), k));
+                for (EsqObjectKind k : kinds.getKinds()) {
+                    if (k.getBizFamily() != null && (k.isOrg() || k.isUsr())) {
+                        throw new IllegalArgumentException("kind " + k.getId() + ": biz family <" + k.getBizFamily()
+                                + "> on an org or user kind: a kind is in one family");
+                    }
+                    storage.put(k.getId(), k);
+                }
             }
             log.info("Object Kinds loaded successfully");
             //System.out.println(kinds);

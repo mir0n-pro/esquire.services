@@ -28,6 +28,7 @@ interpreted on the client side.
 - [A read-only field the server itself fills -- the one exception](#a-read-only-field-the-server-itself-fills----the-one-exception) -- why a derived value (a user's name) is written into a field the caller cannot edit, and what that costs
 - [Standard fields and custom fields](#standard-fields-and-custom-fields)
 - [Kinds -- the key of the dictionary](#kinds----the-key-of-the-dictionary)
+- [Families: what puts an entity on the tree](#families-what-puts-an-entity-on-the-tree): org, usr and the declared biz families, what a family gives an entity, and what has none
 - [How a (sub)entity is identified](#how-a-subentity-is-identified) -- what names a row in the database and in the object, the change number, and what has none
 - [Defaults -- filling a value that was not given](#defaults----filling-a-value-that-was-not-given)
 - [What the browser does with it](#what-the-browser-does-with-it)
@@ -67,8 +68,8 @@ in a different place:
 | | Layer | What it is | Where it is stated |
 |---|---|---|---|
 | 1 | **Database** | Tables, columns, keys, indexes, constraints -- in database terms | The schema scripts in `esquire.db.seed` -- [DatabaseDictionary.md](DatabaseDictionary.md) |
-| 2 | **JPA** | The rows as Java objects (`EsqOrgJpa`, `EsqUsrJpa`, `EsqAcctJpa`, `EsqPersonJpa`, `EsqAddressJpa`), filled by the named native queries whose `field-result` entries say which column feeds which field -- for example `<field-result name="connectFlg" column="au_connect_flg"/>` | `META-INF/<vendor>-entity.xml` in each service |
-| 3 | **DTO** | What actually travels to the browser (`EsqOrg`, `EsqUsr`, `EsqAcct`, and the dictionary's own `EsqEntityLayer` / `EsqEntityField`), produced from the JPA objects by the mappers | `pro.mir0n.esquire.backend.dto` in the common library |
+| 2 | **JPA** | The rows as Java objects (`EsqOrgJpa`, `EsqUsrJpa`, `EsqPersonJpa`, `EsqAddressJpa` in the common library, `EsqAcctJpa` in pacMan.lib), filled by the named native queries whose `field-result` entries say which column feeds which field -- for example `<field-result name="connectFlg" column="au_connect_flg"/>` | `META-INF/<vendor>-entity.xml` in each service |
+| 3 | **DTO** | What actually travels to the browser (`EsqOrg`, `EsqUsr`, `EsqAcct`, and the dictionary's own `EsqEntityLayer` / `EsqEntityField`), produced from the JPA objects by the mappers | `pro.mir0n.esquire.backend.dto` in the common library; the account's `EsqAcct` in pacMan.lib (`pro.mir0n.esquire.pacMan.dto`) |
 | 4 | **Application** | The screens -- the tree, the details dialog, the create dialog -- built at run time | The explorer and the shared UI library |
 
 Layer 2 is where the database naming ends: from there on a field is `connectFlg`, not `AU_CONNECT_FLG`.
@@ -274,6 +275,68 @@ The kind decides much more than the dictionary -- routing, permissions, tree pla
 semantics, and which commands are offered. The full code list, and everything a kind definition
 carries, are in [Appendix -- the kind enumeration](#appendix----the-kind-enumeration) at the end of
 this document.
+
+---
+
+## Families: what puts an entity on the tree
+
+A kind says what a thing is. Its **family** says where the thing lives. A kind is in one family at
+most.
+
+There are two sorts of family:
+
+| Family | Owner | Kinds | Table |
+|---|---|---|---|
+| `org` | The framework | 0 system, 20 organization | `esq_org` |
+| `usr` | The framework | 30-37, the users and their links | `esq_user` |
+| a biz family | The domain | the domain's entity kinds | the domain's table |
+
+The two framework families are flags on the kind: `<org>` and `<usr>`. A biz family belongs to the
+domain. The kinds file declares it by name in `<bizFamilies>`, above the kinds, and a kind joins it
+with an element of the same name. The common library does not know what a biz family means; the
+domain's own library does. The load stops on a kind that names an undeclared family, a second
+family, or `org` or `usr` as a biz family.
+
+The demonstration ships one biz family, `acct`, as an example: the accounts (kinds 50-55, table
+`esq_account`), declared as `<family>acct</family>` and joined with `<acct>true</acct>`. pacMan.lib
+says what it means.
+
+### What a family gives an entity
+
+A kind in a family is an entity, or a link to one. That gives it a fixed set of things:
+
+- **A row in its family's table.** One table per family, keyed by the entity id. The id names a row
+  only together with the family.
+- **A position in the tree.** A row in `esq_entity_path` shares its key with the entity row. Its
+  `ep_path` is where the entity sits, and it is what a user's visibility root is compared with (see
+  [Esquire.Auth.md](Esquire.Auth.md)). The path is the parent's path plus the entity's own key,
+  unless the kind says `pathParentOnly`.
+- **A change number** on its row, one more on each write (see the next section).
+- **The tree commands.** enyMan creates an entity, and reads a subtree from it, only for a kind in a
+  family. Any other kind is answered as not found.
+- **Event handling by family.** bizTree picks the handler for an event by the event type and the
+  family, not by the kind. A new kind in an existing family needs no new handler.
+- **An audit table.** auKeep writes each change to the log table of the entity's family. A framework
+  family's table is fixed. A biz family's table is named in auKeep's configuration
+  (`esquire.audit.biz-families`, for example `acct: account`).
+
+### What has no family
+
+The system folders (2-10) are tree nodes, but only for navigation: they have no row and no path.
+The sub-entities (988-996) live inside a user. The access profile (998), the permission kinds
+(980-986), the parameter kinds (970-972) and the operations (1000-1004) are dictionary or routing
+keys. None of them is created on its own as a node of the tree.
+
+### A family says where, not how
+
+A family decides where an entity is stored and how its changes travel through the services. It
+does not decide how the entity behaves. Two kinds in one family share one table, one path and one
+set of handlers. What differs between them is decided by the kind, in the domain's code. In the
+`acct` example, a client account and a paper account differ that way.
+
+That has a price on each side. A rule that must differ inside a family is written against kinds,
+and the framework gives no help with it. A new family is the larger step: its own table, its create
+route, its path and subtree queries, its handlers in bizTree and its audit table.
 
 ---
 
@@ -512,8 +575,10 @@ A kind is more than a number and a name. Each definition in `esq-object-kinds.xm
 | `id` | The code itself -- the key everything else is looked up by |
 | `name`, `title`, `plural`, `desc` | The internal name and the wording shown to the user |
 | `icon` | The picture used for the node in the tree |
-| `org`, `usr`, `acct` | Which family the kind belongs to -- organization, user, account |
+| `org`, `usr` | The framework family the kind belongs to: organization or user. See [Families](#families-what-puts-an-entity-on-the-tree) |
+| a biz family name | The domain's family (a biz family, declared in `<bizFamilies>`). The demonstration's example is `acct`, the accounts. See [Families](#families-what-puts-an-entity-on-the-tree) |
 | `address` | Whether entities of this kind carry postal and business addresses |
+| `pathParentOnly` | Whether an entity's path is its parent's, with no key of its own appended (the admins and the accounts) |
 | `detailed` | Whether the node has a details dialog |
 | `childrenDetailed` | Whether its children have one |
 | `treeFlags` | Behavior in the tree (see below) |
@@ -621,7 +686,7 @@ org path only (`isPathParentOnly=true`); Client (34) and Merchant (36) carry the
 | 36 | merchant | Merchant | BTb | yes | 52 | move, key, delete |
 | 37 | merchantlnk | Merchant *(link)* | b | yes | -- | key |
 
-**Account entities (50-55).** `acct=true`. Accounts are children of user entities. A **paper
+**Account entities (50-55).** The biz family `acct`, the demonstration's example of a domain family. Accounts are children of user entities. A **paper
 account** (54) is a demonstration account -- it holds no real money.
 
 | Kind | Name | Title | Flags | Commands |

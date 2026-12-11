@@ -1,5 +1,11 @@
 Esquire paacMan Microservice
 
+12/10/2026 mir0n  v2.0.5 -- pacMan.lib: the account domain out of the framework
+PaacManApplication
+  - v2.0.5 -- @EntityScan adds pro.mir0n.esquire.pacMan.jpa.entity
+messaging.BizRequestHandler
+  - v2.0.5 -- BIZ_OP_ACCT, BIZ_OP_CMD, BIZ_OP_CMD_SAVE and BIZ_OP_CMD_DEL from PacManConstants (pacMan.lib)
+
 11/29/2026 mir0n  v2.0.4 -- T6: code review -- the shared code in common, the per-socket limit
 PaacManApplication
   - v2.0.4 -- the scan names backend.error in place of backend.exception (GlobalExceptionHandler moved)

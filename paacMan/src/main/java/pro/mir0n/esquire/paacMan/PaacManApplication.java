@@ -10,6 +10,7 @@
  *                   the scan, the bizBus BusServerAdapter on BizRequestHandler, and the buses entity, audit and biz
  * 11/29/2026 mir0n  v2.0.4 -- the scan names backend.error in place of backend.exception (GlobalExceptionHandler
  *                   moved)
+ * 12/10/2026 mir0n  v2.0.5 -- @EntityScan adds pro.mir0n.esquire.pacMan.jpa.entity
  */
 
 package pro.mir0n.esquire.paacMan;
@@ -51,7 +52,8 @@ import pro.mir0n.esquire.pacMan.controller.PacManController;
         excludeFilters = @ComponentScan.Filter(
                 type = FilterType.ASSIGNABLE_TYPE,
                 classes = {PacManApplication.class, PacManController.class}))
-@EntityScan(basePackages = {"pro.mir0n.esquire.backend.jpa", "pro.mir0n.esquire.pacMan.acct.jpa"})
+@EntityScan(basePackages = {"pro.mir0n.esquire.backend.jpa", "pro.mir0n.esquire.pacMan.jpa.entity",
+        "pro.mir0n.esquire.pacMan.acct.jpa"})
 @EnableJpaRepositories(basePackages = {
         "pro.mir0n.esquire.pacMan.jpa",
         "pro.mir0n.esquire.pacMan.acct.jpa",

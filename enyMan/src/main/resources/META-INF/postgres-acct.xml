@@ -30,34 +30,26 @@
         </query>
     </named-native-query>
 
-    <!-- Move-queue worker (v1.2.6 Goal 3): read and rewrite ep_path on the entity's own
-         row. ep_pk is globally unique across kinds so kind is not required. -->
-    <named-native-query name="EsqAcctJpa.pathFor">
+    <named-native-query name="EsqAcctJpa.userChildren" result-set-mapping="EsqAcctNodeMapping">
         <query>
- SELECT ep_path FROM esq_entity_path WHERE ep_pk = CAST(:id AS bigint)
+ SELECT acc_pk
+    ,acc_id
+    ,acc_et_pk
+    ,acc_desc
+ FROM esq_account
+ JOIN esq_entity_path ON ep_pk = acc_pk
+ WHERE acc_usr_pk = CAST(:id AS bigint)
+   AND ep_path LIKE :rootPath || '%'
         </query>
     </named-native-query>
 
-    <named-native-query name="EsqAcctJpa.updatePath">
-        <query>
- UPDATE esq_entity_path SET ep_path = :path, ep_change_no = ep_change_no + 1 WHERE ep_pk = CAST(:id AS bigint)
-        </query>
-    </named-native-query>
-
-    <!-- Read the path change number back after updatePath raised it inline. The path table is not read
-         for update per row (the move takes ONE global lock on the root row), so the number is not known
-         in Java before the write: it is raised in the statement and read back here. -->
-    <named-native-query name="EsqAcctJpa.pathChangeNoFor">
-        <query>
- SELECT ep_change_no FROM esq_entity_path WHERE ep_pk = CAST(:id AS bigint)
-        </query>
-    </named-native-query>
-
-    <!-- One global id space: the row is in exactly one of the three tables, the others answer null. -->
-    <named-native-query name="EsqAcctJpa.entityChangeNoFor">
-        <query>
- SELECT COALESCE(o.org_change_no, u.usr_change_no, a.acc_change_no) FROM esq_entity_path ep LEFT JOIN esq_org o ON o.org_pk = ep.ep_pk LEFT JOIN esq_user u ON u.usr_pk = ep.ep_pk LEFT JOIN esq_account a ON a.acc_pk = ep.ep_pk WHERE ep.ep_pk = CAST(:id AS bigint)
-        </query>
-    </named-native-query>
+    <sql-result-set-mapping name="EsqAcctNodeMapping">
+        <entity-result entity-class="pro.mir0n.esquire.pacMan.jpa.entity.EsqAcctJpa">
+            <field-result name="id" column="acc_pk"/>
+            <field-result name="name" column="acc_id"/>
+            <field-result name="kind" column="acc_et_pk"/>
+            <field-result name="desc" column="acc_desc"/>
+        </entity-result>
+    </sql-result-set-mapping>
 
 </entity-mappings>

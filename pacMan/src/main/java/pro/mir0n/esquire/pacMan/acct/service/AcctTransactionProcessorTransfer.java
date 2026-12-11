@@ -27,10 +27,13 @@
  * 08/26/2026 mir0n  the transfer reads BOTH accounts before it moves anything and raises ResourceNotFoundException
  *                   when either is absent
  * 10/19/2026 mir0n  v2.0.1 -- esquireCommandAcct / esquireCommandTransfer: the roles parameter removed
+ * 12/10/2026 mir0n  v2.0.5 -- PacKinds.KIND_P_ACCT in place of AcctOperation.ACCT_KIND_PAPER; EsqAcctJpa from
+ *                   pacMan.lib
  */
 
 package pro.mir0n.esquire.pacMan.acct.service;
 
+import pro.mir0n.esquire.pacMan.PacKinds;
 import pro.mir0n.esquire.backend.error.PermissionDeniedException;
 import pro.mir0n.o11y.BizMeters;
 import pro.mir0n.o11y.TraceMark;
@@ -42,7 +45,7 @@ import pro.mir0n.esquire.backend.dto.EsqObjectKind;
 import pro.mir0n.esquire.backend.error.InvalidValueException;
 import pro.mir0n.esquire.pacMan.service.IPacManService;
 import pro.mir0n.esquire.common.EsqConstants;
-import pro.mir0n.esquire.backend.jpa.entity.EsqAcctJpa;
+import pro.mir0n.esquire.pacMan.jpa.entity.EsqAcctJpa;
 import pro.mir0n.esquire.backend.error.ResourceNotFoundException;
 import pro.mir0n.esquire.backend.service.RequestContextUtils;
 import pro.mir0n.esquire.pacMan.acct.AcctOperation;
@@ -96,7 +99,7 @@ public class AcctTransactionProcessorTransfer extends AcctTransactionProcessorSi
         if (id.equals(id2)) {
             throw new InvalidValueException("Transfer source and target must be different accounts", AcctTransactionSingle.FIELD_ID2, "id2", "1");
         }
-        if (kind == AcctOperation.ACCT_KIND_PAPER || kind2 == AcctOperation.ACCT_KIND_PAPER) {
+        if (kind == PacKinds.KIND_P_ACCT || kind2 == PacKinds.KIND_P_ACCT) {
             throw new InvalidValueException("Paper accounts cannot be transferred", "kind", "kind", "1");
         }
         Object rawRate = fields.get(AcctTransactionSingle.FIELD_RATE);

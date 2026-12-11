@@ -1,6 +1,29 @@
 Esquire Frameworks(tm) 2.0
 Esquire services
 
+v2.0.5-2612.1023  v2.0.5 -- pacMan.lib: the account domain out of the framework
+    :Refactoring: a new library, pacMan.lib, holds the account domain: the account entity, its operations,
+                  its kinds and its permission; the common library names no account
+    :Refactoring: a kind's family (org, user, or a domain's own) is declared in the kinds file; the tree
+                  cache, the audit and the gateway routes go by the family, not by the account
+    :Refactoring: enyMan reads a user's accounts through its account service
+    :Config:      the audit keep maps a domain's family to its statement (esquire.audit.biz-families); the
+                  gateway and gateWard routes name the family (EntityKind=acct)
+    :Doc:         EntityDictionary.md
+                  Esquire.Auth.md
+                  services.configuring.md
+    Components:   common,
+                  pacMan.lib,
+                  audit,
+                  auKeep,
+                  bizTree,
+                  blinkyPostern,
+                  enyMan,
+                  gateway,
+                  gateWard,
+                  mesnie,
+                  pacMan,
+                  paacMan
 v2.0.5-2612.0919  v2.0.5 -- the claims lookup on the request-response bus
     :Feature:     the gateway, gateWard and blinkyPostern ask keySmith (Mesnie on compact) for a user's
                   claims on the message bus; the claims REST call is gone

@@ -17,6 +17,10 @@ spring:
 # and applies it to the keep datasource (esquire.keep.datasource = the *_log tables) below. The in-process
 # (audit-b) and producer-only stream sinks (audit-d / audit-dk) have no auKeep consumer.
 esquire:
+  audit:
+    # a domain's biz family (declared in the kinds file) -> its audit statement key (META-INF/audit/*.xml)
+    biz-families:
+      acct: account
   # Observability umbrella (v1.2.11 O1/O2) via common.ObservabilityConfig: ONE master switch gates BOTH
   # tracing and metrics -- a service never has one without the other. Off by default = zero cost; the
   # collector endpoint + sampling ratio are set per environment (compose / k8s).

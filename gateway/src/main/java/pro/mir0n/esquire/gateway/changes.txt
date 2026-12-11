@@ -1,5 +1,10 @@
 Esquire Gateway Microservice
 
+12/10/2026 mir0n  v2.0.5 -- pacMan.lib: the account domain out of the framework
+config.EntityKindRoutePredicateFactory
+  - v2.0.5 -- EntityKind=<family>: the kind's EsqObjectKind.inFamily() on the family, interned once; the CHECKS
+    map (isAcct, isOrg, isUsr) removed
+
 12/09/2026 mir0n  v2.0.5 -- the claims lookup on the request-response bus
 GatewayApplication
   - v2.0.5 -- the bus keys add rr-claims

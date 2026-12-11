@@ -2,7 +2,7 @@
  *  Esquire frameworks (tm)
  *  common library
  *
- *  Copyright(c) 2001, 2025 mir0n&co www.mir0n.me
+ *  Copyright(c) 2001, 2026 mir0n&co www.mir0n.pro
  *  mailto:mir0n.the.programmer@gmail.com
  *
  *  History:
@@ -11,16 +11,19 @@
  * 04/09/2026 mir0n  StatusBizValidator renamed AcctBizValidator; ccy rule: cannot change on funded account;
  *                   validateDelete(): funded account cannot be deleted; account must be closed before delete
  * 07/23/2026 mir0n  v1.2.11 -- account validation guard refined with a balance != 0 condition
+ * 12/10/2026 mir0n  v2.0.5 -- PacKinds.KIND_CL_ACCT, KIND_MR_ACCT and KIND_P_ACCT in place of IPacManService's;
+ *                   EsqAcctJpa from pacMan.lib
  */
 
 package pro.mir0n.esquire.pacMan.service;
 import lombok.extern.slf4j.Slf4j;
+import pro.mir0n.esquire.pacMan.PacKinds;
 import pro.mir0n.esquire.backend.dto.EsqEntityField;
 import pro.mir0n.esquire.backend.dto.EsqEntityKindFieldLayer;
 import pro.mir0n.esquire.backend.error.DeleteRestrictedException;
 import pro.mir0n.esquire.backend.error.InvalidValueException;
 import pro.mir0n.esquire.backend.jpa.EsqEntityJpa;
-import pro.mir0n.esquire.backend.jpa.entity.EsqAcctJpa;
+import pro.mir0n.esquire.pacMan.jpa.entity.EsqAcctJpa;
 import pro.mir0n.esquire.backend.validator.IValidator;
 
 import java.util.Map;
@@ -29,9 +32,9 @@ import java.util.Map;
 public class BizValidatorFactory {
 
     private static final Map<Integer, IValidator> bizValidators = Map.of(
-        IPacManService.KIND_CL_ACCT, new AcctBizValidator(),
-        IPacManService.KIND_MR_ACCT, new AcctBizValidator(),
-        IPacManService.KIND_P_ACCT, new AcctBizValidator()
+        PacKinds.KIND_CL_ACCT, new AcctBizValidator(),
+        PacKinds.KIND_MR_ACCT, new AcctBizValidator(),
+        PacKinds.KIND_P_ACCT, new AcctBizValidator()
     );
 
     public static final Map<Integer, IValidator> getBizValidators() {

@@ -110,13 +110,13 @@ class EnyManServiceTest {
     static void initStorage() {
         EsqObjectKindStorage oks = EsqObjectKindStorage.getInstance();
         oks.init(new EsqObjectKind(20, "org", "Org", "orgs", "Test org",
-            true, false, false, "", false, false, "", null, null, null, false));
+            true, false, "", false, false, "", null, null, null, false, false, null));
         oks.init(new EsqObjectKind(32, "usr", "Usr", "usrs", "Test usr",
-            false, true, false, "", false, false, "", null, null, null, false));
+            false, true, "", false, false, "", null, null, null, false, true, null));
         oks.init(new EsqObjectKind(34, "usr", "Usr", "usrs", "Test usr",
-            false, true, false, "", false, false, "", null, null, null, false));
+            false, true, "", false, false, "", null, null, null, false, false, null));
         oks.init(new EsqObjectKind(50, "clAcct", "Client Account", "clAccts", "Test acct",
-            false, false, true, "", false, false, "", null, null, null, false));
+            false, false, "", false, false, "", null, null, null, false, true, "acct"));
 
         EsqRoleJpa roleJpa = new EsqRoleJpa();
         roleJpa.setId("1");

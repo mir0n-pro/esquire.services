@@ -11,6 +11,7 @@
  *                   store, the RodEvent->DB writer, the registry and the relay): the audit director says only its
  *                   SQL group ("audit") + the kinds it handles. The single audit-specific implementation of
  *                   IKeepDirector, used by BOTH an in-process producer keep (b) and the auKeep consumer (c).
+ * 12/10/2026 mir0n  v2.0.5 -- AuditKeepDirector(bizFamilyKeys); kinds() hands the biz family keys to AuditKinds.all()
  */
 package pro.mir0n.esquire.audit;
 
@@ -26,6 +27,12 @@ public final class AuditKeepDirector implements IKeepDirector {
     /** The audit SQL resource group: META-INF/audit/{postgres,oracle}.xml. */
     public static final String SQL_GROUP = "audit";
 
+    private final Map<String, String> bizFamilyKeys;
+
+    public AuditKeepDirector(Map<String, String> bizFamilyKeys) {
+        this.bizFamilyKeys = bizFamilyKeys;
+    }
+
     @Override
     public String sqlGroup() {
         return SQL_GROUP;
@@ -33,6 +40,6 @@ public final class AuditKeepDirector implements IKeepDirector {
 
     @Override
     public Map<Integer, String> kinds() {
-        return AuditKinds.all(EsqObjectKindStorage.getInstance());
+        return AuditKinds.all(EsqObjectKindStorage.getInstance(), bizFamilyKeys);
     }
 }

@@ -96,7 +96,7 @@
     </named-native-query>
 
     <sql-result-set-mapping name="EsqAcctJpaMapping">
-        <entity-result entity-class="pro.mir0n.esquire.backend.jpa.entity.EsqAcctJpa">
+        <entity-result entity-class="pro.mir0n.esquire.pacMan.jpa.entity.EsqAcctJpa">
             <field-result name="id" column="pk"/>
             <field-result name="kind" column="kind"/>
             <field-result name="name" column="name"/>

@@ -34,6 +34,7 @@
  *                   documents 503 as a response code
  * 10/19/2026 mir0n  v2.0.1 -- the @AuthenticationPrincipal Claims parameters and the roles read from the token
  *                   removed
+ * 12/10/2026 mir0n  v2.0.5 -- /esq-dict 200 documented as an array of EsqEntityLayer (the oneOf list out)
  */
 
 package pro.mir0n.esquire.enyMan.controller;
@@ -47,6 +48,7 @@ import pro.mir0n.esquire.backend.dto.entity.*;
 import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 import pro.mir0n.esquire.enyMan.service.IEnyManService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -93,13 +95,7 @@ public class EnyManController {
             @ApiResponse(
                     responseCode = "200",
                     description = "HTTP Status OK",
-                    content = @Content(schema = @Schema(oneOf = {
-                              EsqEntityLayer.class
-                            , EsqEntity.class
-                            , EsqAcct.class
-                            , EsqOrg.class
-                            , EsqUsr.class
-                    }))
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = EsqEntityLayer.class)))
             ),
             @ApiResponse(
                     responseCode = "500",

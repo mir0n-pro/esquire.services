@@ -18,6 +18,7 @@
  * 11/23/2026 mir0n  v2.0.3 -- the ClaimsBusPublisher bean out; the claims bus is always built beside the entity
  *                   and audit buses
  * 12/09/2026 mir0n  v2.0.5 -- the bus keys add rr-claims
+ * 12/10/2026 mir0n  v2.0.5 -- PacManLib.install() after the kinds load
  */
 
 package pro.mir0n.esquire.mesnie;
@@ -40,6 +41,7 @@ import org.springframework.core.Ordered;
 import org.springframework.core.env.Environment;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import pro.mir0n.esquire.audit.AuditBusBridge;
+import pro.mir0n.esquire.pacMan.PacManLib;
 import pro.mir0n.esquire.backend.identity.IIdentityGateway;
 import pro.mir0n.esquire.backend.o11y.IMeterOwner;
 import pro.mir0n.esquire.backend.o11y.ObservabilityConfig;
@@ -142,6 +144,7 @@ public class MesnieApplication {
                 System.exit(-1); // Exit the JVM immediately
             }
             devLog.debug("EsqObjectKindStorage loaded");
+            PacManLib.install();
 
             result = EsqEntityDictionaryStorage.getInstance().init((String) null);
             if (!result) {

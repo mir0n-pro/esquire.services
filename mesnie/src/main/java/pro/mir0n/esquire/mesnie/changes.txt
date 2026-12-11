@@ -1,5 +1,9 @@
 Esquire Mesnie Microservice
 
+12/10/2026 mir0n  v2.0.5 -- pacMan.lib: the account domain out of the framework
+MesnieApplication
+  - v2.0.5 -- PacManLib.install() after the kinds load
+
 12/09/2026 mir0n  v2.0.5 -- the claims lookup on the request-response bus
 MesnieApplication
   - v2.0.5 -- the bus keys add rr-claims

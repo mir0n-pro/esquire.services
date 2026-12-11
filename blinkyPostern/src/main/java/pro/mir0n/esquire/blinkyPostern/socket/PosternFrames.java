@@ -11,11 +11,13 @@
  *                   frames
  * 11/29/2026 mir0n  v2.0.4 -- statusOf(): the answer body's status, 502 when it has none; answer() reads it
  * 11/29/2026 mir0n  v2.0.4 -- SocketCommand from blinkyPostern.dto
+ * 12/10/2026 mir0n  v2.0.5 -- BIZ_OP_ACCT from PacManConstants (pacMan.lib)
  */
 
 package pro.mir0n.esquire.blinkyPostern.socket;
 
 import pro.mir0n.esquire.blinkyPostern.dto.SocketCommand;
+import pro.mir0n.esquire.pacMan.PacManConstants;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import pro.mir0n.esquire.common.EsqConstants;
 
@@ -58,9 +60,9 @@ public class PosternFrames {
             throw new BadFrameException(400, null, "correlationId is required");
         }
         String op = stringOf(frame.get(OP));
-        if (!EsqConstants.BIZ_OP_ACCT.equals(op)) {
+        if (!PacManConstants.BIZ_OP_ACCT.equals(op)) {
             throw new BadFrameException(403, correlationId,
-                    "the postern passes the money commands only (op " + EsqConstants.BIZ_OP_ACCT + "), not: " + op);
+                    "the postern passes the money commands only (op " + PacManConstants.BIZ_OP_ACCT + "), not: " + op);
         }
         Object kind = frame.get(KIND);
         if (!(kind instanceof Number)) {

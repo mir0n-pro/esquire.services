@@ -25,6 +25,7 @@ import pro.mir0n.esquire.enyMan.jpa.EsqOrgRepository;
 import pro.mir0n.esquire.backend.jpa.entity.EsqUsrJpa;
 import pro.mir0n.esquire.enyMan.jpa.EsqUsrRepository;
 import pro.mir0n.esquire.enyMan.service.impl.OrgService;
+import pro.mir0n.esquire.enyMan.service.impl.AcctService;
 import pro.mir0n.esquire.enyMan.service.impl.UsrService;
 
 import java.util.List;
@@ -51,6 +52,7 @@ class MoveDestinationGuardTest {
 
     @Mock private EsqEntityDictionaryRepository dictRepo;
     @Mock private EsqUsrRepository usrRepository;
+    @Mock private AcctService acctService;
     @Mock private EsqOrgRepository orgRepository;
     @Mock private TransactionTemplate transactionTemplate;
     @Mock private EntityManager em;
@@ -63,9 +65,9 @@ class MoveDestinationGuardTest {
     static void initStorage() {
         EsqObjectKindStorage oks = EsqObjectKindStorage.getInstance();
         oks.init(new EsqObjectKind(20, "org", "Org", "orgs", "Test org",
-                true, false, false, "", false, false, "", null, null, null, false));
+                true, false, "", false, false, "", null, null, null, false, false, null));
         oks.init(new EsqObjectKind(34, "usr", "Usr", "usrs", "Test usr",
-                false, true, false, "", false, false, "", null, null, null, false));
+                false, true, "", false, false, "", null, null, null, false, false, null));
     }
 
     @BeforeEach
@@ -73,7 +75,7 @@ class MoveDestinationGuardTest {
         // the template just runs the callback -- the guard is what is under test, not the transaction
         when(transactionTemplate.execute(any())).thenAnswer(inv ->
                 ((TransactionCallback<?>) inv.getArgument(0)).doInTransaction(null));
-        usrService = new UsrService(dictRepo, usrRepository, transactionTemplate, em, audit);
+        usrService = new UsrService(dictRepo, usrRepository, acctService, transactionTemplate, em, audit);
         orgService = new OrgService(dictRepo, orgRepository, transactionTemplate, em, audit);
         EsqContextHolder.set(new EsqRequestContext(null, "req-test", UID, ROOT, List.of("ADMIN")));
     }

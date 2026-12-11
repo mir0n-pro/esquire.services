@@ -10,6 +10,8 @@
  *                   acctPath, insertAcctPath, insertAcct native queries (mirrors pacMan acct.xml,
  *                   CREATE subset). READ/UPDATE/DELETE stay on pacMan.
  * 07/23/2026 mir0n  v1.2.11 -- acctPath() gains a rootPath @Param (tenant scope, matching orgPath/usrPath)
+ * 12/10/2026 mir0n  v2.0.5 -- userChildren(id, rootPath) added (in place of EsqUsrRepository.userAccts()); EsqAcctJpa
+ *                   from pacMan.lib
  */
 
 package pro.mir0n.esquire.enyMan.jpa;
@@ -20,11 +22,15 @@ import org.springframework.data.jpa.repository.NativeQuery;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
-import pro.mir0n.esquire.backend.jpa.entity.EsqAcctJpa;
+import pro.mir0n.esquire.pacMan.jpa.entity.EsqAcctJpa;
+
+import java.util.List;
 
 @Repository
 public interface EsqAcctRepository extends JpaRepository<EsqAcctJpa, String> {
 
+    @NativeQuery
+    List<EsqAcctJpa> userChildren(@Param("id") String id, @Param("rootPath") String rootPath);
     @NativeQuery
     String acctPath(@Param("parentId") String parentId, @Param("rootPath") String rootPath);
 

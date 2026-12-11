@@ -2,11 +2,12 @@
  *  Esquire frameworks (tm)
  *  common library
  *
- *  Copyright(c) 2001, 2025 mir0n&co www.mir0n.me
+ *  Copyright(c) 2001, 2026 mir0n&co www.mir0n.pro
  *  mailto:mir0n.the.programmer@gmail.com
  *
  *  History:
  * 02/03/2026 mir0n  extends EsqThing
+ * 12/10/2026 mir0n  v2.0.5 -- @Schema example of the flags: the domain's own after security
  */
 
 package pro.mir0n.esquire.backend.dto.access;
@@ -35,7 +36,7 @@ public class EsqPermission extends EsqThing {
     private String type;
 
     @Schema(
-            description = "Permission flags", example = "set of Y/N flag, create, update, delete, security, accounting"
+            description = "Permission flags", example = "set of Y/N flag, create, update, delete, security, then the domain's own"
     )
     private List<String> flags;
 

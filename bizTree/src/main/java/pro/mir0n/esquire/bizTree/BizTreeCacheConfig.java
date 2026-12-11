@@ -10,6 +10,7 @@
  *                   named. Excludes BizTreeApplication; leaves the web layer (bizTree.controller) and the
  *                   servlet security (backend.security) to the standalone process
  * 11/29/2026 mir0n  v2.0.4 -- the doc names backend.error in place of backend.exception
+ * 12/10/2026 mir0n  v2.0.5 -- @EntityScan adds pro.mir0n.esquire.pacMan.jpa.entity
  */
 
 package pro.mir0n.esquire.bizTree;
@@ -61,7 +62,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
         excludeFilters = @ComponentScan.Filter(
                 type = FilterType.ASSIGNABLE_TYPE,
                 classes = BizTreeApplication.class))
-@EntityScan(basePackages = "pro.mir0n.esquire.backend.jpa")
+@EntityScan(basePackages = {"pro.mir0n.esquire.backend.jpa", "pro.mir0n.esquire.pacMan.jpa.entity"})
 @EnableJpaRepositories(basePackages = "pro.mir0n.esquire.bizTree.jpa")
 public class BizTreeCacheConfig {
 }

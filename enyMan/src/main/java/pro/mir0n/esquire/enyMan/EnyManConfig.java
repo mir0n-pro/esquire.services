@@ -10,6 +10,7 @@
  *                   packages are named; excludes EnyManApplication and AuditConfig from the scan
  * 11/29/2026 mir0n  v2.0.4 -- the scan names backend.error in place of backend.exception (GlobalExceptionHandler
  *                   moved)
+ * 12/10/2026 mir0n  v2.0.5 -- @EntityScan adds pro.mir0n.esquire.pacMan.jpa.entity
  */
 
 package pro.mir0n.esquire.enyMan;
@@ -49,6 +50,7 @@ import pro.mir0n.esquire.enyMan.audit.AuditConfig;
                 classes = {EnyManApplication.class, AuditConfig.class}))
 @EntityScan(basePackages = {
         "pro.mir0n.esquire.backend.jpa",
+        "pro.mir0n.esquire.pacMan.jpa.entity",
         "pro.mir0n.esquire.enyMan.jpa"
 })
 @EnableJpaRepositories(basePackages = "pro.mir0n.esquire.enyMan.jpa")

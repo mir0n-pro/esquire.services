@@ -23,6 +23,7 @@
  *                   rising rate is itself the finding
  * 08/11/2026 mir0n  v1.2.12 -- the loaded node rows carry the entity and path change numbers read from the
  *                   database; folder rows get null for both
+ * 12/10/2026 mir0n  v2.0.5 -- EsqAcctJpa from pacMan.lib (pro.mir0n.esquire.pacMan.jpa.entity)
  */
 package pro.mir0n.esquire.bizTree.cache;
 
@@ -35,7 +36,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
-import pro.mir0n.esquire.backend.jpa.entity.EsqAcctJpa;
+import pro.mir0n.esquire.pacMan.jpa.entity.EsqAcctJpa;
 import pro.mir0n.esquire.backend.jpa.entity.EsqOrgJpa;
 import pro.mir0n.esquire.backend.jpa.entity.EsqUsrJpa;
 import pro.mir0n.esquire.bizTree.BizTreeConstants;

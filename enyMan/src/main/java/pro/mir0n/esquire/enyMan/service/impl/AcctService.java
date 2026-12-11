@@ -23,6 +23,8 @@
  *                   is stamped with 1, the column default, for its CREATE event
  * 10/19/2026 mir0n  v2.0.1 -- esquireCommandSave / esquireCommandNew / esquireCommandDelete / esquireCommandMove:
  *                   the roles parameter removed
+ * 12/10/2026 mir0n  v2.0.5 -- userChildren(id, rootPath): a user's child nodes as List<EsqEntityJpa>; EsqAcctJpa from
+ *                   pacMan.lib
  */
 
 package pro.mir0n.esquire.enyMan.service.impl;
@@ -35,7 +37,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.slf4j.LoggerFactory;
 import pro.mir0n.esquire.backend.dto.*;
 import pro.mir0n.esquire.backend.jpa.*;
-import pro.mir0n.esquire.backend.jpa.entity.EsqAcctJpa;
+import pro.mir0n.esquire.pacMan.jpa.entity.EsqAcctJpa;
 import pro.mir0n.esquire.backend.service.EntityFieldUtils;
 import pro.mir0n.esquire.backend.service.RequestContextUtils;
 import pro.mir0n.esquire.backend.storage.EsqEntityDictionaryStorage;
@@ -69,6 +71,12 @@ public class AcctService extends AEnyManService {
         this.transactionTemplate = transactionTemplate;
         this.em = em;
         this.audit = audit;
+    }
+
+    //xxx: the query maps the rows to EsqAcctJpa, the type its repository names; the caller wants entity rows
+    @SuppressWarnings("unchecked")
+    public List<EsqEntityJpa> userChildren(String id, String rootPath) {
+        return (List<EsqEntityJpa>) (List<?>) acctRepository.userChildren(id, rootPath);
     }
 
     // Account READ/UPDATE/DELETE stay in pacMan; AcctService owns CREATE only.

@@ -85,6 +85,8 @@
  * 10/19/2026 mir0n  v2.0.1 -- esquireCommandSave / esquireCommandNew / esquireCommandDelete / esquireCommandMove:
  *                   the roles parameter removed; the admin permissions and the queued move's roles come from
  *                   RequestContextUtils.getRoles()
+ * 12/10/2026 mir0n  v2.0.5 -- the AcctService handed to UsrService; isEntity() in place of isOrg / isUsr / isAcct in
+ *                   esquireCommandNew() and esquireCommandTree(); PacKinds.isAcct() routes the account create
  */
 
 package pro.mir0n.esquire.enyMan.service.impl;
@@ -93,6 +95,7 @@ import jakarta.persistence.EntityManager;
 import java.util.*;
 
 import pro.mir0n.esquire.backend.o11y.EsqAsyncTrace;
+import pro.mir0n.esquire.pacMan.PacKinds;
 import pro.mir0n.o11y.BizMeters;
 import pro.mir0n.esquire.backend.o11y.EsqTraced;
 import lombok.extern.slf4j.Slf4j;
@@ -157,8 +160,9 @@ public class EnyManService  extends AEnyManService {
                          AuditBusBridge audit) {
         super(entityDictionaryRepository);
         this.orgService  = new OrgService(entityDictionaryRepository, orgRepository, transactionTemplate, em, audit);
-        this.usrService  = new UsrService(entityDictionaryRepository, usrRepository, transactionTemplate, em, audit);
-        this.acctService = new AcctService(entityDictionaryRepository, acctRepository, transactionTemplate, em, audit);
+        AcctService accts = new AcctService(entityDictionaryRepository, acctRepository, transactionTemplate, em, audit);
+        this.acctService = accts;
+        this.usrService  = new UsrService(entityDictionaryRepository, usrRepository, accts, transactionTemplate, em, audit);
         this.orgRepository = orgRepository;
         this.subtreeRepository = subtreeRepository;
         this.broadcastPublisher = broadcastPublisher;
@@ -231,7 +235,7 @@ public class EnyManService  extends AEnyManService {
         try {
             String requestId = RequestContextUtils.requireRequestId();
             EsqObjectKind eek = EsqObjectKindStorage.getInstance().get(kind);
-            if (!eek.isOrg() && !eek.isUsr() && !eek.isAcct()) {
+            if (!eek.isEntity()) {
                 throw new ResourceNotFoundException("esquireCommandNew", "kind", String.valueOf(kind));
             }
             int k = eek.getId();
@@ -256,7 +260,7 @@ public class EnyManService  extends AEnyManService {
                     publishEntityEvent(ret, k, BusConstants.EVENT_CREATE, requestId, correlationId, fields);
                     submitReconcileIfInMove(ret, k, parentId, requestId, correlationId, fields);
                 }
-            } else if (eek.isAcct()) {
+            } else if (PacKinds.isAcct(eek)) {
                 if (permitted) {
                     ret = acctService.esquireCommandNew(k, parentId, cmd, fields);
                     publishEntityEvent(ret, k, BusConstants.EVENT_CREATE, requestId, correlationId, fields);
@@ -439,7 +443,7 @@ public class EnyManService  extends AEnyManService {
     public List<EsqTreeNode> esquireCommandTree(int kind, String id) {
         String rootPath = RequestContextUtils.getRootPath();
         EsqObjectKind eek = EsqObjectKindStorage.getInstance().get(kind);
-        if (!eek.isOrg() && !eek.isUsr() && !eek.isAcct()) {
+        if (!eek.isEntity()) {
             throw new ResourceNotFoundException("esquireCommandTree", "kind", String.valueOf(kind));
         }
         List<EsqSubtreeRow> rows;

@@ -299,12 +299,11 @@ by id.
 
 ### 4.2 The parent-only rule — `isPathParentOnly()`
 
-Whether an entity appends its own PK is one predicate on the kind:
+Whether an entity appends its own PK is one flag on the kind, `pathParentOnly`, set in the kinds file
+(`esq-object-kinds.xml`) for SYS_ADMIN (30), ADMIN (32), and the account kinds (50 to 55):
 
-```java
-public boolean isPathParentOnly() {
-    return id == 30 || id == 32;   // SYS_ADMIN and ADMIN
-}
+```xml
+<pathParentOnly>true</pathParentOnly>
 ```
 
 `true` means the entity's `ep_path` equals its parent's (no own PK). It drives both forming a path —
@@ -379,8 +378,8 @@ does. Four role / permission kinds exist; three are live, one is reserved for do
 | **Reports** | 986 | reserved | (future) per-report access as the domain grows |
 
 **Admin roles (980).** An admin role carries, **for each entity kind**, a small permission record — a flag per
-admin command: `CREATE`, `UPDATE`, `DELETE`, `AUTH` (credential / connection operations), `ACCT` (account
-operations). `"Y"` at a command's position permits it. So an admin role reads as a *function-per-kind* matrix —
+admin command: `CREATE`, `UPDATE`, `DELETE`, `AUTH` (credential / connection operations), then the domain's own,
+`ACCT` (account operations, its position stated in pacMan.lib). `"Y"` at a command's position permits it. So an admin role reads as a *function-per-kind* matrix —
 e.g. *"for a MERCHANT (kind 36) this role may CREATE and UPDATE but not DELETE."* Esquire ships a **preset set of
 admin roles**; `isAdminCmdPermitted` (5.1) is the gate that reads them. In storage this is
 `Map<roleName, Map<entityKind, EsqPermission>>` — role, then entity kind, then the command flags.

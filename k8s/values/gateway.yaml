@@ -6,7 +6,7 @@
 #
 # image.tag is restamped per rebuild here -- k8s-rebuild.bat patches it.
 image:
-  tag: "v2.0.5-2612.0922"
+  tag: "v2.0.5-2612.1017"
 
 # v1.2.10 redundancy: run 2 replicas (StatefulSet ordinal identity)
 replicaCount: 2

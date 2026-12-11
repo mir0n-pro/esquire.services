@@ -26,6 +26,11 @@
             <artifactId>esquire-common</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency>
+            <groupId>pro.mir0n.esquire</groupId>
+            <artifactId>esquire-pacMan-lib</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <!-- pacMan's code: paacMan is pacMan served over the biz bus, and keeps only what is its own -->
         <dependency>
             <groupId>pro.mir0n.esquire</groupId>

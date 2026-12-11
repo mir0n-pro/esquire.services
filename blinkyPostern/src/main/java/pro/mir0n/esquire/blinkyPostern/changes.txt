@@ -1,5 +1,9 @@
 Esquire blinkyPostern Microservice
 
+12/10/2026 mir0n  v2.0.5 -- pacMan.lib: the account domain out of the framework
+socket.PosternFrames
+  - v2.0.5 -- BIZ_OP_ACCT from PacManConstants (pacMan.lib)
+
 12/09/2026 mir0n  v2.0.5 -- the claims lookup on the request-response bus
 BlinkyPosternApplication
   - v2.0.5 -- the bus keys add rr-claims

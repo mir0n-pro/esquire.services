@@ -33,6 +33,8 @@
  * 11/24/2026 mir0n  v2.0.3 -- PROP_PURE_OAUTH, ESQ_GW_INNER_START_TIME and PD_DETAILS removed
  * 11/25/2026 mir0n  v2.0.3 -- JWT_CLAIM_ENTITY_ID and JWT_CLAIM_ENTITY_ROOTPATH removed;
  * 12/09/2026 mir0n  v2.0.5 -- BUS_KEY_RR_CLAIMS (rr-claims), RR_OP_CLAIMS (esq-claims), RR_KEY_LOGIN_ID
+ * 12/10/2026 mir0n  v2.0.5 -- FAMILY_ORG and FAMILY_USR added; BIZ_OP_ACCT, BIZ_OP_CMD, BIZ_OP_CMD_SAVE and
+ *                   BIZ_OP_CMD_DEL moved to pacMan.lib (PacManConstants)
  */
 package pro.mir0n.esquire.common;
 
@@ -83,6 +85,11 @@ public class EsqConstants {
     public static final int  KIND_ORG_PAR = 972;
     public static final int  KIND_USR_PAR = 970;
 
+    // the framework's kind families, named as their elements in the kinds file; EsqObjectKind.inFamily compares
+    // by identity, so a caller passes these constants
+    public static final String  FAMILY_ORG = "org";
+    public static final String  FAMILY_USR = "usr";
+
     public static final String  SUBENTITY_PERSON = "person";
     public static final String  SUBENTITY_ADDRESS = "addr";
     public static final String  SUBENTITY_ADDRESS2 = "bizaddr";
@@ -101,13 +108,10 @@ public class EsqConstants {
     public static final String RR_OP_CLAIMS       = "esq-claims";
     public static final String RR_KEY_LOGIN_ID    = "loginId";
 
-    // --- the biz request-response bus: a command names its operation (the REST path it stands for) and carries
-    //     the caller's claims (uid in the event header, root path and roles here), the cmd and the body; the
-    //     answer carries the status, the result or the problem, and the two service times. ---
-    public static final String BIZ_OP_ACCT        = "esq-acct";
-    public static final String BIZ_OP_CMD         = "esq-cmd";
-    public static final String BIZ_OP_CMD_SAVE    = "esq-cmd-save";
-    public static final String BIZ_OP_CMD_DEL     = "esq-cmd-del";
+    // --- the biz request-response bus: a command names its operation (the REST path it stands for; the
+    //     operations are the domain's own) and carries the caller's claims (uid in the event header, root path
+    //     and roles here), the cmd and the body; the answer carries the status, the result or the problem, and
+    //     the two service times. ---
     public static final String BIZ_KEY_OPERATION  = "operation";
     public static final String BIZ_KEY_CMD        = "cmd";
     public static final String BIZ_KEY_FIELDS     = "fields";

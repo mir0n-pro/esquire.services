@@ -17,6 +17,7 @@ import org.springframework.web.reactive.socket.HandshakeInfo;
 import org.springframework.web.reactive.socket.WebSocketMessage;
 import org.springframework.web.reactive.socket.WebSocketSession;
 import pro.mir0n.esquire.backend.dto.access.EsqUserClaims;
+import pro.mir0n.esquire.pacMan.PacManConstants;
 import pro.mir0n.esquire.backend.messaging.biz.BizBusClient;
 import pro.mir0n.esquire.backend.security.claims.ClaimsCache;
 import pro.mir0n.esquire.common.EsqConstants;
@@ -148,7 +149,7 @@ class PosternSocketHandlerTest {
 
     private long timed(String name) {
         long ret = 0;
-        io.micrometer.core.instrument.Timer timer = registry.find(name).tag("op", EsqConstants.BIZ_OP_ACCT).timer();
+        io.micrometer.core.instrument.Timer timer = registry.find(name).tag("op", PacManConstants.BIZ_OP_ACCT).timer();
         if (timer != null) {
             ret = timer.count();
         }
@@ -223,7 +224,7 @@ class PosternSocketHandlerTest {
         assertEquals(52, command.kind());
         assertEquals("11", command.entityId());
         assertEquals(UID, command.uid());
-        assertEquals(EsqConstants.BIZ_OP_ACCT, command.body().get(EsqConstants.BIZ_KEY_OPERATION));
+        assertEquals(PacManConstants.BIZ_OP_ACCT, command.body().get(EsqConstants.BIZ_KEY_OPERATION));
         assertEquals("1.5.", command.body().get(EsqConstants.BIZ_KEY_ROOT_PATH));
         assertEquals(rolesNow, command.body().get(EsqConstants.BIZ_KEY_ROLES));
 
@@ -293,7 +294,7 @@ class PosternSocketHandlerTest {
         when(bus.send(any(), any())).thenAnswer(inv -> Mono.just(answer(inv.getArgument(0))));
         handler.handle(socket("Bearer good:mainadmin", Flux.just(text(command("c-1")))))
                 .block(Duration.ofSeconds(5));
-        assertEquals(1.0, commands(EsqConstants.BIZ_OP_ACCT, 200));
+        assertEquals(1.0, commands(PacManConstants.BIZ_OP_ACCT, 200));
         assertEquals(1, timed("esq.postern.outer"));
         assertEquals(1, timed("esq.postern.inner"));
         assertEquals(0.0, openSockets());
@@ -330,7 +331,7 @@ class PosternSocketHandlerTest {
         when(bus.send(any(), any())).thenReturn(Mono.never());
         handler.handle(socket("Bearer good:mainadmin", Flux.just(text(command("c-1")), text(command("c-1")))))
                 .block(Duration.ofSeconds(5));
-        assertEquals(1.0, commands(EsqConstants.BIZ_OP_ACCT, 409));
+        assertEquals(1.0, commands(PacManConstants.BIZ_OP_ACCT, 409));
         assertEquals(0, timed("esq.postern.inner"));
     }
 
@@ -380,7 +381,7 @@ class PosternSocketHandlerTest {
 
         verify(span).tag("esq.status", "cancelled");
         verify(span).end();
-        assertEquals(0.0, commands(EsqConstants.BIZ_OP_ACCT, 200));
+        assertEquals(0.0, commands(PacManConstants.BIZ_OP_ACCT, 200));
         assertTrue(sent.isEmpty(), "no answer frame for a cancelled command");
     }
 
@@ -445,7 +446,7 @@ class PosternSocketHandlerTest {
             assertEquals("c-2", refused.get("correlationId"));
             assertEquals(429, refused.get("status"));
             verify(bus, times(1)).send(any(), any());
-            assertEquals(1.0, commands(EsqConstants.BIZ_OP_ACCT, 429));
+            assertEquals(1.0, commands(PacManConstants.BIZ_OP_ACCT, 429));
         } finally {
             running.dispose();
         }

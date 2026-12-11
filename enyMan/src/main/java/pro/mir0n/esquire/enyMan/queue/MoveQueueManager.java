@@ -61,6 +61,7 @@
  * 11/23/2026 mir0n  v2.0.3 -- evictClaims(): a moved user is evicted on the claims rod itself (the
  *                   ClaimsBusPublisher out of the constructor); the path request to KeyCloak out, and
  *                   IIdentityGateway with it (publishKcMoveRequest() replaced)
+ * 12/10/2026 mir0n  v2.0.5 -- the constructor takes EsqAcctRepository; the UsrService is built with an AcctService
  */
 
 package pro.mir0n.esquire.enyMan.queue;
@@ -87,12 +88,14 @@ import pro.mir0n.messaging.MessagingBus;
 import pro.mir0n.messaging.RodEvent;
 import pro.mir0n.esquire.audit.AuditBusBridge;
 import pro.mir0n.esquire.enyMan.jpa.EntityPathLookup;
+import pro.mir0n.esquire.enyMan.jpa.EsqAcctRepository;
 import pro.mir0n.esquire.enyMan.jpa.EsqEntityDictionaryRepository;
 import pro.mir0n.esquire.enyMan.jpa.EsqMoveRecord;
 import pro.mir0n.esquire.enyMan.jpa.EsqOrgRepository;
 import pro.mir0n.esquire.enyMan.jpa.EsqUsrRepository;
 import pro.mir0n.esquire.enyMan.messaging.EntityBusAdapter;
 import pro.mir0n.esquire.enyMan.service.IEnyManService;
+import pro.mir0n.esquire.enyMan.service.impl.AcctService;
 import pro.mir0n.esquire.enyMan.service.impl.OrgService;
 import pro.mir0n.esquire.enyMan.service.impl.UsrService;
 import pro.mir0n.utils.concurrent.BoundedQueueRig;
@@ -132,6 +135,7 @@ public class MoveQueueManager implements IQueueRig.IQueueWorker<MoveQueueItem>,
     public MoveQueueManager(EsqEntityDictionaryRepository entityDictionaryRepository,
                             EsqOrgRepository orgRepository,
                             EsqUsrRepository usrRepository,
+                            EsqAcctRepository acctRepository,
                             TransactionTemplate transactionTemplate,
                             EntityManager em,
                             EntityBusAdapter broadcastPublisher,
@@ -148,7 +152,8 @@ public class MoveQueueManager implements IQueueRig.IQueueWorker<MoveQueueItem>,
         // These instances serve the reconcile/move worker, which never runs the createOrg/createUsr path,
         // so the test-only create-window delay (ENYMAN_TEST_CREATE_DELAY_MS) is inert here even when set.
         this.orgService = new OrgService(entityDictionaryRepository, orgRepository, moveTx, em, audit);
-        this.usrService = new UsrService(entityDictionaryRepository, usrRepository, moveTx, em, audit);
+        AcctService accts = new AcctService(entityDictionaryRepository, acctRepository, moveTx, em, audit);
+        this.usrService = new UsrService(entityDictionaryRepository, usrRepository, accts, moveTx, em, audit);
         this.broadcastPublisher = broadcastPublisher;
         this.pathLookup = pathLookup;
         this.capacity = capacity;

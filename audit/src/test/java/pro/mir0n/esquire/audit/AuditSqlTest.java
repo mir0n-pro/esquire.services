@@ -15,7 +15,7 @@ class AuditSqlTest {
 
     private static final List<String> KEYS = List.of(
             AuditKinds.ORG, AuditKinds.ORG_PAR, AuditKinds.USER, AuditKinds.PERSON,
-            AuditKinds.ADDRESS, AuditKinds.USR_PAR, AuditKinds.ACCOUNT, AuditKinds.AUTH);
+            AuditKinds.ADDRESS, AuditKinds.USR_PAR, "account", AuditKinds.AUTH);
 
     @Test
     void everyKey_resolvesInBothVendors() {
@@ -37,8 +37,8 @@ class AuditSqlTest {
 
     @Test
     void targetsTheMatchingLogTable() {
-        assertThat(SQL.forVendor("postgres", AuditKinds.ACCOUNT)).contains("esq_account_log");
-        assertThat(SQL.forVendor("oracle", AuditKinds.ACCOUNT)).contains("esq_account_log");
+        assertThat(SQL.forVendor("postgres", "account")).contains("esq_account_log");
+        assertThat(SQL.forVendor("oracle", "account")).contains("esq_account_log");
         assertThat(SQL.forVendor("postgres", AuditKinds.AUTH)).contains("esq_auth_log");
         assertThat(SQL.forVendor("oracle", AuditKinds.AUTH)).contains("esq_auth_log");
     }

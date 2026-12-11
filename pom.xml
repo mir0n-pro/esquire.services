@@ -20,6 +20,7 @@
    
     <modules>
         <module>common</module>
+        <module>pacMan.lib</module>
         <module>bizTree</module>
         <module>gateway</module>
         <module>enyMan</module>

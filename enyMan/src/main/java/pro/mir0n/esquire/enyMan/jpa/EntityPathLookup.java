@@ -16,6 +16,7 @@
  *                   back
  * 08/26/2026 mir0n  entityChangeNoFor(id) added -- the entity change number for the header of a reissued path
  *                   broadcast
+ * 12/10/2026 mir0n  v2.0.5 -- JpaRepository<EsqOrgJpa, String> in place of EsqAcctJpa
  */
 
 package pro.mir0n.esquire.enyMan.jpa;
@@ -26,10 +27,10 @@ import org.springframework.data.jpa.repository.NativeQuery;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
-import pro.mir0n.esquire.backend.jpa.entity.EsqAcctJpa;
+import pro.mir0n.esquire.backend.jpa.entity.EsqOrgJpa;
 
 @Repository
-public interface EntityPathLookup extends JpaRepository<EsqAcctJpa, String> {
+public interface EntityPathLookup extends JpaRepository<EsqOrgJpa, String> {
 
     @NativeQuery
     String pathFor(@Param("id") String id);

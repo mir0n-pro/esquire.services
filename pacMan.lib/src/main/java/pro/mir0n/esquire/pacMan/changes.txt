@@ -1,0 +1,22 @@
+Esquire pacMan.lib library
+
+12/10/2026 mir0n  v2.0.5 -- pacMan.lib: the account domain out of the framework
+PacKinds  (new)
+  - v2.0.5 -- created: ACCT (the biz family name), KIND_CL_ACCT, KIND_MR_ACCT, KIND_P_ACCT; isAcct(kind)
+PacManConstants  (new)
+  - v2.0.5 -- created: BIZ_OP_ACCT, BIZ_OP_CMD, BIZ_OP_CMD_SAVE, BIZ_OP_CMD_DEL (from EsqConstants)
+PacEntityFactory  (new)
+  - v2.0.5 -- created: common's EsqEntityFactory with the account: createEntity() makes an EsqAcct for a kind in
+    the acct family
+PacManLib  (new)
+  - v2.0.5 -- created: install(): PacEntityFactory as the entity factory; fails when the kinds file does not
+    declare acct
+PacPermissions  (new)
+  - v2.0.5 -- created: ACCT_FLAG (4) and ACCT_CMD; isAcctPermitted(permission) on
+    EsqRolesStorage.isFlagPermitted()
+dto.entity.EsqAcct  (new)
+  - v2.0.5 -- moved from common (pro.mir0n.esquire.backend.dto.entity) to pacMan.lib, package
+    pro.mir0n.esquire.pacMan.dto.entity
+jpa.entity.EsqAcctJpa  (new)
+  - v2.0.5 -- moved from common (pro.mir0n.esquire.backend.jpa.entity) to pacMan.lib, package
+    pro.mir0n.esquire.pacMan.jpa.entity

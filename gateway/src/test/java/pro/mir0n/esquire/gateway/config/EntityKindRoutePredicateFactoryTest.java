@@ -20,12 +20,13 @@ class EntityKindRoutePredicateFactoryTest {
     static void initStorage() {
         EsqObjectKindStorage.getInstance().init(
             new EsqObjectKind(10, "org", "Org", "orgs", "",
-                true, false, false, "", false, false, "", null, null, null, false)
+                true, false, "", false, false, "", null, null, null, false, false, null)
         );
-        EsqObjectKindStorage.getInstance().init(
-            new EsqObjectKind(50, "cl_acct", "Client Account", "cl_accts", "",
-                false, false, true, "", false, false, "", null, null, null, false)
-        );
+        EsqObjectKind acct = new EsqObjectKind(50, "cl_acct", "Client Account", "cl_accts", "",
+                false, false, "", false, false, "", null, null, null, false, false, null);
+        EsqObjectKind.declareBizFamily("acct");
+        acct.setFamily("acct", "true");
+        EsqObjectKindStorage.getInstance().init(acct);
     }
 
     // ---- helpers ----
@@ -48,37 +49,48 @@ class EntityKindRoutePredicateFactoryTest {
         );
     }
 
-    // ---- isAcct ----
+    // ---- a trait: acct ----
 
     @Test
-    void isAcct_acctKind_returnsTrue() {
-        assertThat(predicate("isAcct").test(exchangeWithKind("50"))).isTrue();
+    void trait_acctKind_returnsTrue() {
+        assertThat(predicate("acct").test(exchangeWithKind("50"))).isTrue();
     }
 
     @Test
-    void isAcct_orgKind_returnsFalse() {
-        assertThat(predicate("isAcct").test(exchangeWithKind("10"))).isFalse();
+    void trait_orgKind_returnsFalse() {
+        assertThat(predicate("acct").test(exchangeWithKind("10"))).isFalse();
     }
 
     @Test
-    void isAcct_unknownKind_returnsFalse() {
-        assertThat(predicate("isAcct").test(exchangeWithKind("999"))).isFalse();
+    void trait_unknownKind_returnsFalse() {
+        assertThat(predicate("acct").test(exchangeWithKind("999"))).isFalse();
     }
 
     @Test
-    void isAcct_missingKindParam_returnsFalse() {
-        assertThat(predicate("isAcct").test(exchangeWithoutKind())).isFalse();
+    void trait_missingKindParam_returnsFalse() {
+        assertThat(predicate("acct").test(exchangeWithoutKind())).isFalse();
     }
 
     @Test
-    void isAcct_nonNumericKind_returnsFalse() {
-        assertThat(predicate("isAcct").test(exchangeWithKind("abc"))).isFalse();
+    void trait_nonNumericKind_returnsFalse() {
+        assertThat(predicate("acct").test(exchangeWithKind("abc"))).isFalse();
     }
 
-    // ---- unknown check ----
+    // ---- a trait the kind does not carry ----
 
     @Test
-    void unknownCheck_returnsFalse() {
+    void family_fromYamlText_isInterned() {
+        assertThat(predicate(new String("acct")).test(exchangeWithKind("50"))).isTrue();
+    }
+
+    @Test
+    void family_org_returnsTrueForOrgKind() {
+        assertThat(predicate("org").test(exchangeWithKind("10"))).isTrue();
+        assertThat(predicate("org").test(exchangeWithKind("50"))).isFalse();
+    }
+
+    @Test
+    void absentTrait_returnsFalse() {
         assertThat(predicate("isAdmin").test(exchangeWithKind("50"))).isFalse();
     }
 }

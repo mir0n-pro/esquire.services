@@ -1,5 +1,13 @@
 Esquire Common microservice classes
 
+12/10/2026 mir0n  v2.0.5 -- pacMan.lib: the account domain out of the framework
+EsqConstants
+  - v2.0.5 -- FAMILY_ORG and FAMILY_USR added; BIZ_OP_ACCT, BIZ_OP_CMD, BIZ_OP_CMD_SAVE and BIZ_OP_CMD_DEL moved
+    to pacMan.lib (PacManConstants)
+esq-object-kinds.xml
+  - v2.0.5 -- <bizFamilies><family>acct</family></bizFamilies>; <pathParentOnly>true</pathParentOnly> on kinds
+    30, 32 and 50 to 55
+
 12/09/2026 mir0n  v2.0.5 -- the claims lookup on the request-response bus
 EsqConstants
   - v2.0.5 -- BUS_KEY_RR_CLAIMS (rr-claims), RR_OP_CLAIMS (esq-claims), RR_KEY_LOGIN_ID

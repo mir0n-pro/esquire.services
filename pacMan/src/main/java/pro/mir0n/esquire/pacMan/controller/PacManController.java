@@ -29,6 +29,7 @@
  * 08/26/2026 mir0n  the develop log lines pass the value itself instead of String.valueOf
  * 10/19/2026 mir0n  v2.0.1 -- calls PacManCommands; the @AuthenticationPrincipal Claims parameters and the roles
  *                   read from the token removed
+ * 12/10/2026 mir0n  v2.0.5 -- EsqAcct from pacMan.lib
  */
 
 package pro.mir0n.esquire.pacMan.controller;
@@ -38,6 +39,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.ProblemDetail;
 import pro.mir0n.esquire.backend.dto.*;
 import pro.mir0n.esquire.backend.dto.entity.*;
+import pro.mir0n.esquire.pacMan.dto.entity.EsqAcct;
 import pro.mir0n.esquire.pacMan.acct.dto.AcctTransactionSingle;
 import pro.mir0n.esquire.pacMan.service.PacManCommands;
 import io.swagger.v3.oas.annotations.Operation;
