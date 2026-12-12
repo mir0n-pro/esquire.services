@@ -1,6 +1,28 @@
 Esquire Frameworks(tm) 2.0
 Esquire services
 
+v2.0.5-2612.1121  v2.0.5 -- T7: the socket sign-in before the upgrade, the token frame, the client certificate sign-in
+    :Feature:     the blinky server endpoint checks the sign-in before it opens the socket; a refused
+                  sign-in is answered 401 or 403, and no socket opens
+    :Feature:     a socket closes when its token runs out; a fresh token sent on the open socket keeps it
+    :Feature:     on the postern's own TLS a client certificate signs in, with no Keycloak token
+    :Feature:     blinky renews its token by itself and signs in with a client certificate (--cert, --key)
+    :Feature:     hauberk socket-tx-load renews the token on the open socket, and signs in with a client
+                  certificate when postern.keystore is set
+    :Fix:         a server fault on the socket answers with a plain text and the socket or request id; the
+                  cause stays in the log
+    :Fix:         keySmith not answering a command's claims lookup answers 503
+    :Config:      the postern asks for a client certificate on its own TLS and trusts the test client CA
+                  (BLINKY_POSTERN_TLS_CLIENT_CA); compose.postern-tls.yaml turns its TLS on in docker;
+                  postern-certs.bat makes the test certificates, and k8s-tls.bat puts the client CA in the
+                  Secret
+    :Doc:         Esquire.WebSocket.md
+                  Esquire.Auth.md
+                  Esquire.Auth.TokenPatterns.md
+                  Esquire.ContinuingDev.md
+    Components:   blinkyPostern,
+                  blinky,
+                  hauberk
 v2.0.5-2612.1023  v2.0.5 -- pacMan.lib: the account domain out of the framework
     :Refactoring: a new library, pacMan.lib, holds the account domain: the account entity, its operations,
                   its kinds and its permission; the common library names no account

@@ -1,5 +1,43 @@
 Esquire blinkyPostern Microservice
 
+12/11/2026 mir0n  v2.0.5 -- T7: the socket sign-in before the upgrade, the token frame, the client certificate sign-in
+BlinkyPosternConfig
+  - v2.0.5 -- posternSignInCheck() and posternSignInFilter() beans; posternSocketHandler() takes the
+    PosternSignInCheck in place of the JWT decoder; socketService(): a WebFluxConfigurer hands WebFlux a
+    PosternSocketService around HandshakeWebSocketService, the webSocketHandlerAdapter() bean out
+dto.TokenRenewal  (new)
+  - v2.0.5 -- created: a token frame -- the client's correlation id and the fresh token
+socket.PosternFrames
+  - v2.0.5 -- read(): a frame parsed to a map; isToken() and renewalOf() for the token frame (op token, 400 when it
+    carries no token); commandOf(Map); renewed(): the 200 answer with result.expiresAt in epoch seconds
+socket.PosternMeters
+  - v2.0.5 -- tokenSpan(): the span of a token frame, 'postern token', tag esq.op=token
+socket.PosternSession
+  - v2.0.5 -- expireWith(at, timer): one expiry timer per socket, only a later expiry replaces it, returns the expiry
+    that holds; getExpiresAt(); close() disposes the timer
+socket.PosternSignIn  (new)
+  - v2.0.5 -- created: a passed sign-in -- the login id, its expiry (the token's exp or the client certificate's end)
+    and whether a client certificate signed it in
+socket.PosternSignInCheck  (new)
+  - v2.0.5 -- created: the sign-in check for the upgrade and the token frame -- check(token), checkRenewal(token,
+    span), checkCertificate(certificate) (the subject CN is the login id); the claims from the ClaimsCache, the app
+    role required; statusOf(error): 401, 403, 503 or 500
+socket.PosternSignInFilter  (new)
+  - v2.0.5 -- created: a WebFilter on the socket path that signs in before the upgrade -- the bearer token, or the
+    client certificate when the request carries no Authorization; a pass puts the PosternSignIn in the exchange
+    attributes, a refusal answers 401 or 403 with the reason, a 5xx a fixed text with the request id
+socket.PosternSocketHandler
+  - v2.0.5 -- the sign-in out (PosternSignInFilter); the PosternSignIn comes with the WebSocket session, none closes
+    it with 1011 'not signed in'; an expiry timer closes the socket with 1008 'token expired'; the token frame:
+    PosternSignInCheck.checkRenewal() under its own span, 200 with the expiry that holds, 403 for another login id or
+    a certificate connection, a 5xx detail kept in the log; a claims TimeoutException answers 503, logged 'claims
+    timed out'; a 5xx command fault other than a ResponseStatusException answers a fixed detail with the socket id
+socket.PosternSocketService  (new)
+  - v2.0.5 -- created: a WebSocketService around the plain one -- the PosternSignIn from the exchange attributes goes
+    on to the WebSocket session attributes
+socket.SignInRefusedException
+  - v2.0.5 -- carries the HttpStatus (401 or 403): the constructors take it, getStatus()
+
 12/10/2026 mir0n  v2.0.5 -- pacMan.lib: the account domain out of the framework
 socket.PosternFrames
   - v2.0.5 -- BIZ_OP_ACCT from PacManConstants (pacMan.lib)

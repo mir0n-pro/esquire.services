@@ -12,15 +12,20 @@
  * 11/29/2026 mir0n  v2.0.4 -- statusOf(): the answer body's status, 502 when it has none; answer() reads it
  * 11/29/2026 mir0n  v2.0.4 -- SocketCommand from blinkyPostern.dto
  * 12/10/2026 mir0n  v2.0.5 -- BIZ_OP_ACCT from PacManConstants (pacMan.lib)
+ * 12/11/2026 mir0n  v2.0.5 -- read(): a frame parsed to a map; isToken() and renewalOf() for the token frame (op token,
+ *                   400 when it carries no token); commandOf(Map); renewed(): the 200 answer with result.expiresAt in
+ *                   epoch seconds
  */
 
 package pro.mir0n.esquire.blinkyPostern.socket;
 
 import pro.mir0n.esquire.blinkyPostern.dto.SocketCommand;
+import pro.mir0n.esquire.blinkyPostern.dto.TokenRenewal;
 import pro.mir0n.esquire.pacMan.PacManConstants;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import pro.mir0n.esquire.common.EsqConstants;
 
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -40,6 +45,10 @@ public class PosternFrames {
     public static final String PROBLEM        = "problem";
     public static final String INNER_MS       = "innerMs";
     public static final String OUTER_MS       = "outerMs";
+    public static final String TOKEN          = "token";
+    public static final String EXPIRES_AT     = "expiresAt";
+
+    public static final String OP_TOKEN = "token";
 
     private final ObjectMapper mapper;
 
@@ -48,17 +57,40 @@ public class PosternFrames {
     }
 
     @SuppressWarnings("unchecked")
-    public SocketCommand commandOf(String text) {
-        Map<String, Object> frame;
+    public Map<String, Object> read(String text) {
+        Map<String, Object> ret;
         try {
-            frame = mapper.readValue(text, Map.class);
+            ret = mapper.readValue(text, Map.class);
         } catch (Exception e) {
             throw new BadFrameException(400, null, "the frame is not a JSON object");
         }
-        String correlationId = stringOf(frame.get(CORRELATION_ID));
+        String correlationId = stringOf(ret.get(CORRELATION_ID));
         if (correlationId == null || correlationId.isBlank()) {
             throw new BadFrameException(400, null, "correlationId is required");
         }
+        return ret;
+    }
+
+    public boolean isToken(Map<String, Object> frame) {
+        return OP_TOKEN.equals(stringOf(frame.get(OP)));
+    }
+
+    public TokenRenewal renewalOf(Map<String, Object> frame) {
+        String correlationId = stringOf(frame.get(CORRELATION_ID));
+        String token = stringOf(frame.get(TOKEN));
+        if (token == null || token.isBlank()) {
+            throw new BadFrameException(400, correlationId, "token is required");
+        }
+        return new TokenRenewal(correlationId, token);
+    }
+
+    public SocketCommand commandOf(String text) {
+        return commandOf(read(text));
+    }
+
+    @SuppressWarnings("unchecked")
+    public SocketCommand commandOf(Map<String, Object> frame) {
+        String correlationId = stringOf(frame.get(CORRELATION_ID));
         String op = stringOf(frame.get(OP));
         if (!PacManConstants.BIZ_OP_ACCT.equals(op)) {
             throw new BadFrameException(403, correlationId,
@@ -104,6 +136,19 @@ public class PosternFrames {
             ret = number.intValue();
         }
         return ret;
+    }
+
+    //xxx: expiresAt in epoch seconds, as the token's own exp
+    public String renewed(String correlationId, Instant expiresAt) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        if (expiresAt != null) {
+            result.put(EXPIRES_AT, expiresAt.getEpochSecond());
+        }
+        Map<String, Object> frame = new LinkedHashMap<>();
+        frame.put(CORRELATION_ID, correlationId);
+        frame.put(STATUS, 200);
+        frame.put(RESULT, result);
+        return write(frame);
     }
 
     public String error(String correlationId, int status, String title, String detail) {

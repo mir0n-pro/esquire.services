@@ -6,6 +6,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -26,6 +28,26 @@ class BlinkyFramesTest {
         assertEquals("11", frame.get("id"));
         assertFalse(frame.containsKey("cmd"));
         assertEquals(5, ((Map<String, Object>) frame.get("fields")).get("amount"));
+    }
+
+    @Test
+    @DisplayName("a token frame carries the correlation id, op token and the token")
+    @SuppressWarnings("unchecked")
+    void tokenFrame() throws Exception {
+        Map<String, Object> frame = new ObjectMapper().readValue(frames.tokenFrame("t-1", "a.b.c"), Map.class);
+        assertEquals(Map.of("correlationId", "t-1", "op", "token", "token", "a.b.c"), frame);
+    }
+
+    @Test
+    @DisplayName("the expiry is read from the token's exp claim; -1 when there is none or it is not a JWT")
+    void expiryOf() {
+        String payload = Base64.getUrlEncoder().withoutPadding()
+                .encodeToString("{\"exp\":1893456000,\"sub\":\"s\"}".getBytes(StandardCharsets.UTF_8));
+        assertEquals(1893456000L, frames.expiryOf("h." + payload + ".sig"));
+        String noExp = Base64.getUrlEncoder().withoutPadding()
+                .encodeToString("{\"sub\":\"s\"}".getBytes(StandardCharsets.UTF_8));
+        assertEquals(-1L, frames.expiryOf("h." + noExp + ".sig"));
+        assertEquals(-1L, frames.expiryOf("not-a-token"));
     }
 
     @Test

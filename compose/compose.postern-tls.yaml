@@ -1,0 +1,16 @@
+# The postern's own TLS with client certificates, on docker: an overlay ON TOP of compose.yaml for a test, never
+# part of the normal stack (docker serves ws:// on 7071). It turns on the profile tls and mounts the files
+# blinkyPostern\postern-certs.bat makes; the socket becomes wss://localhost:7071/socket, a token or a client
+# certificate signs in.
+#
+#   Enable:  docker compose -f compose.yaml -f compose.postern-tls.yaml up -d --no-deps --force-recreate blinky-postern
+#   Revert:  docker compose up -d --no-deps --force-recreate blinky-postern      (back to ws://)
+services:
+  blinky-postern:
+    environment:
+      - SPRING_PROFILES_ACTIVE=tls
+    volumes:
+      - type: bind
+        source: ${LOCALAPPDATA}/esquire/postern-tls
+        target: /etc/esquire-tls
+        read_only: true

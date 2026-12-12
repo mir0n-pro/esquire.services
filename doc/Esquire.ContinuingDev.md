@@ -283,6 +283,13 @@ right order -- `AXRod` the feed before the pool, so the transport is still open 
 **What it also settles.** `MessagingBus.close()` says *"in-flight work drains"* in its javadoc; that is true of
 the pool and false of the feed. The contract and the sentence would agree again.
 
+**Where the code lives now.** The queue classes left this repository in v2.0.0. `BoundedQueueRig` and
+`WorkerPool` are in Armoury ([Armoury.Utils.md](https://github.com/mir0n-pro/armoury/blob/develop/doc/Armoury.Utils.md)), `AMonadY` in Armoury's Taijitu, and `AXRod` in
+Herald. So the drain lands in Armoury and Herald first, as releases of their own; `MoveQueueManager` (enyMan)
+and `KcIdentityGateway` (kcMaster) then use it here. Herald's backlog asks the same question for the transmit
+feed, whether "stopped at shutdown" is a drain rather than a drop: item 5 of
+[Herald.MessagingBus.ContinuingDev.md](https://github.com/mir0n-pro/herald/blob/main/doc/Herald.MessagingBus.ContinuingDev.md).
+
 **Raised by:** fresh-mind audit round 4, M3, generalised on 2026-08-26 -- the finding is about how a
 QUEUE is shut down, not about a transport, and it is the same question in every queue the system owns.
 
@@ -325,6 +332,9 @@ move, which is ordinary traffic.
   with the subclass naming the event types that count.
 - The three defaults: burst threshold, quiet window, cooldown.
 
+**Where the code lives now.** `ATaijituRig` is in Armoury's Taijitu ([Armoury.Taijitu.md](https://github.com/mir0n-pro/armoury/blob/develop/doc/Armoury.Taijitu.md)); bizTree
+keeps `BizTreeDirectorTaijitu`. A generic burst trigger would be an Armoury change; a bizTree policy stays here.
+
 **Raised:** 2026-08-26 -- and recorded with the verdict on it: this is a windmill. No move has
 been shown to leave the cache wrong since the path broadcast started carrying both change numbers, so the item
 defends a class of error that has not been observed. It is written down because it costs the design nothing to
@@ -361,6 +371,10 @@ position the CHECKSUM occupies, and there is no scan left to time out.
   the digest is never half-applied against the rows it describes.
 - **`LOAD` builds it and `CLEAR` resets it.** A freshly loaded shadow has to arrive with the total already
   summed over the rows the loader inserted, or its first sweep compares a value against a scan.
+
+**Where the code lives now.** The CHECKSUM command and `checksumExec` are in Armoury's Taijitu (`AMonad`,
+[Armoury.Taijitu.md](https://github.com/mir0n-pro/armoury/blob/develop/doc/Armoury.Taijitu.md)); the digest SQL is bizTree's. The kept digest changes both: the monad
+contract in Armoury and the cache SQL here.
 
 **Raised by:** fresh-mind audit round 4, N7 (2026-08-26). The finding as written does not hold -- the
 CHECKSUM rides the same single-threaded queue as the events, so the order of the two submits cannot skew
@@ -514,6 +528,40 @@ or `EsqAcctRepository.acctPath` -- are named in an explicit allow-list: one file
 
 **Services:** every module with repositories -- `bizTree`, `enyMan`, `keySmith`, `pacMan` -- with the test
 living beside the shared request context in `common`, or in a test module of its own.
+
+### CD-36: The money dialogs that stayed half drawn are closed, with a recheck if they return
+
+**Closed, not solved.** The e2e spec `11-deposit` runs the whole money flow on one page: a deposit, a
+withdrawal, a deposit for the transfer, the transfer, and a withdrawal. It failed in two ways.
+
+- **A half-drawn dialog.** The Transfer dialog opened, but its labels read ":" and the amount and rate inputs
+  never showed. The Explorer runs without zone.js, and `EsqAcctDialog` set its fields in a promise callback
+  that asked for no redraw. `markForCheck()` was added there. After that the spec still failed 2 times in
+  20 runs right after a frontend rebuild, and in both the dictionary request never reached the backend. So
+  the missing redraw was not the whole story.
+- **A dark backdrop over the Deposit dialog.** Once, in a k8s pipeline run. A second dialog lay over the
+  filled-in Deposit dialog for 60 seconds. Which dialog it was is not known: the snapshot was lost. Three
+  dialogs can open there, each with a dark backdrop: the "Confirm" dialog (also opened by the Enter key),
+  a "Validation Error" dialog, and the account picker's "Load Error" dialog.
+
+**Why it is closed.** Neither failure has come back. The money flow passed 0 failures in 50 runs, then in
+15, then in every full suite run on docker and local k8s, then in 15 runs of the spec with no retries. A
+failure that does not happen gives nothing to read.
+
+**The cost of closing it.** If the cause is real, it is still in the code. The next failure is the only
+evidence there will be.
+
+**What to do if it returns.** Keep the run's `test-results` before anything else clears them: a later e2e run
+deletes the folder. Then loop the spec with traces kept on failure:
+`npx playwright test 11-deposit --repeat-each=20 --retries=0 --trace=retain-on-failure`. The trace shows
+which dialog lies on top, and whether the dictionary request left the browser.
+
+**A lead, not a cause (2026-12-11).** Spec 14 fakes a failed load. Its trace shows the shape: the dialog that
+asked stays open, and a "Load Error" dialog opens on top of it with its own dark backdrop. The 11-29 failure
+had the same shape, a dark backdrop over a dialog that was filled in. The account picker's "Load Error" is one
+of the three candidates above. If the failure returns, check first whether a load failed just before it.
+
+**Raised:** 2026-11-26, during v2.0.4. **Closed:** 2026-12-11, during v2.0.5.
 
 ---
 
@@ -854,11 +902,39 @@ the test fails.
 **The failure snapshot misleads.** Playwright shows the page that `afterAll` signed in, not the page that
 hung. That page reads "Super Vizor", signed in, and looks like a sign-in that skipped Keycloak.
 
+**Seen again in v2.0.5** (Keycloak 26.6.0, docker classic and compact). Spec 25 failed at its sign-in four
+times in two days, each time in a full suite run, never when the spec ran alone. The step varied: the login
+hint, the Keycloak URL, the name bar. The failing runs were the slow ones, most of them the first run after
+a rebuild. Alone, the spec passed 46 times in a row.
+
+**What a network log showed.** Chromium can write its own network log, with no recorder in the page. A
+wrapper of `playwright.config.ts` adds the launch argument `--log-net-log=<file>`, with one file per worker
+process, so a worker that restarts after a failure does not overwrite the failing one. Three full suite runs
+on a freshly rebuilt docker classic, with no retries:
+
+- Spec 25 passed in all three. Its stall was not caught.
+- Spec 01 failed twice, in the first seconds after the rebuild, and the log shows the shape of the stall.
+  The connection to `[::1]:4200` opens at once. The request goes out. No answer comes back. After exactly
+  30.0 seconds the connection is reset (Windows error 10054). The server behind the port logs nothing.
+- `ng serve` printed its address at 05:59:31. A request 33 seconds later still stalled. The next test, 30
+  seconds after that, was served.
+- The other 35,133 requests of the three runs had no reset and no answer slower than 5 seconds.
+
+So a forwarded port can accept a connection and hold it with no answer while the stack is still warming up.
+The same reset hit the CI run on local k8s on 2026-12-11, while the docker stack was starting beside it:
+ingress-nginx logged no request at all in that window. Spec 25's stall fits this shape: no answer, nothing
+logged, a fixed timeout. That is a match in shape, not a proof. Its failing request goes to Keycloak on port
+8081, about two minutes into a run, not to the frontend's first page.
+
+**What to do next time it fails.** Run the full suite with the network log on, and keep the log of the run
+that fails. Find the spec 25 request that waited 30 seconds, and its host and port. If it is a forwarded
+port that held a connection, the cause is in how the stack is reached, not in Keycloak.
+
 **What to do on the next Keycloak update.** Run spec 25 thirty times with no retries, before and after the
 update: `npx playwright test 25-oauth --repeat-each=30 --retries=0`. If the rate changes, the update moved
-it. If it stays, the cause is on our side, and a Chromium network log of a failing run is the next step.
+it. If it stays, the cause is on our side.
 
-**Raised:** 2026-11-27, during v2.0.4.
+**Raised:** 2026-11-27, during v2.0.4. **Network log:** 2026-12-11, during v2.0.5.
 
 ---
 
@@ -916,6 +992,14 @@ The Explorer still sends every money command over REST. The browser could open t
 - explorer `backend` and `frontend`; a TypeScript client with the same interface as blinky's `IBlinkyClient`.
 
 What it would cost: a second path for the same commands in the browser, and a socket held per open Explorer tab.
+Two more costs come from how the postern signs in:
+
+- The browser cannot read a refused sign-in. The postern answers 401 or 403 in place of the upgrade, and a
+  browser sees only that the socket failed, not why.
+- The socket closes with 1008 when its token runs out. The browser holds no token, so it cannot send a token
+  frame. The BFF holds the token, so it would have to put a token frame with a fresh token into the socket's
+  stream before the old one runs out.
+
 What it would give: the money dialogs could send several commands without waiting for each answer.
 
 ### CD-24 -- Biz-domain isolation: the account's fast state kept apart from the account as an entity
@@ -979,6 +1063,9 @@ The accounting engine redesigned around per-account concurrency and an open, mes
 - Replication thread(s) for account-change events (logs, account, transaction); `xyRay -> Kafka (or any fan-out
   stream) -> xxRay -> (esq2025, logs, transactions)`.
 - **Messaging-only access to pacMax**, and a **WebSocket / async-media facade** (open architecture) as its front.
+  The messaging half exists since v2.0.1: paacMan runs pacMan's code and takes the account commands from the
+  gateway over Herald's request/response bus instead of HTTP. It is a messaging front for today's processor; the
+  processor this item redesigns (a thread per account, the ring, the object DB) is not built.
   The WebSocket half exists since v2.0.4, as its own service rather than in the BFF: blinkyPostern takes money
   commands over a socket and sends them on the bus ([Esquire.WebSocket.md](Esquire.WebSocket.md)). The browser
   on that socket is CD-35.

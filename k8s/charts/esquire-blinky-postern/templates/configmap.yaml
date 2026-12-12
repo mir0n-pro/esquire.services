@@ -51,3 +51,4 @@ data:
   BLINKY_POSTERN_SERVICE_TIMES:             {{ .Values.socket.serviceTimes | quote }}
   BLINKY_POSTERN_TLS_CERT:                  {{ printf "file:%s/tls.crt" .Values.tls.mountPath | quote }}
   BLINKY_POSTERN_TLS_KEY:                   {{ printf "file:%s/tls.key" .Values.tls.mountPath | quote }}
+  BLINKY_POSTERN_TLS_CLIENT_CA:             {{ printf "file:%s/ca.crt" .Values.tls.mountPath | quote }}

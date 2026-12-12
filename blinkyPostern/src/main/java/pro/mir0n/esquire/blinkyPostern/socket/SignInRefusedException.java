@@ -7,21 +7,32 @@
  *
  *  History:
  * 11/27/2026 mir0n  v2.0.4 -- created: a sign-in the postern refuses; the message is the close reason
+ * 12/11/2026 mir0n  v2.0.5 -- carries the HttpStatus (401 or 403): the constructors take it, getStatus()
  */
 
 package pro.mir0n.esquire.blinkyPostern.socket;
 
+import org.springframework.http.HttpStatus;
+
 /**
- * A sign-in the postern refuses: no token, a token that does not check out, or a caller without the app role.
- * The socket is closed with the message as the reason.
+ * A sign-in the postern refuses: no token, a token that does not check out (401), or a caller without the app
+ * role (403). The upgrade request is answered with the status and the message.
  */
 public class SignInRefusedException extends RuntimeException {
 
-    public SignInRefusedException(String message) {
+    private final HttpStatus status;
+
+    public SignInRefusedException(HttpStatus status, String message) {
         super(message);
+        this.status = status;
     }
 
-    public SignInRefusedException(String message, Throwable cause) {
+    public SignInRefusedException(HttpStatus status, String message, Throwable cause) {
         super(message, cause);
+        this.status = status;
+    }
+
+    public HttpStatus getStatus() {
+        return status;
     }
 }

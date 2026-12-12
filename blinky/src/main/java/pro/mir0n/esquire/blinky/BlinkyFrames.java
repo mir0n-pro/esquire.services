@@ -9,6 +9,8 @@
  * 11/27/2026 mir0n  v2.0.4 -- created: the JSON text frames, the client's side -- commandFrame() and answerOf(),
  *                   the field names of blinkyPostern
  * 11/29/2026 mir0n  v2.0.4 -- the frame types from blinky.dto
+ * 12/11/2026 mir0n  v2.0.5 -- tokenFrame(): the op token frame; expiryOf(): the token's exp claim, read with no
+ *                   signature check, -1 when none
  */
 
 package pro.mir0n.esquire.blinky;
@@ -17,6 +19,7 @@ import pro.mir0n.esquire.blinky.dto.BlinkyCommand;
 import pro.mir0n.esquire.blinky.dto.BlinkyAnswer;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -36,6 +39,10 @@ public class BlinkyFrames {
     public static final String PROBLEM        = "problem";
     public static final String INNER_MS       = "innerMs";
     public static final String OUTER_MS       = "outerMs";
+    public static final String TOKEN          = "token";
+
+    public static final String OP_TOKEN = "token";
+    private static final String EXP = "exp";
 
     private final ObjectMapper mapper = new ObjectMapper();
 
@@ -58,6 +65,40 @@ public class BlinkyFrames {
             ret = mapper.writeValueAsString(frame);
         } catch (Exception e) {
             throw new BlinkyException("the command cannot be written as JSON", e);
+        }
+        return ret;
+    }
+
+    public String tokenFrame(String correlationId, String token) {
+        Map<String, Object> frame = new LinkedHashMap<>();
+        frame.put(CORRELATION_ID, correlationId);
+        frame.put(OP, OP_TOKEN);
+        frame.put(TOKEN, token);
+        String ret;
+        try {
+            ret = mapper.writeValueAsString(frame);
+        } catch (Exception e) {
+            throw new BlinkyException("the token frame cannot be written as JSON", e);
+        }
+        return ret;
+    }
+
+    //xxx: the token's own exp claim, read without a signature check -- only to know when to renew; -1 when the
+    // token carries none or is not a JWT
+    @SuppressWarnings("unchecked")
+    public long expiryOf(String token) {
+        long ret = -1;
+        String[] parts = token.split("\\.");
+        if (parts.length == 3) {
+            try {
+                byte[] payload = Base64.getUrlDecoder().decode(parts[1]);
+                Object exp = mapper.readValue(payload, Map.class).get(EXP);
+                if (exp instanceof Number n) {
+                    ret = n.longValue();
+                }
+            } catch (Exception e) {
+                ret = -1;
+            }
         }
         return ret;
     }

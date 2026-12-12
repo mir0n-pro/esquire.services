@@ -2,10 +2,14 @@ package pro.mir0n.esquire.blinky;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import picocli.CommandLine;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -48,5 +52,22 @@ class BlinkyCliTest {
     @DisplayName("an unknown option is a usage error, exit 2")
     void unknownOption() {
         assertEquals(2, run("--login", "a", "--nope"));
+    }
+
+    @Test
+    @DisplayName("--cert without --key: the client cannot run, exit 2, and the message says why")
+    void certificateNeedsKey(@TempDir Path dir) throws Exception {
+        Path empty = Files.createFile(dir.resolve("none.txt"));
+        assertEquals(2, run("--cert", "c.crt", "--socket", "wss://localhost:1/socket", "--file", empty.toString()));
+        assertTrue(err.toString().contains("--key"), err.toString());
+    }
+
+    @Test
+    @DisplayName("--key without --cert: refused, exit 2, before any sign-in")
+    void keyNeedsCertificate(@TempDir Path dir) throws Exception {
+        Path empty = Files.createFile(dir.resolve("none.txt"));
+        assertEquals(2, run("--client", "svc", "--key", "k.pem", "--socket", "ws://localhost:1/socket", "--file",
+                empty.toString()));
+        assertTrue(err.toString().contains("--key goes with --cert"), err.toString());
     }
 }

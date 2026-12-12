@@ -887,6 +887,7 @@ services:
       # the postern's own TLS, read only under the profile tls (the k8s loadBalancer edge); docker stays ws://
       - BLINKY_POSTERN_TLS_CERT=file:/etc/esquire-tls/tls.crt
       - BLINKY_POSTERN_TLS_KEY=file:/etc/esquire-tls/tls.key
+      - BLINKY_POSTERN_TLS_CLIENT_CA=file:/etc/esquire-tls/ca.crt
       - BLINKY_POSTERN_APP_ROLE=BLINKY
       - BLINKY_POSTERN_SOCKET_PATH=/socket
       - MANAGEMENT_SERVER_PORT=8090

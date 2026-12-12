@@ -145,6 +145,8 @@ management:
 # (SPRING_PROFILES_ACTIVE=tls), the socket becomes wss://. Without the profile the bundle is not defined at all:
 # Boot reads a bundle's files at startup, even with server.ssl off. The files are watched and a renewed
 # certificate is taken without a restart. Actuator stays plain on its own port.
+# A client certificate is asked for, not required (client-auth want): a token client sends none. One signed by
+# the client CA below signs in as its subject CN; with no Authorization header it is the sign-in.
 spring:
   config:
     activate:
@@ -157,9 +159,12 @@ spring:
           keystore:
             certificate: ${BLINKY_POSTERN_TLS_CERT:file:/etc/esquire-tls/tls.crt}
             private-key: ${BLINKY_POSTERN_TLS_KEY:file:/etc/esquire-tls/tls.key}
+          truststore:
+            certificate: ${BLINKY_POSTERN_TLS_CLIENT_CA:file:/etc/esquire-tls/ca.crt}
 server:
   ssl:
     bundle: postern
+    client-auth: want
 management:
   server:
     ssl:

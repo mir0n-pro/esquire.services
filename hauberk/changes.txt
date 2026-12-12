@@ -1,5 +1,22 @@
 hauberk changes
 
+12/11/2026 mir0n  v2.0.5 -- T7: the socket sign-in before the upgrade, the token frame, the client certificate sign-in
+chain.SocketOpen
+  - v2.0.5 -- the probe frame out -- a refused sign-in answers 401 or 403 in place of the upgrade; with
+    postern.keystore set, the connect drops the Authorization header (ignoreProtocolHeaders) and signs in with the
+    certificate
+chain.SocketRenew  (new)
+  - v2.0.5 -- created: ifDue -- a token frame with a fresh Test Driver token on the open socket, checked for 200 and
+    result.expiresAt; due on the first pass, then 60 s before the expiry or halfway through what is left; never with
+    the certificate sign-in
+cli.EsqRunCommand
+  - v2.0.5 -- certificateToGatling(): with postern.keystore set, hands Gatling its TLS key store
+    (gatling.ssl.keyStore.file, type PKCS12, the password from postern.keystore.password) before the run
+config.EsqHauberkConfig
+  - v2.0.5 -- KEY_POSTERN_KEYSTORE, KEY_POSTERN_KEYSTORE_PASSWORD; POSTERN_KEYSTORE (postern.keystore, optional)
+simulations.LoadScenarios
+  - v2.0.5 -- SOCKET_TX: SocketRenew.ifDue at the top of each loop pass
+
 11/28/2026 mir0n  v2.0.4 -- the socket tx load over blinkyPostern
 chain.SocketFrames  (new)
   - v2.0.4 -- created: what the socket chains share -- newCorrelationId (cid), money() the esq-acct frame on kind

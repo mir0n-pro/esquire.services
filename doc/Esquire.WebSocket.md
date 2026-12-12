@@ -63,25 +63,55 @@ gateway does the same for the explorer, so both gates share one paacMan.
 ## Signing in happens once, on the upgrade request
 
 A WebSocket starts as an HTTP request that asks to "upgrade" the connection. The postern reads the token from
-that request.
+that request and signs the caller in before it answers. Only a caller who passes gets the upgrade.
 
 1. The client asks Keycloak for a token. A person uses a login id and password on the client `esq-socket`. A
    service account uses its client id and secret.
 2. The client opens the socket with the header `Authorization: Bearer <token>`.
 3. The postern checks the token against Keycloak's public keys. It reads the login id from the token.
 4. The postern asks keySmith for the user's claims and keeps them in a cache.
-5. If the claims hold the role `BLINKY`, the socket stays open. If not, the postern closes it.
+5. If the claims hold the role `BLINKY`, the postern upgrades the connection and the socket opens. If not, it
+   answers the request with an HTTP error, and no socket opens.
 
 The postern never sees a password. It sees only the token, and the token carries only the login id. The roles
 come from keySmith, as they do for the gateway.
 
-A refused sign-in looks like this to the client: the upgrade succeeds, and then the socket closes at once.
+A refused sign-in is a plain HTTP answer in place of the upgrade. The reason is in the body, as text.
 
-| close code | meaning |
+| status | meaning |
 |---|---|
-| 1008 (policy violation) | the sign-in was refused: no token, a bad token, no login id, or no `BLINKY` role; the reason is in the close frame |
-| 1011 (server error) | the sign-in could not be checked: for example keySmith or the Keycloak keys could not be reached |
-| 1000 (normal) | the client or the server closed the socket on purpose |
+| 401 | no token, a bad token, a token with no login id, or a login id with no access profile |
+| 403 | the claims hold no `BLINKY` role |
+| 503 | the sign-in could not be checked: keySmith did not answer, the bus is down, or the Keycloak keys could not be reached |
+| 502, 500 | keySmith gave an answer the postern could not read, or the postern failed on its own |
+
+A 5xx answer says only that the server could not finish the sign-in, with the request id. The cause is in the
+postern's log under that id: it can name internal hosts, so it does not go to the client.
+
+A client certificate is the other way in, where the postern serves TLS itself (the profile `tls`, below). The
+client presents the certificate in the TLS handshake, and the upgrade request carries no `Authorization`
+header. The handshake checks that a known client CA signed the certificate and that it has not expired; a
+certificate from another CA ends the handshake. The postern then takes the login id from the certificate's
+subject CN and goes on from step 4: the claims from keySmith, the `BLINKY` role, the same statuses. Keycloak
+takes no part. When a request carries both, the token signs in.
+
+The certificate's end date plays the token's expiry: the postern closes the socket at that moment with 1008.
+Such a connection takes no token frame (403): a token would move that end, earlier or past it. A certificate
+is not checked for revocation; a user removed or a role taken away is refused on the next command by the
+claims.
+
+The cost is on the browser side. A browser does not show the status of a refused upgrade to the page. `blinky`
+and hauberk read it, and the explorer does not use the socket.
+
+Once the socket is open, a close code says how it ended. 1000 (normal) means the client or the server closed it
+on purpose. 1008 (policy violation) with the reason `token expired` means the token ran out.
+
+The token sets how long the socket lives. The postern keeps the token's expiry and closes the socket at that
+moment, idle or not. A client that wants to stay sends a fresh token on the open socket before then, in a token
+frame (below). The postern checks it the same way as at sign-in and requires the same login id. A pass moves the
+expiry, only ever later: of two token frames checked out of order, the later expiry holds. The socket and the
+commands waiting on it stay. A refused token changes nothing, and the socket still closes at the old expiry. The cost is one Keycloak token request and one claims check per token life, per
+socket.
 
 The claims stay current while the socket is open. When keySmith or enyMan changes a user, they send an
 eviction on the claims bus. Every postern replica drops that user's claims, and the next command reads them
@@ -89,7 +119,7 @@ again. A role taken away shows on the next command as a 403, on the same socket.
 
 ## One command, from frame to answer
 
-![The sequence. Sign-in, once per socket: blinky asks Keycloak for a token, opens the socket with it, the postern checks it on Keycloak's keys and takes the claims from keySmith on the bus; with no BLINKY role or a bad token, the socket is closed with code 1008. Then for each command: blinky sends a frame, the postern checks it, puts a command on esquire.rr.request with a fresh bus id, the answer comes back to this replica's rod id, and the postern sends the answer frame. Many commands overlap, and the client matches the answers by correlationId.](img/ws-sign-in-and-command.svg)
+![The sequence. Sign-in, once per socket: blinky asks Keycloak for a token, opens the socket with it, the postern checks it on Keycloak's keys and takes the claims from keySmith on the bus; with no BLINKY role or a bad token, the postern answers 401 or 403 and does not upgrade. Then for each command: blinky sends a frame, the postern checks it, puts a command on esquire.rr.request with a fresh bus id, the answer comes back to this replica's rod id, and the postern sends the answer frame. Many commands overlap, and the client matches the answers by correlationId. On the postern's own TLS a client certificate can sign in instead, with no token. To stay open, blinky sends a token frame with a fresh token for the same login id before the old one runs out; the postern checks it the same way and answers 200 with the expiry that holds, or refuses it and keeps the old expiry; a certificate connection takes no token frame (403). At the expiry the postern closes the socket with 1008 token expired.](img/ws-sign-in-and-command.svg)
 
 Here is what happens to one frame.
 
@@ -137,20 +167,32 @@ An answer:
 An error with no command behind it, for example a frame that is not JSON, has `status` and `problem`, and a
 `correlationId` when the frame had one.
 
+A token frame, and its answer:
+
+```json
+{"correlationId":"t-1","op":"token","token":"<a fresh access token>"}
+{"correlationId":"t-1","status":200,"result":{"expiresAt":1797100000}}
+```
+
+`expiresAt` is the expiry that holds now, in epoch seconds, as in the token's own `exp`. A refused token answers
+401 (not valid, no login id, no access profile), 403 (no `BLINKY` role, a token for another login id, or a
+connection a client certificate signed in) or a 5xx (503 when keySmith or the Keycloak keys could not be
+reached), with a `problem`; a 5xx names only the socket.
+
 The statuses a client can see:
 
 | status | when |
 |---|---|
 | 200 | done |
 | 400 | a bad frame: not JSON, no `correlationId`, no `kind` or `id`, `fields` not an object; or a field paacMan rejects |
-| 403 | not a money command, or the user has lost the right |
+| 403 | not a money command (and not a token frame), or the user has lost the right |
 | 404 | the account is outside the user's root path |
 | 409 | the same `correlationId` is already waiting on this socket |
 | 429 | over the per-socket limit, and no place freed up within the set wait |
-| 500 | an error with no better status |
+| 500 | an error with no better status; the answer names only the socket, and the cause is in the postern's log |
 | 502 | paacMan's answer had no status |
 | 503 | the bus or keySmith could not be reached, or the replica already has too many commands waiting |
-| 504 | no answer within the time limit |
+| 504 | paacMan gave no answer within the time limit; the answer names only the socket |
 
 ## Many commands can wait at once, up to a limit
 
@@ -226,10 +268,22 @@ For the load balancer way on local k8s, make the certificate first:
 blinkyPostern\k8s-tls.bat
 ```
 
-It makes a self-signed certificate for `blinky.esquire.localhost` and `localhost`, valid 30 days. It loads it
-into the cluster as the Secret `esquire-blinky-postern-tls`. It also writes `truststore.p12` for a Java client.
-The files stay in `%LOCALAPPDATA%\esquire\postern-tls`, outside the source trees, so the key never reaches git.
-Run it again to renew: the postern picks up a new certificate without a restart.
+It runs `blinkyPostern\postern-certs.bat`, which makes every file for a test, valid 30 days:
+
+- a self-signed server certificate for `blinky.esquire.localhost` and `localhost`, and `truststore.p12` for a
+  Java client;
+- a test client CA, and a client certificate and key per login id (CN = the login id): `mainadmin`,
+  `merchant` and the Test Driver `esq-hauberk@mir0n.pro` by default, or the login ids given to it;
+- the Test Driver's certificate once more as a PKCS12 keystore for hauberk, under `postern.keystore.password`
+  from `hauberk.properties`.
+
+`k8s-tls.bat` then loads the server certificate, its key and the client CA into the cluster as the Secret
+`esquire-blinky-postern-tls`. The files stay in `%LOCALAPPDATA%\esquire\postern-tls`, outside the source trees,
+so no key reaches git. Run it again to renew: the postern picks up the new files without a restart.
+
+Docker serves plain `ws://`. For a test of TLS and the certificate sign-in on docker, run
+`postern-certs.bat`, then lay the overlay `compose.postern-tls.yaml` over the stack (in `compose\` or
+`compose-compact\`); its head says how, and how to go back. The socket is then `wss://localhost:7071/socket`.
 
 Docker Desktop publishes a LoadBalancer Service's port on the host's localhost. That is why the address is
 `blinky.esquire.localhost:7443` and not the MetalLB address. Port 7071 on the host belongs to compose.
@@ -265,7 +319,7 @@ variables.
 | `esq.blinky-postern.app-role` | `BLINKY_POSTERN_APP_ROLE` | `BLINKY` | the role a caller needs |
 | `esq.blinky-postern.jwk-set-uri` | `KEYCLOAK_HOST`, `KEYCLOAK_PORT`, `KEYCLOAK_PATH`, `KEYCLOAK_REALM` | `keycloak`, 8080, none, `esquire` | where the token's keys are read |
 | `oauth.cache-idle-ms` | `BLINKY_POSTERN_OAUTH_CACHE_IDLE_MS` | 60000 | how long unused claims stay in the cache |
-| `oauth.claims-timeout-seconds` | `BLINKY_POSTERN_OAUTH_CLAIMS_TIMEOUT_S` | 5 | the wait for keySmith's claims, then the socket is closed with 1011 |
+| `oauth.claims-timeout-seconds` | `BLINKY_POSTERN_OAUTH_CLAIMS_TIMEOUT_S` | 5 | the wait for keySmith's claims, then the sign-in, or a command, answers 503 |
 | `oauth.claims-max-pending` | `BLINKY_POSTERN_OAUTH_CLAIMS_MAX_PENDING` | 10000 | claims lookups waiting per replica |
 | `oauth.claims-sweep-ms` | `BLINKY_POSTERN_OAUTH_CLAIMS_SWEEP_MS` | 500 | how often the waiting lookups are checked for time |
 | `biz-bus.timeout-seconds` | `BLINKY_POSTERN_BIZ_TIMEOUT_S` | 30 | the wait for paacMan's answer, then 504 |
@@ -287,9 +341,11 @@ TLS is a second section of `application.yml`, read only under the Spring profile
 |---|---|---|
 | the certificate | `BLINKY_POSTERN_TLS_CERT` | `file:/etc/esquire-tls/tls.crt` |
 | the key | `BLINKY_POSTERN_TLS_KEY` | `file:/etc/esquire-tls/tls.key` |
+| the client CA | `BLINKY_POSTERN_TLS_CLIENT_CA` | `file:/etc/esquire-tls/ca.crt` |
 
 `SPRING_PROFILES_ACTIVE=tls` turns it on. The postern then serves `wss://` on its port, from a PEM bundle that
-is watched for changes. Actuator stays plain HTTP on 8090, so the health checks and the metrics scrape do not
+is watched for changes. It asks each client for a certificate signed by the client CA, and does not require
+one (`client-auth: want`), so a token client connects as before. Actuator stays plain HTTP on 8090, so the health checks and the metrics scrape do not
 change.
 
 The setting is a profile for a reason. Spring Boot reads a bundle's files at startup even when TLS is off,
@@ -365,15 +421,34 @@ The postern has its own meters, scraped like every service's:
 | meter | what it counts |
 |---|---|
 | `esq.postern.sockets` | sockets open now |
-| `esq.postern.commands.total` (tags `op`, `status`) | commands answered, by status |
-| `esq.postern.outer` (tag `op`) | the time from frame in to answer out |
+| `esq.postern.commands.total` (tags `op`, `status`) | frames answered, by status; token frames under `op` `token` |
+| `esq.postern.outer` (tag `op`) | the time from frame in to answer out, token frames too |
 | `esq.postern.inner` (tag `op`) | the bus round trip, from the send to paacMan's answer |
 | `esq.biz.postern.oauth.total` (tag `result`) | the claims cache: `hit`, `miss`, or `stale` |
 
 Each command is also a span in the trace. Its trace id is the bus id, so one command can be followed from the
-postern to paacMan and back. A command whose socket closed first ends its span as `cancelled`.
+postern to paacMan and back. A command whose socket closed first ends its span as `cancelled`. Each token frame
+is a span of its own, `postern token`, with the claims lookup under it.
 
-The postern's log lines start with `POSTERN |`: `open`, `refused`, `dropped`, `held`, `command failed`.
+The postern's log lines start with `POSTERN |`. Those marked "the develop log" go to the postern's develop
+log, not its main log; see [`Esquire.ObservabilityStack.Logging.md`](Esquire.ObservabilityStack.Logging.md).
+
+| line | when |
+|---|---|
+| `refused` | a sign-in refused with 401 or 403 |
+| `sign-in failed` | a sign-in the server could not finish (5xx); the request id is the one in the answer |
+| `open`, `close` | a socket opened, a socket closed (with the commands it dropped) |
+| `expired` | a socket closed with 1008 because its token or certificate ran out |
+| `renewed` | a token frame that passed, with the expiry that holds (the develop log) |
+| `renewal failed` | a token frame the server could not check (5xx) |
+| `claims timed out` | keySmith did not answer a command's claims lookup; the command answers 503 |
+| `command failed` | a command that failed on a fault (5xx); the socket id is the one in the answer |
+| `held` | a command over the per-socket limit, waiting for a place (the develop log) |
+| `bad frame` | a frame the postern could not read (the develop log) |
+| `dropped`, `socket failed` | a connection that broke, or failed while serving |
+| `not signed in` | a socket that reached the handler with no sign-in: a wiring fault |
+| `jwkSetUri=`, `socketPath=` | at start: the settings in force |
+| `<name> is not set` | at start: a required setting is missing (error), and the postern stops |
 
 The topology board shows load that lasts minutes, not seconds. Its commands per second is a 5-minute rate,
 and the open sockets are read every 15 seconds. A burst that is over in one second barely moves either.
@@ -383,13 +458,16 @@ and the open sockets are read every 15 seconds. A burst that is over in one seco
 ### The blinky command line
 
 ```
-java -jar blinky\target\esquire-blinky.jar --login <loginId> | --client <clientId>
+java -jar blinky\target\esquire-blinky.jar --login <loginId> | --client <clientId> | --cert <pem> --key <pem>
      [--socket <ws-url>] [--token-url <url>] [--file <path>] [--timeout <seconds>]
 ```
 
 - `--login` signs in with a password. The password comes from `BLINKY_PASSWORD`, or the console asks for it.
 - `--client` signs in as a service account. The secret comes from `BLINKY_SECRET`.
 - Neither ever goes on the command line, where it would stay in the shell history.
+- `--cert` and `--key` sign in with a client certificate, on a `wss://` socket: the two PEM files from
+  `postern-certs.bat`. No token, no password. `--key` goes with `--cert` only, and the other way round. A self-signed server needs
+  `-Djavax.net.ssl.trustStore=<truststore.p12>` on the java line.
 - `--socket` defaults to docker, `ws://localhost:7071/socket`; `--token-url` to docker's Keycloak.
 - The commands come one per line from `--file`, or from the input.
 
@@ -402,11 +480,19 @@ transfer 52 11 10 id2=12 kind2=52 rate=1.18
 {"op":"esq-acct","kind":52,"id":"11","fields":{"typeId":1,"amount":5,"refCode2":"my-ref"}}
 ```
 
-Lines starting with `#` are skipped. The exit code is 0 when every answer is a 2xx, 1 when one is not, and 2
-when the client could not run.
+Lines starting with `#` are skipped. The exit code is 0 when every answer is a 2xx, 1 when one is not or the
+sign-in is refused, and 2 when the client could not run. A refused sign-in prints `refused`, the status, and the
+reason.
 
 The commands in one run go out together and may be served in any order. A withdrawal that depends on a
 deposit belongs in a second run.
+
+The command line and the library under it renew the token on the open socket by themselves: 60 s before the
+expiry, or halfway through what is left when that is later. A renewal that fails on the way (no token from
+Keycloak, no answer, a 5xx) is tried again every 10 s while the token in force lasts; one the postern refuses
+(401, 403) is not. A run of a few seconds never gets there. A program
+that holds a socket for hours, through the library (`BlinkyClient.connect` with a sign-in), keeps it open the
+same way; `renew(token)` sends one token frame by hand.
 
 ### The ready-made scripts
 
@@ -417,7 +503,8 @@ deposit belongs in a second run.
 | `blinky\blinky-money-k8s.bat` | the same on local k8s, the ingress way |
 | `blinky\blinky-money-k8s-tls.bat` | the same on local k8s, the load balancer way, over `wss://` |
 | `blinky\blinky-money-oke.bat` | the same on OKE, `wss://blinky.esquire.mir0n.pro/socket`, with the token from OKE's Keycloak |
-| `blinkyPostern\k8s-tls.bat` | the certificate, the Secret, and the truststore for the load balancer way |
+| `blinkyPostern\postern-certs.bat` | the server certificate, the truststore, the test client CA and the client certificates |
+| `blinkyPostern\k8s-tls.bat` | the same files, and the Secret for the load balancer way |
 
 The money script reads the password from `E2E_PASSWORD` in `explorer2\e2e-test\.env`. The local k8s targets
 stop unless the kubectl context is `docker-desktop`; the `oke` target needs no context, since it goes over the
@@ -436,14 +523,18 @@ hauberk\hauberk.cmd run socket-tx-load --config hauberk-k8s-compact.properties
 
 - `super.tx.workers` sets the sockets (default 4), `super.duration.seconds` the length (default 60).
 - `postern.socket` in each target's properties file is the address; the sim refuses to start without it.
-- It signs in as the Test Driver, with a client id and secret.
-- Right after it connects, it sends a frame with no id and waits for the postern's 400. That proves the
-  sign-in was accepted; a refused socket fails here, and the worker stops.
+- It signs in as the Test Driver, with a client id and secret. With `--set postern.keystore=<the Test Driver's
+  .p12>` and a `wss://` address it signs in with the Test Driver's client certificate instead, and renews
+  nothing.
+- The connect is the sign-in. A refused one answers 401 or 403 in place of the upgrade, the connect fails,
+  and the worker stops.
+- Each worker renews its socket's token: once on its first pass, then 60 s before the expiry, or halfway through
+  what is left when that is later. Each renewal fetches a fresh Test Driver token from Keycloak.
 - Gatling trusts any server certificate, so a `wss://` address needs no extra setting.
 - The accounts come from a playground: each worker reads the account pool over REST first. Make the playground
   with `prepare-for-anything --prep-accounts N` and remove it after with `clean-house`. The sim does not touch
   the seed accounts.
-- The Gatling report has one line per frame kind: `WS /socket (open)`, `WS /socket (signed in)`, and
+- The Gatling report has one line per frame kind: `WS /socket (open)`, `WS token (renew)`, and
   `WS esq-acct (deposit / transfer / withdrawal)`.
 
 On OKE, the same three steps with the OKE settings:
@@ -507,10 +598,9 @@ from Prometheus, over 1-minute windows.
 
 ## What it does not do yet
 
-- **A socket outlives its token.** The token is checked at sign-in only. The claims are read again for every
-  command, but an expired token does not close the socket.
-- **A refused sign-in is not an HTTP 401.** The upgrade is accepted first, and then the socket closes with
-  1008. Refusing in the upgrade itself would give the client a 401.
+- **No certificate sign-in on OKE.** OKE takes the ingress way, and TLS ends in nginx, so the postern never sees
+  a client certificate. It needs the load balancer way, or nginx passing TLS through to the postern.
+- **No certificate revocation.** A certificate is good to its end date; see the sign-in above.
 - **No pings, no idle timeout in the postern.** On docker and on the load balancer way, nothing closes a
   silent socket.
 - **Thousands of sockets are not tested.** See [Scaling and what limits it](#scaling-and-what-limits-it).

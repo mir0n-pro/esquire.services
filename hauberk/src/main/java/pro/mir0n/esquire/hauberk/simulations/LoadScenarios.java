@@ -22,6 +22,7 @@
  *                   withdraw A (net-zero; the transfers skipped when A and B are the same)
  * 11/28/2026 mir0n  v2.0.4 -- SOCKET_TX (load-socket-tx): the tx cycle over the socket, one socket per VU opened
  *                   after the pool fetch
+ * 12/11/2026 mir0n  v2.0.5 -- SOCKET_TX: SocketRenew.ifDue at the top of each loop pass
  */
 package pro.mir0n.esquire.hauberk.simulations;
 
@@ -201,7 +202,8 @@ public final class LoadScenarios {
             .exec(SocketOpen.chain)
             .exitHereIfFailed()                 // no accounts or no socket -> no work; leave rather than spin
             .forever().on(
-                exec(PickRandomFromPool.acctChain)
+                exec(SocketRenew.ifDue)
+                .exec(PickRandomFromPool.acctChain)
                 .exec(session -> session
                         .set("acctId",   session.getString("pickedAcctId"))
                         .set("txAmount", TX_AMOUNT))

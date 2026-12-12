@@ -6,12 +6,30 @@ import reactor.core.Disposable;
 import reactor.core.Disposables;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class PosternSessionTest {
+
+    @Test
+    @DisplayName("expiry: a later expiry replaces the timer; an earlier one, checked late, is disposed and the "
+            + "later one holds")
+    void laterExpiryHolds() {
+        PosternSession session = new PosternSession("s1", "mainadmin", 0);
+        Instant first = Instant.parse("2030-01-01T00:00:00Z");
+        Disposable firstTimer = Disposables.single();
+        Disposable laterTimer = Disposables.single();
+        Disposable earlierTimer = Disposables.single();
+        assertEquals(first, session.expireWith(first, firstTimer));
+        assertEquals(first.plusSeconds(300), session.expireWith(first.plusSeconds(300), laterTimer));
+        assertTrue(firstTimer.isDisposed());
+        assertEquals(first.plusSeconds(300), session.expireWith(first.plusSeconds(100), earlierTimer));
+        assertTrue(earlierTimer.isDisposed());
+        assertFalse(laterTimer.isDisposed());
+    }
 
     @Test
     @DisplayName("a correlation id already in flight is refused; untracked, it can be used again")

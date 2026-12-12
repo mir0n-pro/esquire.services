@@ -490,12 +490,19 @@ gateway's checks, once per socket, on the upgrade request:
    `esq-socket`, a service account with its client id and secret.
 2. The postern validates the token against KeyCloak's cached keys and takes the login id from it.
 3. It asks keySmith for the claims, as the gateway does, and keeps them in the same kind of cache.
-4. It lets the socket stay open only when the claims hold the application role **BLINKY** (5.2). Otherwise it
-   closes the socket with code 1008.
+4. It upgrades the connection only when the claims hold the application role **BLINKY** (5.2). Otherwise it
+   answers the upgrade request with 401 or 403, and no socket opens.
 
 Each money command on the socket then carries the claims from the cache, so a role taken away shows on the next
-command as a 403. The postern hears the same claims evictions as the gateway (3.2). Only the token is checked
-just once: a socket stays open after its token expires.
+command as a 403. The postern hears the same claims evictions as the gateway (3.2). A socket lives as long as
+its token: the postern closes it with code 1008 when the token expires, unless the client sends a fresh token for
+the same login id on the open socket first.
+
+Where the postern serves TLS itself, a client certificate is a second way in. The TLS handshake checks the
+certificate against a known client CA, the subject CN is the login id, and the postern goes on from step 3: the
+claims from keySmith, the role **BLINKY**. KeyCloak takes no part in it. The certificate's end date plays the
+token's expiry, and a token frame cannot move it. There is no revocation check; the claims refuse a removed user
+or a lost role on the next command.
 
 The postern never sees a password, and it sends commands only on the bus, never to a service port. How the
 socket works end to end is in [`Esquire.WebSocket.md`](Esquire.WebSocket.md).

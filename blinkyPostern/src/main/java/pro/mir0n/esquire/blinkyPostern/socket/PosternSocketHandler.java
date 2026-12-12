@@ -23,27 +23,29 @@
  *                   from common, SocketCommand from blinkyPostern.dto
  * 12/09/2026 mir0n  v2.0.5 -- the sign-in hands the request span from the Reactor context (EsqReactiveTrace.spanOf) to
  *                   claimsOf, a command its command span; the WebClientRequestException -> 503 branch out
+ * 12/11/2026 mir0n  v2.0.5 -- the sign-in out (PosternSignInFilter); the PosternSignIn comes with the WebSocket
+ *                   session, none closes it with 1011 'not signed in'; an expiry timer closes the socket with 1008
+ *                   'token expired'; the token frame: PosternSignInCheck.checkRenewal() under its own span, 200 with the
+ *                   expiry that holds, 403 for another login id or a certificate connection, a 5xx detail kept in the
+ *                   log; a claims TimeoutException answers 503, logged 'claims timed out'; a 5xx command fault other
+ *                   than a ResponseStatusException answers a fixed detail with the socket id
  */
 
 package pro.mir0n.esquire.blinkyPostern.socket;
 
 import pro.mir0n.esquire.blinkyPostern.dto.SocketCommand;
+import pro.mir0n.esquire.blinkyPostern.dto.TokenRenewal;
 import io.micrometer.tracing.Span;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtException;
-import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder;
 import org.springframework.web.reactive.socket.CloseStatus;
 import org.springframework.web.reactive.socket.WebSocketHandler;
 import org.springframework.web.reactive.socket.WebSocketMessage;
 import org.springframework.web.reactive.socket.WebSocketSession;
 import org.springframework.web.server.ResponseStatusException;
 import pro.mir0n.esquire.backend.dto.access.EsqUserClaims;
-import pro.mir0n.esquire.backend.o11y.EsqReactiveTrace;
 import pro.mir0n.esquire.backend.messaging.biz.BizBusClient;
 import pro.mir0n.esquire.backend.security.claims.ClaimsCache;
 import pro.mir0n.esquire.common.EsqConstants;
@@ -57,27 +59,29 @@ import reactor.netty.channel.AbortedException;
 
 import java.io.IOException;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeoutException;
 
 /**
- * The socket: the upgrade request carries the caller's token; the token is checked on the Keycloak keys, the
- * claims come from keySmith, and a caller without the app role is refused. Then each command frame goes to
- * paacMan over the biz bus, and its answer comes back as a frame with the client's correlation id. Many
- * commands may be in flight; the answers come back in any order.
+ * The socket of a caller {@link PosternSignInFilter} signed in before the upgrade; the sign-in comes with the
+ * WebSocket session. Each command frame goes to paacMan over the biz bus, and its answer comes back as a frame
+ * with the client's correlation id. Many commands may be in flight; the answers come back in any order. The
+ * socket closes with 1008 when its token expires; a token frame with a fresh token for the same login id moves
+ * the expiry. A connection a client certificate signed in takes no token frame: it lives to the certificate's
+ * end.
  */
 public class PosternSocketHandler implements WebSocketHandler {
 
     private static final Logger log = LoggerFactory.getLogger(PosternSocketHandler.class);
     private static final Logger devLog = LoggerFactory.getLogger("develop." + PosternSocketHandler.class.getName());
 
-    private static final String BEARER = "Bearer ";
-    private static final int REASON_MAX = 120;
     private static final String OP_BAD_FRAME = "bad-frame";
+    private static final String EXPIRED = "token expired";
 
-    private final ReactiveJwtDecoder decoder;
+    private final PosternSignInCheck check;
     private final ClaimsCache claims;
     private final BizBusClient bus;
     private final PosternFrames frames;
@@ -87,10 +91,10 @@ public class PosternSocketHandler implements WebSocketHandler {
     private final int maxInFlight;
     private final long overLimitWaitMs;
 
-    public PosternSocketHandler(ReactiveJwtDecoder decoder, ClaimsCache claims, BizBusClient bus,
-                                PosternFrames frames, String appRole, PosternMeters meters, boolean serviceTimes,
-                                int maxInFlight, long overLimitWaitMs) {
-        this.decoder = decoder;
+    public PosternSocketHandler(PosternSignInCheck check, ClaimsCache claims, BizBusClient bus, PosternFrames frames,
+                                String appRole, PosternMeters meters, boolean serviceTimes, int maxInFlight,
+                                long overLimitWaitMs) {
+        this.check = check;
         this.claims = claims;
         this.bus = bus;
         this.frames = frames;
@@ -101,52 +105,27 @@ public class PosternSocketHandler implements WebSocketHandler {
         this.overLimitWaitMs = overLimitWaitMs;
     }
 
+    //xxx: no sign-in means the socket path was upgraded without PosternSignInFilter -- a wiring fault
     @Override
     public Mono<Void> handle(WebSocketSession socket) {
-        String token = bearerOf(socket.getHandshakeInfo().getHeaders());
-        //xxx: refuse() covers the sign-in only -- an error while serving is the socket's end, not a refusal
-        return signIn(token)
-                .onErrorResume(error -> refuse(socket, error).then(Mono.<String>empty()))
-                .flatMap(loginId -> serve(socket, loginId));
-    }
-
-    private Mono<String> signIn(String token) {
-        Mono<String> ret;
-        if (token == null) {
-            ret = Mono.error(new SignInRefusedException("no token: the upgrade request needs Authorization: Bearer"));
+        Mono<Void> ret;
+        Object signIn = socket.getAttributes().get(PosternSignInFilter.SIGN_IN);
+        if (signIn instanceof PosternSignIn signedIn) {
+            ret = serve(socket, signedIn);
         } else {
-            ret = decoder.decode(token)
-                    .onErrorMap(JwtException.class, e -> new SignInRefusedException("the token is not valid", e))
-                    .flatMap(this::admitted);
+            log.error("POSTERN | not signed in | {}", socket.getId());
+            ret = socket.close(CloseStatus.SERVER_ERROR.withReason("not signed in"));
         }
         return ret;
     }
 
-    private Mono<String> admitted(Jwt jwt) {
-        Mono<String> ret;
-        String loginId = jwt.getClaimAsString(EsqConstants.JWT_CLAIM_PREFERRED_USERNAME);
-        if (loginId == null || loginId.isBlank()) {
-            ret = Mono.error(new SignInRefusedException("the token carries no login id"));
-        } else {
-            ret = Mono.deferContextual(context -> claims.claimsOf(loginId, EsqReactiveTrace.spanOf(context)))
-                    .map(this::withAppRole);
-        }
-        return ret;
-    }
-
-    private String withAppRole(EsqUserClaims userClaims) {
-        if (!userClaims.roles().contains(appRole)) {
-            throw new SignInRefusedException(userClaims.loginId() + " has no " + appRole + " role");
-        }
-        return userClaims.loginId();
-    }
-
-    private Mono<Void> serve(WebSocketSession socket, String loginId) {
-        PosternSession session = new PosternSession(socket.getId(), loginId, maxInFlight);
+    private Mono<Void> serve(WebSocketSession socket, PosternSignIn signIn) {
+        PosternSession session = new PosternSession(socket.getId(), signIn.loginId(), maxInFlight);
         meters.socketOpened();
-        log.info("POSTERN | open | {} | {}", session.getSocketId(), loginId);
+        log.info("POSTERN | open | {} | {}", session.getSocketId(), signIn.loginId());
+        expireAt(socket, session, signIn.expiresAt());
         Mono<Void> inbound = socket.receive()
-                .doOnNext(message -> onFrame(session, message))
+                .doOnNext(message -> onFrame(socket, session, signIn, message))
                 .then();
         Mono<Void> outbound = socket.send(session.frames().map(socket::textMessage));
         //xxx: the inbound ends when the client closes -- the session drops its commands and ends the outbound.
@@ -184,18 +163,93 @@ public class PosternSocketHandler implements WebSocketHandler {
         log.info("POSTERN | close | {} | {} | dropped={}", session.getSocketId(), session.getLoginId(), dropped);
     }
 
+    //xxx: no expiry (a token without exp) means no timer; returns the expiry that holds
+    private Instant expireAt(WebSocketSession socket, PosternSession session, Instant expiresAt) {
+        Instant ret;
+        if (expiresAt != null) {
+            Duration wait = Duration.between(Instant.now(), expiresAt);
+            if (wait.isNegative()) {
+                wait = Duration.ZERO;
+            }
+            ret = session.expireWith(expiresAt, Mono.delay(wait).subscribe(tick -> expired(socket, session)));
+        } else {
+            ret = session.getExpiresAt();
+        }
+        return ret;
+    }
+
+    private void expired(WebSocketSession socket, PosternSession session) {
+        log.info("POSTERN | expired | {} | {}", session.getSocketId(), session.getLoginId());
+        socket.close(CloseStatus.POLICY_VIOLATION.withReason(EXPIRED)).subscribe();
+    }
+
     //xxx: a bad frame is counted under op bad-frame, never under the op it named -- that text is the client's,
     // and a tag value per client string would have no end
-    private void onFrame(PosternSession session, WebSocketMessage message) {
+    private void onFrame(WebSocketSession socket, PosternSession session, PosternSignIn signIn,
+                         WebSocketMessage message) {
         long frameInMs = System.currentTimeMillis();
         try {
-            SocketCommand command = frames.commandOf(message.getPayloadAsText());
-            send(session, command, frameInMs);
+            Map<String, Object> frame = frames.read(message.getPayloadAsText());
+            if (frames.isToken(frame)) {
+                TokenRenewal renewal = frames.renewalOf(frame);
+                if (signIn.certificate()) {
+                    certificateNoToken(session, renewal, frameInMs);
+                } else {
+                    renew(socket, session, renewal, frameInMs);
+                }
+            } else {
+                send(session, frames.commandOf(frame), frameInMs);
+            }
         } catch (BadFrameException e) {
             devLog.debug("POSTERN | bad frame | {} | {}", session.getSocketId(), e.getMessage());
             session.emit(frames.error(e.getCorrelationId(), e.getStatus(), "Bad frame", e.getMessage()));
             meters.answered(OP_BAD_FRAME, e.getStatus(), frameInMs, null);
         }
+    }
+
+    //xxx: a token would move the certificate's end -- shorten it, or keep the connection past it
+    private void certificateNoToken(PosternSession session, TokenRenewal renewal, long frameInMs) {
+        session.emit(frames.error(renewal.correlationId(), 403, "Token refused",
+                "the connection signed in with a client certificate and lives to its end; it takes no token"));
+        meters.answered(PosternFrames.OP_TOKEN, 403, frameInMs, null);
+    }
+
+    //xxx: a refused renewal keeps the old expiry -- the socket still closes when its first token runs out
+    private void renew(WebSocketSession socket, PosternSession session, TokenRenewal renewal, long frameInMs) {
+        Span span = meters.tokenSpan();
+        check.checkRenewal(renewal.token(), span).subscribe(
+                signIn -> renewed(socket, session, renewal, signIn, frameInMs, span),
+                error -> renewRefused(session, renewal, error, frameInMs, span));
+    }
+
+    //xxx: the answer carries the expiry that holds -- an older token checked late leaves the later one in place
+    private void renewed(WebSocketSession socket, PosternSession session, TokenRenewal renewal, PosternSignIn signIn,
+                         long frameInMs, Span span) {
+        if (signIn.loginId().equals(session.getLoginId())) {
+            Instant holds = expireAt(socket, session, signIn.expiresAt());
+            devLog.debug("POSTERN | renewed | {} | {} | {}", session.getSocketId(), session.getLoginId(), holds);
+            session.emit(frames.renewed(renewal.correlationId(), holds));
+            meters.answered(PosternFrames.OP_TOKEN, 200, frameInMs, span);
+        } else {
+            session.emit(frames.error(renewal.correlationId(), 403, "Token refused",
+                    "the token is for " + signIn.loginId() + ", the socket for " + session.getLoginId()));
+            meters.answered(PosternFrames.OP_TOKEN, 403, frameInMs, span);
+        }
+    }
+
+    //xxx: a 5xx detail stays in the log -- it can name internal hosts
+    private void renewRefused(PosternSession session, TokenRenewal renewal, Throwable error, long frameInMs,
+                              Span span) {
+        int status = PosternSignInCheck.statusOf(error).value();
+        String detail;
+        if (status >= 500) {
+            log.error("POSTERN | renewal failed | {} | {} | {}", session.getSocketId(), status, error.toString());
+            detail = "the server could not finish the check (socket " + session.getSocketId() + ")";
+        } else {
+            detail = error.getMessage();
+        }
+        session.emit(frames.error(renewal.correlationId(), status, "Token refused", detail));
+        meters.answered(PosternFrames.OP_TOKEN, status, frameInMs, span);
     }
 
     //xxx: the claims are read again for every command -- a user the claims bus evicted gets the new ones here.
@@ -242,7 +296,7 @@ public class PosternSocketHandler implements WebSocketHandler {
     private void start(PosternSession session, SocketCommand command, long frameInMs, Disposable.Swap slot) {
         Span span = meters.commandSpan(command);
         String busCorrelationId = busCorrelationIdOf(span);
-        Disposable subscription = claims.claimsOf(session.getLoginId(), span)
+        Disposable subscription = claimsOf(session, span)
                 .flatMap(userClaims -> sendTimed(commandOf(command, busCorrelationId, userClaims), command, span))
                 .doOnCancel(() -> meters.cancelled(span))
                 .doFinally(signal -> finished(session, command, slot))
@@ -250,6 +304,19 @@ public class PosternSocketHandler implements WebSocketHandler {
                         answer -> answered(session, command, answer, frameInMs, span),
                         error -> failed(session, command, error, frameInMs, span));
         slot.update(subscription);
+    }
+
+    //xxx: the claims and paacMan both time out as a TimeoutException from the bus client -- the claims one is
+    // keySmith not answering, a 503 as at sign-in; only paacMan's late answer is a 504
+    private Mono<EsqUserClaims> claimsOf(PosternSession session, Span span) {
+        return claims.claimsOf(session.getLoginId(), span)
+                .onErrorMap(TimeoutException.class, e -> claimsTimedOut(session, e));
+    }
+
+    private ResponseStatusException claimsTimedOut(PosternSession session, TimeoutException error) {
+        log.warn("POSTERN | claims timed out | {} | {} | {}", session.getSocketId(), session.getLoginId(),
+                error.toString());
+        return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "keySmith did not answer", error);
     }
 
     private void finished(PosternSession session, SocketCommand command, Disposable.Swap slot) {
@@ -286,13 +353,18 @@ public class PosternSocketHandler implements WebSocketHandler {
     private void failed(PosternSession session, SocketCommand command, Throwable error, long frameInMs,
                         Span span) {
         int status = statusOf(error);
-        if (status == 500) {
-            log.error("POSTERN | command failed | {} | {}", command.correlationId(), error.toString());
+        String detail = detailOf(error);
+        //xxx: a ResponseStatusException's reason is Esquire's own text (a status, at most a bus channel name) and
+        // goes out; any other fault's text can name internal hosts and stays in the log
+        if (status >= 500 && !(error instanceof ResponseStatusException)) {
+            log.error("POSTERN | command failed | {} | {} | {} | {}", session.getSocketId(), command.correlationId(),
+                    status, error.toString());
+            detail = "the server could not finish the command (socket " + session.getSocketId() + ")";
         }
         if (span != null) {
             span.error(error);
         }
-        session.emit(frames.error(command.correlationId(), status, "Command failed", detailOf(error)));
+        session.emit(frames.error(command.correlationId(), status, "Command failed", detail));
         meters.answered(command.op(), status, frameInMs, span);
     }
 
@@ -341,37 +413,6 @@ public class PosternSocketHandler implements WebSocketHandler {
         String ret = error.getMessage();
         if (error instanceof ResponseStatusException rse) {
             ret = rse.getReason();
-        }
-        return ret;
-    }
-
-    //xxx: a refused sign-in closes with POLICY_VIOLATION and the reason; anything else (keySmith down, the keys
-    // unreachable) is the server's fault
-    private Mono<Void> refuse(WebSocketSession socket, Throwable error) {
-        CloseStatus status;
-        if (error instanceof SignInRefusedException || error instanceof AuthenticationException) {
-            status = CloseStatus.POLICY_VIOLATION.withReason(reasonOf("sign-in refused: " + error.getMessage()));
-            log.info("POSTERN | refused | {} | {}", socket.getId(), error.getMessage());
-        } else {
-            status = CloseStatus.SERVER_ERROR.withReason(reasonOf("sign-in failed: " + error.getMessage()));
-            log.error("POSTERN | sign-in failed | {} | {}", socket.getId(), error.toString());
-        }
-        return socket.close(status);
-    }
-
-    private static String reasonOf(String text) {
-        String ret = text;
-        if (ret != null && ret.length() > REASON_MAX) {
-            ret = ret.substring(0, REASON_MAX);
-        }
-        return ret;
-    }
-
-    private static String bearerOf(HttpHeaders headers) {
-        String ret = null;
-        String authorization = headers.getFirst(HttpHeaders.AUTHORIZATION);
-        if (authorization != null && authorization.startsWith(BEARER)) {
-            ret = authorization.substring(BEARER.length()).trim();
         }
         return ret;
     }

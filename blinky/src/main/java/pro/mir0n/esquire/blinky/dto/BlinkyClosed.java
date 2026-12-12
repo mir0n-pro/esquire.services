@@ -14,8 +14,8 @@
 package pro.mir0n.esquire.blinky.dto;
 
 /**
- * How a socket closed: the WebSocket close code and reason. 1000 is a normal close; 1008 is a refused
- * sign-in; -1 is a socket that broke with no close frame.
+ * How a socket closed: the WebSocket close code and reason. 1000 is a normal close; 1008 is a close by the
+ * postern's policy; -1 is a socket that broke with no close frame.
  */
 public record BlinkyClosed(int code, String reason) {
 

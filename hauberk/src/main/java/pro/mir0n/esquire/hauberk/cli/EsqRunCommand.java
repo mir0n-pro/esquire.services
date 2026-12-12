@@ -11,12 +11,16 @@
  *                   --config, --times, --no-health-check, --set); these seventeen name Esquire scenarios
  *                   and so live here. picocli reads inherited @Option fields, so the command line is
  *                   unchanged from v1.2.16 -- every existing hauberk.cmd invocation still works.
+ * 12/11/2026 mir0n  v2.0.5 -- certificateToGatling(): with postern.keystore set, hands Gatling its TLS key store
+ *                   (gatling.ssl.keyStore.file, type PKCS12, the password from postern.keystore.password) before the run
  */
 package pro.mir0n.esquire.hauberk.cli;
 
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 import pro.mir0n.hauberk.cli.RunCommand;
+import pro.mir0n.esquire.hauberk.config.EsqHauberkConfig;
+import pro.mir0n.hauberk.config.HauberkConfig;
 
 /**
  * `hauberk run &lt;sim&gt; [options]` for an Esquire stack: the harness command plus the shape knobs of the
@@ -79,5 +83,19 @@ public class EsqRunCommand extends RunCommand {
         setIfPresent("move.offices.depth",             moveDepth);
         setIfPresent("move.clients.per.office",        moveClients);
         setIfPresent("move.accounts.per.client",       moveAccounts);
+        certificateToGatling();
+    }
+
+    //xxx: Gatling reads its TLS key store from system properties once, at its start -- after this, before
+    // the run; the config file is read here, after super set hauberk.config. The KEY_ constants are compile-time
+    // constants: naming them does not load EsqHauberkConfig, whose other values are read at its load
+    private static void certificateToGatling() {
+        String keyStore = HauberkConfig.optional(EsqHauberkConfig.KEY_POSTERN_KEYSTORE, "");
+        if (!keyStore.isEmpty()) {
+            System.setProperty("gatling.ssl.keyStore.file", keyStore);
+            System.setProperty("gatling.ssl.keyStore.type", "PKCS12");
+            System.setProperty("gatling.ssl.keyStore.password", HauberkConfig.require(
+                    EsqHauberkConfig.KEY_POSTERN_KEYSTORE_PASSWORD));
+        }
     }
 }

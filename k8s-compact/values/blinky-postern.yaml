@@ -3,7 +3,7 @@
 #
 # image.tag is restamped per rebuild here -- k8s-rebuild.bat patches it.
 image:
-  tag: "v2.0.4-2612.0902"
+  tag: "v2.0.5-2612.112116"
 
 # The edge, one of two for this environment.
 # ingress (this one): ws://blinky.esquire.localhost/socket through ingress-nginx.

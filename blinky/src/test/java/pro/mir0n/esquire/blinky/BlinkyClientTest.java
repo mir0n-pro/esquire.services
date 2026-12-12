@@ -47,6 +47,14 @@ class BlinkyClientTest {
         Publisher<Void> run(WebsocketInbound in, WebsocketOutbound out);
     }
 
+    private URI refusing(int status, String reason) {
+        server = HttpServer.create().port(0)
+                .route(routes -> routes.get("/socket", (request, response) ->
+                        response.status(status).sendString(Mono.just(reason))))
+                .bindNow();
+        return URI.create("ws://localhost:" + server.port() + "/socket");
+    }
+
     private URI start(Behaviour behaviour) {
         server = HttpServer.create().port(0)
                 .route(routes -> routes.get("/socket", (request, response) -> {
@@ -104,13 +112,85 @@ class BlinkyClientTest {
     }
 
     @Test
-    @DisplayName("a refused sign-in shows on closed() with 1008 and the reason; a command then fails")
+    @DisplayName("renew sends a token frame on the open socket, and its answer comes back on the renewal's future")
+    void renew() {
+        AtomicReference<String> seen = new AtomicReference<>();
+        URI uri = start((in, out) -> out.sendString(in.receive().asString()
+                .map(frame -> {
+                    seen.set(frame);
+                    return "{\"correlationId\":\"" + idOf(frame) + "\",\"status\":200,"
+                            + "\"result\":{\"expiresAt\":1893456000}}";
+                })).then(Mono.never()));
+        try (BlinkyClient client = BlinkyClient.open(uri, "tok-1", Duration.ofSeconds(5), null)) {
+            BlinkyAnswer answer = client.renew("tok-2").orTimeout(5, TimeUnit.SECONDS).join();
+            assertTrue(answer.isOk());
+            assertEquals(1893456000L, ((Number) answer.result().get("expiresAt")).longValue());
+        }
+        assertTrue(seen.get().contains("\"op\":\"token\""), seen.get());
+        assertTrue(seen.get().contains("\"token\":\"tok-2\""), seen.get());
+    }
+
+    @Test
+    @DisplayName("auto renewal: a renewal answered 503 is tried again after the retry wait, while the token in "
+            + "force lasts")
+    void renewalRetried() {
+        List<Long> tokenFramesAt = new CopyOnWriteArrayList<>();
+        server = HttpServer.create().port(0)
+                .route(routes -> routes
+                        .post("/token", (request, response) -> response.sendString(Mono.just(
+                                "{\"access_token\":\"" + jwtExpiringIn(4) + "\"}")))
+                        .get("/socket", (request, response) -> response.sendWebsocket((in, out) ->
+                                out.sendString(in.receive().asString().map(frame -> {
+                                    tokenFramesAt.add(System.currentTimeMillis());
+                                    int status = 200;
+                                    if (tokenFramesAt.size() == 1) {
+                                        status = 503;
+                                    }
+                                    return "{\"correlationId\":\"" + idOf(frame) + "\",\"status\":" + status
+                                            + ",\"result\":{}}";
+                                })).then(Mono.never()))))
+                .bindNow();
+        BlinkySignIn signIn = BlinkySignIn.password("http://localhost:" + server.port() + "/token", "u", "p");
+        URI uri = URI.create("ws://localhost:" + server.port() + "/socket");
+        try (BlinkyClient client = BlinkyClient.connect(uri, signIn, Duration.ofSeconds(5), null)) {
+            client.retryRenewalAfter(300);
+            long deadline = System.currentTimeMillis() + 10_000;
+            while (tokenFramesAt.size() < 2 && System.currentTimeMillis() < deadline) {
+                Thread.sleep(200);
+            }
+            assertEquals(2, tokenFramesAt.size(), "the renewal answered 503 is tried again");
+            long gap = tokenFramesAt.get(1) - tokenFramesAt.get(0);
+            assertTrue(gap >= 250 && gap < 1_500, "retried after the retry wait: " + gap);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private static String jwtExpiringIn(long seconds) {
+        java.util.Base64.Encoder encoder = java.util.Base64.getUrlEncoder().withoutPadding();
+        long exp = System.currentTimeMillis() / 1000 + seconds;
+        return encoder.encodeToString("{\"alg\":\"none\"}".getBytes())
+                + "." + encoder.encodeToString(("{\"exp\":" + exp + "}").getBytes()) + ".sig";
+    }
+
+    @Test
+    @DisplayName("a sign-in refused before the upgrade: the connect fails with the HTTP status and the reason")
     void refusedSignIn() {
-        URI uri = start((in, out) -> out.sendClose(1008, "sign-in refused: no BLINKY role"));
+        URI uri = refusing(403, "sign-in refused: mainadmin has no BLINKY role");
+        BlinkyRefusedException e = assertThrows(BlinkyRefusedException.class,
+                () -> BlinkyClient.open(uri, "tok-2", Duration.ofSeconds(5), null));
+        assertEquals(403, e.getStatus());
+        assertEquals("sign-in refused: mainadmin has no BLINKY role", e.getReason());
+    }
+
+    @Test
+    @DisplayName("the postern closing the socket shows on closed() with the code and reason; a command then fails")
+    void closedByPostern() {
+        URI uri = start((in, out) -> out.sendClose(1008, "token expired"));
         try (BlinkyClient client = BlinkyClient.open(uri, "tok-2", Duration.ofSeconds(5), null)) {
             BlinkyClosed how = client.closed().orTimeout(5, TimeUnit.SECONDS).join();
             assertEquals(BlinkyClosed.REFUSED, how.code());
-            assertEquals("sign-in refused: no BLINKY role", how.reason());
+            assertEquals("token expired", how.reason());
             CompletionException e = assertThrows(CompletionException.class, () -> client.send(command(0)).join());
             assertInstanceOf(BlinkyException.class, e.getCause());
         }
