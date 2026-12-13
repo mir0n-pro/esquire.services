@@ -44,6 +44,9 @@ pacman:
               hikari:
                 maximum-pool-size: ${DB_DATAKEEP_POOL_SIZE:2}
 esquire:
+  # the domain behind the kinds file's biz families: the class of the one biz module (common's IEsqBiz)
+  biz:
+    module: pro.mir0n.esquire.pacMan.PacBiz
   # Observability umbrella (v1.2.11 O1/O2) via common.ObservabilityConfig: ONE master switch gates BOTH
   # tracing and metrics -- a service never has one without the other. Off by default = zero cost; the
   # collector endpoint + sampling ratio are set per environment (compose / k8s).

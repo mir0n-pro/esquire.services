@@ -14,6 +14,7 @@
  * 08/11/2026 mir0n  v1.2.12 -- findChangeNumbers, stampEntityChangeNo and stampPathChangeNo added to the
  *                   SQL set
  * 08/26/2026 mir0n  findPathScoped added to the repo SQL record
+ * 12/13/2026 mir0n  v2.0.5 -- moveAcctLink renamed to moveBizLink
  */
 package pro.mir0n.esquire.bizTree.cache;
 
@@ -41,7 +42,7 @@ public class BizTreeCacheSql {
             String updateNode,
             String deleteNode,
             String moveNode,
-            String moveAcctLink,
+            String moveBizLink,
             String findFolderPks,
             String findSubtree,
             String clearAll,

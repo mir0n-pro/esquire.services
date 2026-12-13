@@ -1,6 +1,37 @@
 Esquire Frameworks(tm) 2.0
 Esquire services
 
+v2.0.5-2612.1317  v2.0.5 -- T8: the domain behind one biz interface, the folder by kind
+    :Refactoring: the framework services reach the account domain through one interface (IEsqBiz) and one class
+                  that answers for the domain (PacBiz in pacMan.lib)
+    :Feature:     a service names its domain's class in its configuration; a missing or wrong class stops the
+                  service at start, and a mock class runs the service with no domain
+    :Feature:     the kinds file says which folder lists the shortcuts of a domain's entities
+    :Refactoring: the gateway and gateWard routes, and their circuit breakers, carry general names (biz-*) in
+                  place of pacman-*
+    :Config:      esquire.biz.module names the domain's class; esquire.audit.biz-families is gone
+    :Config:      GW_BIZ_SERVICE in place of PACMAN_SERVICE; in the gateway and gateWard charts, backends.bizService
+                  in place of backends.pacmanService
+    :Doc:         Esquire.DomainCustomization.md (draft)
+                  EntityDictionary.md
+                  Esquire.Auth.md
+                  Esquire.ContinuingDev.md
+                  Esquire.HighAvailability.md
+                  Esquire.Messaging.md
+                  services.configuring.md
+    Components:   common,
+                  pacMan.lib,
+                  audit,
+                  auKeep,
+                  bizTree,
+                  enyMan,
+                  gateway,
+                  gateWard,
+                  mesnie,
+                  pacMan,
+                  paacMan,
+                  hauberk,
+
 v2.0.5-2612.1121  v2.0.5 -- T7: the socket sign-in before the upgrade, the token frame, the client certificate sign-in
     :Feature:     the blinky server endpoint checks the sign-in before it opens the socket; a refused
                   sign-in is answered 401 or 403, and no socket opens

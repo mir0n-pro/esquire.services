@@ -1,5 +1,11 @@
 Esquire auKeep service
 
+12/13/2026 mir0n  v2.0.5 -- T8: the domain behind one biz interface, the folder by kind
+AuKeepApplication
+  - v2.0.5 -- BizLogicLifecycleRegistrar added to the listeners
+messaging.AuditConsumerConfig
+  - v2.0.5 -- esquire.audit.biz-families and its check removed; AuditKeepDirector built with no argument
+
 12/10/2026 mir0n  v2.0.5 -- pacMan.lib: the account domain out of the framework
 messaging.AuditConsumerConfig
   - v2.0.5 -- esquire.audit.biz-families (biz family -> statement key) bound and handed to AuditKeepDirector; a

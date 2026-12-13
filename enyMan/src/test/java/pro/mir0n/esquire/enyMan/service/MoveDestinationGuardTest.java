@@ -13,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionTemplate;
+import pro.mir0n.esquire.backend.biz.BizLogic;
 import pro.mir0n.esquire.audit.AuditBusBridge;
 import pro.mir0n.esquire.backend.dto.EsqObjectKind;
 import pro.mir0n.esquire.backend.error.ResourceNotFoundException;
@@ -25,7 +26,7 @@ import pro.mir0n.esquire.enyMan.jpa.EsqOrgRepository;
 import pro.mir0n.esquire.backend.jpa.entity.EsqUsrJpa;
 import pro.mir0n.esquire.enyMan.jpa.EsqUsrRepository;
 import pro.mir0n.esquire.enyMan.service.impl.OrgService;
-import pro.mir0n.esquire.enyMan.service.impl.AcctService;
+import pro.mir0n.esquire.backend.biz.IEsqBiz;
 import pro.mir0n.esquire.enyMan.service.impl.UsrService;
 
 import java.util.List;
@@ -52,7 +53,7 @@ class MoveDestinationGuardTest {
 
     @Mock private EsqEntityDictionaryRepository dictRepo;
     @Mock private EsqUsrRepository usrRepository;
-    @Mock private AcctService acctService;
+    @Mock private IEsqBiz biz;
     @Mock private EsqOrgRepository orgRepository;
     @Mock private TransactionTemplate transactionTemplate;
     @Mock private EntityManager em;
@@ -70,12 +71,18 @@ class MoveDestinationGuardTest {
                 false, true, "", false, false, "", null, null, null, false, false, null));
     }
 
+    @AfterEach
+    void stopBiz() {
+        BizLogic.getInstance().stop();
+    }
+
     @BeforeEach
     void setUp() {
         // the template just runs the callback -- the guard is what is under test, not the transaction
         when(transactionTemplate.execute(any())).thenAnswer(inv ->
                 ((TransactionCallback<?>) inv.getArgument(0)).doInTransaction(null));
-        usrService = new UsrService(dictRepo, usrRepository, acctService, transactionTemplate, em, audit);
+        BizLogic.getInstance().start(biz);
+        usrService = new UsrService(dictRepo, usrRepository, transactionTemplate, em, audit);
         orgService = new OrgService(dictRepo, orgRepository, transactionTemplate, em, audit);
         EsqContextHolder.set(new EsqRequestContext(null, "req-test", UID, ROOT, List.of("ADMIN")));
     }

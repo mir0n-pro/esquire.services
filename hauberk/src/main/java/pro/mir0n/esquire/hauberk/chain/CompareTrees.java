@@ -9,6 +9,7 @@
  * 10/13/2026 mir0n  v2.0.0 -- moved into services2/hauberk, the Esquire half of the harness: the
  *                   generic machinery is Armoury's armoury-hauberk, this project is the Esquire
  *                   routines over it
+ * 12/13/2026 mir0n  v2.0.5 -- the missing shortcut report names the accounts folder in place of FOLDER_ACCOUNT
  */
 package pro.mir0n.esquire.hauberk.chain;
 
@@ -73,7 +74,7 @@ public final class CompareTrees {
     }
 
     // Account kinds in the natural tree -- their shortcut copies in biztree
-    // appear under FOLDER_ACCOUNT (kind=6) with kind = realKind + 1.
+    // appear under the accounts folder (kind=6) with kind = realKind + 1.
     private static final Set<Integer> ACCT_KINDS = new HashSet<>();
     static {
         ACCT_KINDS.add(50);
@@ -191,7 +192,7 @@ public final class CompareTrees {
             }
 
             // 5. Shortcut missing: every account in bizReal should have at least one
-            //    shortcut node (under its org's FOLDER_ACCOUNT).
+            //    shortcut node (under its org's accounts folder).
             List<Long> shortcutMissing = new ArrayList<>();
             for (Map.Entry<Long, Map<String, Object>> e : bizReal.entrySet()) {
                 Object kindObj = e.getValue().get("kind");
@@ -222,7 +223,7 @@ public final class CompareTrees {
             report("stale in biztree (real-entity nodes not in DB)",       staleInBiztree);
             report("field mismatch (name/kind/desc differ)",               fieldMismatch);
             report("parent mismatch (resolved real parent differs)",       parentMismatch);
-            report("shortcut missing (account without FOLDER_ACCOUNT copy)", shortcutMissing);
+            report("shortcut missing (account without a copy in the accounts folder)", shortcutMissing);
             report("shortcut dangling (linkId points at nothing real)",    shortcutDangling);
 
             return session

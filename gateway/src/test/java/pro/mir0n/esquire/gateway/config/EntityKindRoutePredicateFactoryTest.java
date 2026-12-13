@@ -90,6 +90,13 @@ class EntityKindRoutePredicateFactoryTest {
     }
 
     @Test
+    void biz_anyBizFamily_neverOrg() {
+        assertThat(predicate("biz").test(exchangeWithKind("50"))).isTrue();
+        assertThat(predicate("biz").test(exchangeWithKind("10"))).isFalse();
+        assertThat(predicate("biz").test(exchangeWithKind("999"))).isFalse();
+    }
+
+    @Test
     void absentTrait_returnsFalse() {
         assertThat(predicate("isAdmin").test(exchangeWithKind("50"))).isFalse();
     }

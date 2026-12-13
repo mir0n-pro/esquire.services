@@ -14,11 +14,15 @@
  *                   (now generic) SQL store. This + the *_log SQL resources are the audit director's data.
  * 12/10/2026 mir0n  v2.0.5 -- ACCOUNT removed; all(storage, bizFamilyKeys): a kind in a biz family maps to that
  *                   family's statement key
+ * 12/13/2026 mir0n  v2.0.5 -- all(storage): the statement key of a biz family comes from the biz module's
+ *                   auditKey()
  */
 package pro.mir0n.esquire.audit;
 
 import pro.mir0n.esquire.backend.dto.EsqObjectKind;
 import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
+import pro.mir0n.esquire.backend.biz.BizLogic;
+import pro.mir0n.esquire.backend.biz.IEsqBiz;
 import pro.mir0n.esquire.common.EsqConstants;
 
 import java.util.HashMap;
@@ -39,14 +43,14 @@ public final class AuditKinds {
     private AuditKinds() {
     }
 
-    //xxx: a domain's kinds come by biz family: bizFamilyKeys (biz family -> statement key) is the service's config
-    /** The complete audit kind -> statement-key map (requires the kind dictionary to be loaded). */
-    public static Map<Integer, String> all(EsqObjectKindStorage storage, Map<String, String> bizFamilyKeys) {
+    /** The complete audit kind -> statement-key map (requires the kind dictionary loaded and the biz module started). */
+    public static Map<Integer, String> all(EsqObjectKindStorage storage) {
+        IEsqBiz biz = BizLogic.getInstance().getBiz();
         Map<Integer, String> ret = new HashMap<>();
         for (EsqObjectKind k : storage.getAll()) {
             String familyKey = null;
             if (k.getBizFamily() != null) {
-                familyKey = bizFamilyKeys.get(k.getBizFamily());
+                familyKey = biz.auditKey(k.getBizFamily());
             }
             if (familyKey != null) {
                 ret.put(k.getId(), familyKey);

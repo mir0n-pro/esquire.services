@@ -45,9 +45,9 @@ backends:
   enymanPort: 3003
   pacmanHost: esquire-pacman
   pacmanPort: 3003
-  # the service of the pacMan family the pacMan routes go to (PACMAN_SERVICE): empty = the gateway's default
+  # the service the biz routes go to (GW_BIZ_SERVICE): empty = the gateway's default
   # (paacman, over the biz bus); pacman = over HTTP
-  pacmanService: ""
+  bizService: ""
   keysmithHost: esquire-mesnie
   keysmithPort: 3003
 

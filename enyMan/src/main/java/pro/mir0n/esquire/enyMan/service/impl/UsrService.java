@@ -63,6 +63,8 @@
  *                   the roles parameter removed
  * 11/21/2026 mir0n  v2.0.2 -- a new user's login id is its email in lower case
  * 12/10/2026 mir0n  v2.0.5 -- the constructor takes AcctService; the child nodes come from acctService.userChildren()
+ * 12/13/2026 mir0n  v2.0.5 -- AcctService out of the constructor; the child nodes come from the biz module's
+ *                   children()
  */
 
 package pro.mir0n.esquire.enyMan.service.impl;
@@ -98,6 +100,7 @@ import pro.mir0n.esquire.common.EsqConstants;
 import pro.mir0n.esquire.common.EsqUtils;
 import pro.mir0n.messaging.RodEvent;
 import pro.mir0n.esquire.audit.AuditBusBridge;
+import pro.mir0n.esquire.backend.biz.BizLogic;
 import pro.mir0n.esquire.enyMan.service.EntityIdGenerator;
 
 @Slf4j
@@ -107,7 +110,6 @@ public class UsrService  extends AEnyManService {
 
     private final EsqEntityDictionaryRepository entityDictionaryRepository;
     private final EsqUsrRepository usrRepository;
-    private final AcctService acctService;
     private final TransactionTemplate transactionTemplate;
     private final EntityManager em;
     private final AuditBusBridge audit;
@@ -118,14 +120,12 @@ public class UsrService  extends AEnyManService {
 
     public UsrService(EsqEntityDictionaryRepository entityDictionaryRepository,
                       EsqUsrRepository usrRepository,
-                      AcctService acctService,
                       TransactionTemplate transactionTemplate,
                       EntityManager em,
                       AuditBusBridge audit) {
         super(entityDictionaryRepository);
         this.entityDictionaryRepository = entityDictionaryRepository;
         this.usrRepository = usrRepository;
-        this.acctService = acctService;
         this.transactionTemplate = transactionTemplate;
         this.em = em;
         this.audit = audit;
@@ -183,7 +183,7 @@ public class UsrService  extends AEnyManService {
             //}
         }
         if (eek.isChildrenDetailed()) {
-            children = acctService.userChildren(id, rootPath);
+            children = BizLogic.getInstance().getBiz().children(id, rootPath);
         }
         ret = EsqEntityFactory.getInstance().createUser(jpa, custom, children, person, address, address2 );
         devLog.debug("srvc: esquireCommand(usr): entity:{}",  ret);
@@ -665,7 +665,7 @@ public class UsrService  extends AEnyManService {
             address2[0] = addr2;
         }
         if (children != null) {
-            children[0] = acctService.userChildren(id, rootPath);
+            children[0] = BizLogic.getInstance().getBiz().children(id, rootPath);
         }
         //note: if a DB trigger or default value modifies the row, saveUsr won't reflect it.
         updated[0] = usr;

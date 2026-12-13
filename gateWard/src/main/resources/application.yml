@@ -19,7 +19,7 @@ esq:
     resilience:
       circuit-breaker:
         timeout-seconds:        ${GW_CB_TIMEOUT_S:10}      # default per-route call deadline
-        slow-timeout-seconds:   ${GW_CB_SLOW_TIMEOUT_S:30} # move / acct / create routes
+        slow-timeout-seconds:   ${GW_CB_SLOW_TIMEOUT_S:30} # move / biz-trx / create routes
         # COUNT_BASED = the last N calls; TIME_BASED = the last N seconds. TIME_BASED because a count
         # window never forgets on a QUIET route: /esq-enode's "last 20 calls" can span minutes, so a
         # verdict formed in one burst was still being enforced in the next run. sliding-window is the
@@ -72,14 +72,17 @@ esq:
       timeout-seconds: ${GW_BIZ_TIMEOUT_S:${GW_CB_SLOW_TIMEOUT_S:30}}
       max-pending:     ${GW_BIZ_MAX_PENDING:10000}
       sweep-ms:        ${GW_BIZ_SWEEP_MS:500}
-    # WHICH SERVICE OF THE pacMan FAMILY the pacman-* routes go to: a name from `services`. One line per
+    # WHICH SERVICE the biz-* routes go to: a name from `services`. One line per
     # service; a name not in the list stops the gateway at start, so a typo never routes anywhere.
-    pacman:
-      service: ${PACMAN_SERVICE:paacman}
+    biz:
+      service: ${GW_BIZ_SERVICE:paacman}
       services:
         pacman:  http://${PACMAN_HOST:pacman}:${PACMAN_PORT:3004}
         paacman: bus://biz-bus
 esquire:
+  # the domain behind the kinds file's biz families: the class of the one biz module (common's IEsqBiz)
+  biz:
+    module: pro.mir0n.esquire.pacMan.PacBiz
   # Observability umbrella (v1.2.11 O1/O2) via common.ObservabilityConfig: ONE master switch gates BOTH
   # tracing and metrics -- a service never has one without the other. Off by default = zero cost; the
   # collector endpoint + sampling ratio are set per environment (compose / k8s).
@@ -229,7 +232,7 @@ spring:
        # biztree / enyman -- processes this profile does not run -- so a gateWard started without its env
        # routed at hosts that are not there. Every deployment (compose, both k8s charts, OKE) sets these three
        # explicitly, so nothing was broken; a default is simply what runs when someone starts it outside those.
-       # The pacMan routes go to the service PACMAN_SERVICE names (esq.gateway.pacman): paacMan over the biz
+       # The biz routes go to the service GW_BIZ_SERVICE names (esq.gateway.biz): paacMan over the biz
        # bus by default (BizBusRoutingFilter), pacMan over HTTP when set to pacman. The route filters stay the same, but on the
        # bus their Retry never fires: a bus command is never resent -- the 503 / 504 tells the client, and the
        # client decides whether to send it again.
@@ -271,11 +274,11 @@ spring:
         # biztree-route is NOT here: gateWard answers /esq, /esq-path, /esq-enode, /esq-tree and
         # /esq-sweep from the cache in this process (BizTreeCacheController). Routing them to a
         # backend would proxy the gate to itself.
-        - id: pacman-route
-          uri: ${esq.gateway.pacman.services.${esq.gateway.pacman.service}}
+        - id: biz-route
+          uri: ${esq.gateway.biz.services.${esq.gateway.biz.service}}
           predicates:
             - Path=/esq-cmd
-            - EntityKind=acct
+            - EntityKind=biz
           metadata:
             allowedMethods:
               - GET
@@ -283,7 +286,7 @@ spring:
           filters:
             - name: CircuitBreaker
               args:
-                name: pacman-cb
+                name: biz-cb
             - name: Retry
               args:
                 # READ: idempotent -- retry on connect-failure + timeout, NOT on 5xx
@@ -332,19 +335,19 @@ spring:
             #RETAIN_UNIQUE
             - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
             - RewritePath=/(?<segment>.*), /$\{segment}
-        - id: pacman-save-route
-          uri: ${esq.gateway.pacman.services.${esq.gateway.pacman.service}}
+        - id: biz-save-route
+          uri: ${esq.gateway.biz.services.${esq.gateway.biz.service}}
           predicates:
             - Path=/esq-cmd-save
             - Method=POST
-            - EntityKind=acct
+            - EntityKind=biz
           metadata:
             allowedMethods:
               - POST
           filters:
             - name: CircuitBreaker
               args:
-                name: pacman-cb
+                name: biz-cb
             - name: Retry
               args:
                 # WRITE: non-idempotent -- retry on connect-failure ONLY (request
@@ -449,19 +452,19 @@ spring:
                   basedOnPreviousValue: false
             - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
             - RewritePath=/(?<segment>.*), /$\{segment}
-        - id: pacman-del-route
-          uri: ${esq.gateway.pacman.services.${esq.gateway.pacman.service}}
+        - id: biz-del-route
+          uri: ${esq.gateway.biz.services.${esq.gateway.biz.service}}
           predicates:
             - Path=/esq-cmd-del
             - Method=POST
-            - EntityKind=acct
+            - EntityKind=biz
           metadata:
             allowedMethods:
               - POST
           filters:
             - name: CircuitBreaker
               args:
-                name: pacman-cb
+                name: biz-cb
             - name: Retry
               args:
                 # WRITE: non-idempotent -- retry on connect-failure ONLY (request
@@ -508,19 +511,19 @@ spring:
                   basedOnPreviousValue: false
             - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
             - RewritePath=/(?<segment>.*), /$\{segment}
-        - id: pacman-acct-route
-          uri: ${esq.gateway.pacman.services.${esq.gateway.pacman.service}}
+        - id: biz-trx-route
+          uri: ${esq.gateway.biz.services.${esq.gateway.biz.service}}
           predicates:
             - Path=/esq-acct
             - Method=POST
-            - EntityKind=acct
+            - EntityKind=biz
           metadata:
             allowedMethods:
               - POST
           filters:
             - name: CircuitBreaker
               args:
-                name: pacman-acct-cb
+                name: biz-trx-cb
             - name: Retry
               args:
                 # WRITE: non-idempotent -- retry on connect-failure ONLY (request
@@ -732,6 +735,7 @@ spring:
   jpa:
     mapping-resources:
       - META-INF/oracle-entity.xml
+      - META-INF/oracle-acct.xml
     properties:
       hibernate:
         dialect: org.hibernate.dialect.OracleDialect
@@ -761,6 +765,7 @@ spring:
   jpa:
     mapping-resources:
       - META-INF/postgres-entity.xml
+      - META-INF/postgres-acct.xml
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect

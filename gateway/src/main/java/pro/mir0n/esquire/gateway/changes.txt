@@ -1,5 +1,9 @@
 Esquire Gateway Microservice
 
+12/13/2026 mir0n  v2.0.5 -- T8: the domain behind one biz interface, the folder by kind
+config.ResilienceConfig
+  - v2.0.5 -- the slow breaker pacman-acct-cb renamed to biz-trx-cb
+
 12/10/2026 mir0n  v2.0.5 -- pacMan.lib: the account domain out of the framework
 config.EntityKindRoutePredicateFactory
   - v2.0.5 -- EntityKind=<family>: the kind's EsqObjectKind.inFamily() on the family, interned once; the CHECKS

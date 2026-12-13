@@ -2,7 +2,7 @@
  *  Esquire frameworks (tm)
  *  BizTree service
  *
- *  Copyright(c) 2001, 2025 mir0n&co www.mir0n.me
+ *  Copyright(c) 2001, 2026 mir0n&co www.mir0n.pro
  *  mailto:mir0n.the.programmer@gmail.com
  *
  *  History:
@@ -11,6 +11,7 @@
  * 03/26/2026 mir0n  folderKindForUsr(): data-driven folder routing via EsqObjectKindStorage childKinds;
  *                   KIND_USR_CLIENT/KIND_USR_MERCHANT removed
  * 03/31/2026 mir0n  folderKindForUsr(): skip FOLDER_SYS_ADMIN -- prevents admin users from being mis-routed into root-org sys-admin folder
+ * 12/13/2026 mir0n  v2.0.5 -- FOLDER_ACCOUNT, FOLDER_ACCOUNT_NAME and FOLDER_ACCOUNT_DESC removed
  */
 package pro.mir0n.esquire.bizTree;
 
@@ -40,7 +41,6 @@ public class BizTreeConstants {
     // --- Folder entity kinds (tree_et_pk for virtual folder nodes) ---
     public static final int FOLDER_SYS_ADMIN = 2;    // root-org sys-admin folder
     public static final int FOLDER_ADMIN     = 4;    // all-admins folder
-    public static final int FOLDER_ACCOUNT   = 6;    // all-accounts folder
     public static final int FOLDER_CLIENT    = 8;    // all-clients folder
     public static final int FOLDER_MERCHANT  = 10;   // all-merchants folder
 
@@ -56,8 +56,6 @@ public class BizTreeConstants {
     // --- Folder display names and descriptions ---
     public static final String FOLDER_ADMIN_NAME      = "All admin-s";
     public static final String FOLDER_ADMIN_DESC      = "Admin-s folder";
-    public static final String FOLDER_ACCOUNT_NAME    = "All accounts";
-    public static final String FOLDER_ACCOUNT_DESC    = "Accounts folder";
     public static final String FOLDER_CLIENT_NAME     = "All clients";
     public static final String FOLDER_CLIENT_DESC     = "Clients folder";
     public static final String FOLDER_MERCHANT_NAME   = "All merchants";

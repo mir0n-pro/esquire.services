@@ -1,5 +1,9 @@
 Esquire Mesnie Microservice
 
+12/13/2026 mir0n  v2.0.5 -- T8: the domain behind one biz interface, the folder by kind
+MesnieApplication
+  - v2.0.5 -- BizLogicLifecycleRegistrar added to the listeners; PacManLib.install() removed
+
 12/10/2026 mir0n  v2.0.5 -- pacMan.lib: the account domain out of the framework
 MesnieApplication
   - v2.0.5 -- PacManLib.install() after the kinds load

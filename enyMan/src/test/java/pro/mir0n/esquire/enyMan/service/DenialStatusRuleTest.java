@@ -12,6 +12,7 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.transaction.support.TransactionTemplate;
+import pro.mir0n.esquire.backend.biz.BizLogic;
 import pro.mir0n.esquire.audit.AuditBusBridge;
 import pro.mir0n.esquire.backend.dto.EsqObjectKind;
 import pro.mir0n.esquire.backend.error.PermissionDeniedException;
@@ -24,7 +25,8 @@ import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 import pro.mir0n.esquire.backend.storage.EsqRolesStorage;
 import pro.mir0n.esquire.backend.storage.roles.JpaRolesRepository;
 import pro.mir0n.esquire.common.EsqConstants;
-import pro.mir0n.esquire.enyMan.jpa.EsqAcctRepository;
+import pro.mir0n.esquire.backend.biz.IEsqBiz;
+import pro.mir0n.esquire.enyMan.jpa.EsqBizPathRepository;
 import pro.mir0n.esquire.enyMan.jpa.EsqEntityDictionaryRepository;
 import pro.mir0n.esquire.enyMan.jpa.EsqOrgRepository;
 import pro.mir0n.esquire.enyMan.jpa.EsqSubtreeRepository;
@@ -65,7 +67,8 @@ class DenialStatusRuleTest {
     @Mock private EsqEntityDictionaryRepository dictRepo;
     @Mock private EsqOrgRepository              orgRepo;
     @Mock private EsqUsrRepository              usrRepo;
-    @Mock private EsqAcctRepository             acctRepo;
+    @Mock private EsqBizPathRepository          bizPathRepo;
+    @Mock private IEsqBiz                       biz;
     @Mock private EsqSubtreeRepository          subtreeRepo;
     @Mock private TransactionTemplate           transactionTemplate;
     @Mock private EntityManager                 em;
@@ -104,9 +107,15 @@ class DenialStatusRuleTest {
         EsqRolesStorage.getInstance().init(rolesRepo);
     }
 
+    @AfterEach
+    void stopBiz() {
+        BizLogic.getInstance().stop();
+    }
+
     @BeforeEach
     void setUp() {
-        service = new EnyManService(dictRepo, orgRepo, usrRepo, acctRepo, subtreeRepo,
+        BizLogic.getInstance().start(biz);
+        service = new EnyManService(dictRepo, orgRepo, usrRepo, bizPathRepo, subtreeRepo,
                 transactionTemplate, em, broadcastPublisher, moveQueue, new AuditBusBridge(noopRod()));
         EsqContextHolder.set(new EsqRequestContext(null, "req-test", UID, ROOT_PATH, List.of(ROLE_ADMIN)));
     }
@@ -128,7 +137,7 @@ class DenialStatusRuleTest {
             service.esquireCommandDelete(20, "100", "delete")
         ).isInstanceOf(PermissionDeniedException.class);
 
-        verifyNoInteractions(orgRepo, usrRepo, acctRepo, subtreeRepo);
+        verifyNoInteractions(orgRepo, usrRepo, bizPathRepo, subtreeRepo, biz);
     }
 
     @Test

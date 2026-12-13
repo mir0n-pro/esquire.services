@@ -804,8 +804,8 @@ services:
       - ENYMAN_HOST=enyman
       - PACMAN_PORT=3004
       - PACMAN_HOST=pacman
-      # the service of the pacMan family the pacMan routes go to: paacman (over the biz bus) or pacman (HTTP)
-      - PACMAN_SERVICE=${PACMAN_SERVICE:-paacman}
+      # the service the biz routes go to: paacman (over the biz bus) or pacman (HTTP)
+      - GW_BIZ_SERVICE=${GW_BIZ_SERVICE:-paacman}
       # the topology mount below
       - TOPOLOGY_IMPORT=optional:file:/etc/esquire-topology/topology.yml
       - RR_BUS_ID=esquire.rr

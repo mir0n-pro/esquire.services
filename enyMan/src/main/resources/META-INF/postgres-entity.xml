@@ -135,6 +135,20 @@
         </query>
     </named-native-query>
 
+    <!-- The parent of a biz entity CREATE, scoped to the caller's rootPath: a parentId outside it returns null,
+         and BizService.createBiz throws ResourceNotFoundException, as the org and usr creates do. -->
+    <named-native-query name="EsqOrgJpa.bizPath">
+        <query>
+ SELECT ep_path FROM esq_entity_path WHERE ep_pk = CAST(:parentId AS bigint) AND ep_path LIKE :rootPath || '%'
+        </query>
+    </named-native-query>
+
+    <named-native-query name="EsqOrgJpa.insertBizPath">
+        <query>
+ INSERT INTO esq_entity_path (ep_pk, ep_et_pk, ep_path) VALUES (CAST(:pk AS bigint), :kind, :path)
+        </query>
+    </named-native-query>
+
     <named-native-query name="EsqUsrJpa.usrPath">
         <query>
  SELECT ep_path FROM esq_entity_path WHERE ep_pk = CAST(:parentId AS bigint) AND ep_path LIKE :rootPath || '%'
@@ -668,7 +682,7 @@ VALUES (CAST(:id AS bigint), :kind, CAST(:adPk AS bigint), CAST(:bizAdPk AS bigi
         ]]></query>
     </named-native-query>
 
-    <named-native-query name="EsqSubtreeRow.subtreeFromAcct" result-set-mapping="EsqSubtreeRowMapping">
+    <named-native-query name="EsqSubtreeRow.subtreeFromBiz" result-set-mapping="EsqSubtreeRowMapping">
         <query><![CDATA[
  SELECT CAST(a.acc_pk AS TEXT) AS id
       , a.acc_pk               AS entity_id

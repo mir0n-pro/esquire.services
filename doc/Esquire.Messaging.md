@@ -36,7 +36,7 @@ Kinesis.
 | **Audit** | broadcast / stream | `esquire.rod.audit` (queue / topic / stream, per sink) | enyMan, pacMan / paacMan, keySmith | auKeep (bus sinks only) |
 
 paacMan runs pacMan's code and takes the account commands from the request/response bus (slot `biz`) instead of HTTP. A deployment runs
-one of the two; which one the gateway calls is the setting `PACMAN_SERVICE`.
+one of the two; which one the gateway calls is the setting `GW_BIZ_SERVICE`.
 
 ---
 

@@ -18,6 +18,7 @@
  *                   esq.gateway.pure-oauth.clients is not empty
  * 11/22/2026 mir0n  v2.0.3 -- the claims bus is always built beside the entity and biz buses
  * 12/09/2026 mir0n  v2.0.5 -- the bus keys add rr-claims
+ * 12/13/2026 mir0n  v2.0.5 -- BizLogicLifecycleRegistrar added to the listeners
  */
 
 package pro.mir0n.esquire.gateWard;
@@ -38,6 +39,7 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.core.Ordered;
+import pro.mir0n.esquire.backend.biz.BizLogicLifecycleRegistrar;
 import pro.mir0n.esquire.backend.o11y.IMeterOwner;
 import pro.mir0n.esquire.backend.o11y.ObservabilityConfig;
 import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
@@ -84,6 +86,7 @@ public class GateWardApplication {
     public static void main(String[] args) {
         SpringApplication app = new SpringApplication(GateWardApplication.class);
         app.addListeners(new GateWardApplicationStartingListener());
+        app.addListeners(new BizLogicLifecycleRegistrar());
         // the bus lifecycle (build/start/close) in one call -- registered LAST so start() runs after the rest
         app.addListeners(new MessagingBusLifecycleRegistrar());
 

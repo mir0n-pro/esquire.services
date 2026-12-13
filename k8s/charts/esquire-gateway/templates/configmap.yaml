@@ -23,8 +23,8 @@ data:
   ENYMAN_PORT:          {{ .Values.backends.enymanPort | quote }}
   PACMAN_HOST:          {{ .Values.backends.pacmanHost | quote }}
   PACMAN_PORT:          {{ .Values.backends.pacmanPort | quote }}
-  {{- if .Values.backends.pacmanService }}
-  PACMAN_SERVICE:       {{ .Values.backends.pacmanService | quote }}
+  {{- if .Values.backends.bizService }}
+  GW_BIZ_SERVICE:       {{ .Values.backends.bizService | quote }}
   {{- end }}
   TOPOLOGY_IMPORT:      {{ .Values.topologyImport | quote }}
   RR_BUS_ID:            {{ .Values.biz.busId | quote }}

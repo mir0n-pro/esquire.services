@@ -25,7 +25,7 @@ public final class PathRule {
     /**
      * Compute the ep_path an entity of {@code kind} should have given its
      * parent's path and its own id. Mirrors the inline composition in
-     * OrgService.createOrg / UsrService.createUsr / AcctService.createAcct.
+     * OrgService.createOrg / UsrService.createUsr / BizService.createBiz.
      */
     public static String expectedFor(int kind, String parentPath, String ownId) {
         String ret;

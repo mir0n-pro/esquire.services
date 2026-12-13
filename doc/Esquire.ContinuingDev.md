@@ -517,7 +517,7 @@ stronger claim true.
 filter, no auto-configuration, explicit wiring. The shape that fits is a **build-time test**: every repository
 method that reads entity rows takes the caller's position as a parameter, and its SQL uses it. Methods that
 legitimately do not -- a lookup inside an already-scoped operation, such as `findPath` during insert and move,
-or `EsqAcctRepository.acctPath` -- are named in an explicit allow-list: one file, read at review.
+or `EsqBizPathRepository.bizPath` -- are named in an explicit allow-list: one file, read at review.
 
 **To settle before building (TBD):**
 - how the test recognises "a read of entity rows" -- by return type, by the tables in the SQL, or by a marker

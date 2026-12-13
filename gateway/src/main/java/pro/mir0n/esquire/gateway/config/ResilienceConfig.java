@@ -20,6 +20,7 @@
  *                   backstops: spring.cloud.gateway.httpclient.pool.max-connections x
  *                   queue-per-connection. slidingWindowType is now a knob (TIME_BASED default,
  *                   was hard-coded COUNT_BASED); half-open-calls default 5 -> 20
+ * 12/13/2026 mir0n  v2.0.5 -- the slow breaker pacman-acct-cb renamed to biz-trx-cb
  */
 package pro.mir0n.esquire.gateway.config;
 
@@ -81,7 +82,7 @@ import java.time.Duration;
 public class ResilienceConfig {
 
     /** Circuit-breaker instance ids that need the longer (slow-write) TimeLimiter. */
-    private static final String[] SLOW_CB_IDS = { "enyman-move-cb", "pacman-acct-cb", "enyman-new-cb" };
+    private static final String[] SLOW_CB_IDS = { "enyman-move-cb", "biz-trx-cb", "enyman-new-cb" };
 
     @Value("${esq.gateway.resilience.circuit-breaker.timeout-seconds:10}")
     private long timeoutSeconds;

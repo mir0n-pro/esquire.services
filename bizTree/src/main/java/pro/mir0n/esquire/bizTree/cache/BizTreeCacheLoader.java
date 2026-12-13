@@ -24,6 +24,8 @@
  * 08/11/2026 mir0n  v1.2.12 -- the loaded node rows carry the entity and path change numbers read from the
  *                   database; folder rows get null for both
  * 12/10/2026 mir0n  v2.0.5 -- EsqAcctJpa from pacMan.lib (pro.mir0n.esquire.pacMan.jpa.entity)
+ * 12/13/2026 mir0n  v2.0.5 -- buildBizRows() in place of buildAccountRows(): the rows come from the biz module's
+ *                   treeNodes(), the folders and the shortcuts from BizTreeFolders
  */
 package pro.mir0n.esquire.bizTree.cache;
 
@@ -36,12 +38,13 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
-import pro.mir0n.esquire.pacMan.jpa.entity.EsqAcctJpa;
+import pro.mir0n.esquire.backend.dto.EsqObjectKind;
 import pro.mir0n.esquire.backend.jpa.entity.EsqOrgJpa;
 import pro.mir0n.esquire.backend.jpa.entity.EsqUsrJpa;
 import pro.mir0n.esquire.bizTree.BizTreeConstants;
 import pro.mir0n.esquire.common.QueryTimeouts;
-import pro.mir0n.esquire.bizTree.jpa.EsqAcctRepository;
+import pro.mir0n.esquire.backend.biz.BizLogic;
+import pro.mir0n.esquire.backend.biz.IEsqBizNode;
 import pro.mir0n.esquire.bizTree.jpa.EsqOrgRepository;
 import pro.mir0n.esquire.bizTree.jpa.EsqUsrRepository;
 
@@ -62,26 +65,26 @@ public class BizTreeCacheLoader {
 
     private final EsqOrgRepository  orgRepo;
     private final EsqUsrRepository  usrRepo;
-    private final EsqAcctRepository acctRepo;
+    private final BizTreeFolders  bizFolders;
     private final JdbcTemplate    cacheDb;
     private final CacheSqlSet     sql;
     private final TransactionTemplate readTx;
 
     public BizTreeCacheLoader(EsqOrgRepository orgRepo,
                               EsqUsrRepository usrRepo,
-                              EsqAcctRepository acctRepo,
                               @Qualifier("cacheJdbcTemplate") JdbcTemplate cacheDb,
                               CacheSqlSet sql,
+                              BizTreeFolders bizFolders,
                               PlatformTransactionManager txManager,
                               @Value("${biztree.cache-load.tx-timeout-s:0}") int cacheLoadTimeoutS) {
         this.orgRepo  = orgRepo;
         this.usrRepo  = usrRepo;
-        this.acctRepo = acctRepo;
+        this.bizFolders = bizFolders;
         this.cacheDb  = cacheDb;
         this.sql      = sql;
         // The entity reads run in ONE read-only transaction that opts out of the request-path cap: an explicit
         // positive biztree.cache-load.tx-timeout-s caps it; 0/negative (the default) leaves it uncapped. The
-        // single transaction also gives the tree a consistent snapshot across the org/usr/acct reads.
+        // single transaction also gives the tree a consistent snapshot across the org/usr/biz reads.
         this.readTx = new TransactionTemplate(txManager);
         this.readTx.setReadOnly(true);
         this.readTx.setTimeout(QueryTimeouts.resolveOptOut(cacheLoadTimeoutS));
@@ -104,7 +107,7 @@ public class BizTreeCacheLoader {
             readTx.executeWithoutResult(status -> {
                 buildOrgRows(rows);
                 Map<String, Long> usrOrgMap = buildUserRows(rows);
-                buildAccountRows(rows, usrOrgMap);
+                buildBizRows(rows, usrOrgMap);
             });
 
             int[] counts = cacheDb.batchUpdate(sql.insertNode(), rows);
@@ -134,7 +137,9 @@ public class BizTreeCacheLoader {
 
             if (etPk > 1) {
                 rows.add(node(pk + "~" + BizTreeConstants.FOLDER_ADMIN,    BizTreeConstants.FOLDER_ADMIN,    BizTreeConstants.FOLDER_ADMIN_NAME,    BizTreeConstants.FOLDER_ADMIN_DESC,    pk, null, null, entityPath, BizTreeConstants.STATUS_OK));
-                rows.add(node(pk + "~" + BizTreeConstants.FOLDER_ACCOUNT,  BizTreeConstants.FOLDER_ACCOUNT,  BizTreeConstants.FOLDER_ACCOUNT_NAME,  BizTreeConstants.FOLDER_ACCOUNT_DESC,  pk, null, null, entityPath, BizTreeConstants.STATUS_OK));
+                for (EsqObjectKind folder : bizFolders.all()) {
+                    rows.add(node(pk + "~" + folder.getId(), folder.getId(), folder.getTitle(), folder.getDesc(), pk, null, null, entityPath, BizTreeConstants.STATUS_OK));
+                }
                 rows.add(node(pk + "~" + BizTreeConstants.FOLDER_CLIENT,   BizTreeConstants.FOLDER_CLIENT,   BizTreeConstants.FOLDER_CLIENT_NAME,   BizTreeConstants.FOLDER_CLIENT_DESC,   pk, null, null, entityPath, BizTreeConstants.STATUS_OK));
                 rows.add(node(pk + "~" + BizTreeConstants.FOLDER_MERCHANT, BizTreeConstants.FOLDER_MERCHANT, BizTreeConstants.FOLDER_MERCHANT_NAME, BizTreeConstants.FOLDER_MERCHANT_DESC, pk, null, null, entityPath, BizTreeConstants.STATUS_OK));
             } else {
@@ -171,31 +176,28 @@ public class BizTreeCacheLoader {
         return ret;
     }
 
-    private void buildAccountRows(List<Object[]> rows, Map<String, Long> usrOrgMap) {
-        List<EsqAcctJpa> accounts = acctRepo.findAllForTree();
-        for (EsqAcctJpa a : accounts) {
-            String pk         = a.getId();
-            int    etPk       = a.getKind();
-            String name       = a.getName();
-            String desc       = a.getDesc();
-            String usrPk      = a.getParentId();
-            long   orgPk      = usrOrgMap.getOrDefault(usrPk, 0L);
-            String entityPath = a.getPath();
-            String accStatus  = a.getStatus();
-            long   accPk      = Long.parseLong(pk);
+    private void buildBizRows(List<Object[]> rows, Map<String, Long> usrOrgMap) {
+        for (IEsqBizNode b : BizLogic.getInstance().getBiz().treeNodes()) {
+            String pk         = b.getId();
+            int    etPk       = b.getKind();
+            String name       = b.getName();
+            String desc       = b.getDesc();
+            String usrPk      = b.getParentId();
+            String entityPath = b.getPath();
+            long   entityPk   = Long.parseLong(pk);
+            int    status     = BizTreeConstants.decodeStatus(b.getStatus());
 
-            int status;
-            if (BizTreeConstants.FLAG_DELETED.equals(accStatus) || BizTreeConstants.FLAG_CLOSED.equals(accStatus)) status = BizTreeConstants.STATUS_DELETED;
-            else if (BizTreeConstants.FLAG_LOCKED.equals(accStatus))                                                status = BizTreeConstants.STATUS_LOCKED;
-            else                                                                                                     status = BizTreeConstants.STATUS_OK;
+            rows.add(node(pk, etPk, name, desc, usrPk, null, entityPk, entityPath, status,
+                          b.getChangeNo(), b.getPathChangeNo()));
 
-            rows.add(node(pk, etPk, name, desc, usrPk, null, accPk, entityPath, status,
-                          a.getChangeNo(), a.getPathChangeNo()));
-
-            String shortcutPk     = orgPk + "~" + pk;
-            String shortcutParent = orgPk + "~" + BizTreeConstants.FOLDER_ACCOUNT;
-            rows.add(node(shortcutPk, etPk + 1, name, desc, shortcutParent, pk, accPk, entityPath, status,
-                          a.getChangeNo(), a.getPathChangeNo()));
+            Integer folderKind = bizFolders.folderKindFor(etPk);
+            if (folderKind != null) {
+                long   orgPk          = usrOrgMap.getOrDefault(usrPk, 0L);
+                String shortcutPk     = orgPk + "~" + pk;
+                String shortcutParent = orgPk + "~" + folderKind;
+                rows.add(node(shortcutPk, BizTreeFolders.linkKind(etPk), name, desc, shortcutParent, pk, entityPk, entityPath, status,
+                              b.getChangeNo(), b.getPathChangeNo()));
+            }
         }
     }
 

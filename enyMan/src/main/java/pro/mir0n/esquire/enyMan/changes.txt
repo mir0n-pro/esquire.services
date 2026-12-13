@@ -1,5 +1,35 @@
 Esquire enyMan Microservice
 
+12/13/2026 mir0n  v2.0.5 -- T8: the domain behind one biz interface, the folder by kind
+EnyManApplication
+  - v2.0.5 -- BizLogicLifecycleRegistrar added to the listeners; PacManLib.install() removed
+EnyManConfig
+  - v2.0.5 -- pro.mir0n.esquire.pacMan.jpa.entity out of @EntityScan
+jpa.EsqBizPathRepository
+  - v2.0.5 -- renamed from EsqAcctRepository, on EsqOrgJpa: acctPath() and insertAcctPath() renamed to bizPath() and
+    insertBizPath(); userChildren() and insertAcct() removed (PacBiz)
+jpa.EsqSubtreeRepository
+  - v2.0.5 -- subtreeFromAcct() renamed to subtreeFromBiz()
+queue.MoveQueueManager
+  - v2.0.5 -- EsqAcctRepository out of the constructor; the UsrService is built without an AcctService
+service.impl.BizService
+  - v2.0.5 -- renamed from AcctService: the CREATE of any biz entity; the empty row and its insert come from the biz
+    module, a kind the module does not own is a ResourceNotFoundException; userChildren() removed
+service.impl.EnyManService
+  - v2.0.5 -- BizService in place of AcctService; any entity kind that is not org or usr goes to it
+service.impl.UsrService
+  - v2.0.5 -- AcctService out of the constructor; the child nodes come from the biz module's children()
+resources/META-INF/postgres-acct.xml
+  - v2.0.5 -- EsqAcctJpa.acctPath and insertAcctPath moved to postgres-entity.xml; EsqAcctJpa declared as an entity
+resources/META-INF/oracle-acct.xml
+  - v2.0.5 -- EsqAcctJpa.acctPath and insertAcctPath moved to oracle-entity.xml; EsqAcctJpa declared as an entity
+resources/META-INF/postgres-entity.xml
+  - v2.0.5 -- EsqOrgJpa.bizPath and insertBizPath (from postgres-acct.xml); EsqSubtreeRow.subtreeFromAcct renamed to
+    subtreeFromBiz
+resources/META-INF/oracle-entity.xml
+  - v2.0.5 -- EsqOrgJpa.bizPath and insertBizPath (from oracle-acct.xml); EsqSubtreeRow.subtreeFromAcct renamed to
+    subtreeFromBiz
+
 12/10/2026 mir0n  v2.0.5 -- pacMan.lib: the account domain out of the framework
 EnyManApplication
   - v2.0.5 -- PacManLib.install() after the kinds load

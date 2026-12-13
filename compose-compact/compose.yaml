@@ -444,8 +444,8 @@ services:
       - ENYMAN_HOST=mesnie          # both halves of the household answer on one process
       - PACMAN_PORT=3004
       - PACMAN_HOST=pacman
-      # the service of the pacMan family the pacMan routes go to: paacman (over the biz bus) or pacman (HTTP)
-      - PACMAN_SERVICE=${PACMAN_SERVICE:-paacman}
+      # the service the biz routes go to: paacman (over the biz bus) or pacman (HTTP)
+      - GW_BIZ_SERVICE=${GW_BIZ_SERVICE:-paacman}
       - RR_BUS_ID=esquire.rr
       - BIZ_SLOT_ID=biz
       - KEYSMITH_PORT=3003

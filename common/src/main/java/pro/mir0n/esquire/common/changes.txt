@@ -1,5 +1,11 @@
 Esquire Common microservice classes
 
+12/13/2026 mir0n  v2.0.5 -- T8: the domain behind one biz interface, the folder by kind
+EsqConstants
+  - v2.0.5 -- FAMILY_BIZ (biz) added
+esq-object-kinds.xml
+  - v2.0.5 -- kind 6: childKinds 51, 53 and 55; desc "Accounts folder"
+
 12/10/2026 mir0n  v2.0.5 -- pacMan.lib: the account domain out of the framework
 EsqConstants
   - v2.0.5 -- FAMILY_ORG and FAMILY_USR added; BIZ_OP_ACCT, BIZ_OP_CMD, BIZ_OP_CMD_SAVE and BIZ_OP_CMD_DEL moved

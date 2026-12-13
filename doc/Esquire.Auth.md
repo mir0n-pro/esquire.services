@@ -345,7 +345,7 @@ scopes by the new path.
 | `enyMan / UsrService.moveUsr()` | admin: `moveAdminPath` by pk; regular: `moveUsrPaths` by equality |
 | `enyMan / MoveQueueManager.evictClaims()` | after the move of a user, sends its claims eviction on the Claim Broadcast Bus |
 | `bizTree / BizTreeCacheRepository.moveUsrNode()` | org PK extracted via `isPathParentOnly()` |
-| `enyMan / AcctService.createAcct()` | account path fetched from the parent user's `ep_path` (`EsqAcctRepository.acctPath`) — account CREATE lives in enyMan; pacMan works only with existing accounts (read / update / delete + transactions) |
+| `enyMan / BizService.createBiz()` | the path of a domain's entity (an account) fetched from the parent user's `ep_path` (`EsqBizPathRepository.bizPath`). Account CREATE lives in enyMan; pacMan works only with existing accounts (read / update / delete + transactions) |
 
 ---
 

@@ -25,6 +25,8 @@
  * 10/19/2026 mir0n  v2.0.1 -- AUDIT_BUS_ID is built from BusConstants.CONFIG_ROOT
  * 12/10/2026 mir0n  v2.0.5 -- esquire.audit.biz-families (biz family -> statement key) bound and handed to
  *                   AuditKeepDirector; a family the kinds file does not declare fails the start
+ * 12/13/2026 mir0n  v2.0.5 -- esquire.audit.biz-families and its check removed; AuditKeepDirector built with no
+ *                   argument
  */
 package pro.mir0n.esquire.auKeep.messaging;
 
@@ -37,7 +39,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import pro.mir0n.esquire.audit.AuditKeepDirector;
-import pro.mir0n.esquire.backend.dto.EsqObjectKind;
 import pro.mir0n.esquire.backend.service.EsqContextHolder;
 import pro.mir0n.esquire.common.EsqConstants;
 import pro.mir0n.dataKeep.director.IKeepDirector;
@@ -49,7 +50,6 @@ import pro.mir0n.messaging.IXRod;
 import pro.mir0n.messaging.RodEvent;
 import pro.mir0n.messaging.transport.TransportHealth;
 
-import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import pro.mir0n.messaging.BusConstants;
@@ -62,7 +62,6 @@ public class AuditConsumerConfig {
     private static final String KEEP_DATASOURCE = "esquire.keep.datasource";
 
     private static final String AUDIT_BUS_ID = BusConstants.CONFIG_ROOT + ".audit-bus.messaging-bus.bus-id";
-    private static final String BIZ_FAMILIES = "esquire.audit.biz-families";
 
     private final Environment env;
     // The Micrometer registry (present only when observability is enabled) -- handed to the keep pool so its
@@ -97,15 +96,7 @@ public class AuditConsumerConfig {
                     + " per DB_DATAKEEP_VENDOR profile, so a vendor name that is not one of those leaves the"
                     + " consumer with no worker, dropping every audit record it takes off the queue.");
         }
-        Map<String, String> bizFamilyKeys = Binder.get(env)
-                .bind(BIZ_FAMILIES, Bindable.mapOf(String.class, String.class)).orElse(Map.of());
-        for (String family : bizFamilyKeys.keySet()) {
-            if (!EsqObjectKind.isBizFamilyDeclared(family)) {
-                throw new IllegalStateException("auKeep: " + BIZ_FAMILIES + " names <" + family + ">, which the"
-                        + " kinds file does not declare as a biz family");
-            }
-        }
-        IKeepDirector dir = new AuditKeepDirector(bizFamilyKeys);
+        IKeepDirector dir = new AuditKeepDirector();
         this.keepApplier = new KeepApplier(ds, new KeepSqlStore(dir.sqlGroup()), dir.kinds(), devLog,
                 meterRegistry.getIfAvailable());
         // The generic keep applier logs the apply (develop channel) but does not establish a context, and its

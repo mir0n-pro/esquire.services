@@ -16,7 +16,7 @@ import org.slf4j.LoggerFactory;
 import pro.mir0n.esquire.bizTree.cache.IBizTreeCacheRepository;
 import pro.mir0n.esquire.bizTree.messaging.IBizTreeEventHandler;
 
-/** Handles DELETE entity events for ORG, USR, and ACCT kinds. */
+/** Handles DELETE entity events for ORG, USR and biz kinds. */
 public class DeleteEntityHandler implements IBizTreeEventHandler {
 
     private static final org.slf4j.Logger devLog = LoggerFactory.getLogger("develop." + DeleteEntityHandler.class.getName());

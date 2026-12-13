@@ -1,5 +1,29 @@
 Esquire Backend common microservice classes
 
+12/13/2026 mir0n  v2.0.5 -- T8: the domain behind one biz interface, the folder by kind
+biz.BizLogic  (new)
+  - v2.0.5 -- created: the service's one biz module, created from the class name in esquire.biz.module; start()
+    checks it against the declared biz families (a family with no module, or one the module does not own, fails the
+    start), stop(); EsqBizMock before the start and after the stop
+biz.BizLogicLifecycleRegistrar  (new)
+  - v2.0.5 -- created: application listener: starts BizLogic on ApplicationEnvironmentPreparedEvent, attaches the
+    EntityManager on ApplicationStartedEvent, stops BizLogic with the context's beans
+biz.EsqBizMock  (new)
+  - v2.0.5 -- created: IEsqBiz with no domain: owns no family, creates nothing, returns empty lists
+biz.IEsqBiz  (new)
+  - v2.0.5 -- created: the biz module interface: ownsFamily(), attach(), stop(), createEntity(), createEntityJpa(),
+    insert(), children(), treeNodes(), auditKey()
+biz.IEsqBizNode  (new)
+  - v2.0.5 -- created: one entity of a biz module as the tree cache reads it: id, kind, name, desc, parentId, path,
+    status, changeNo, pathChangeNo
+dto.EsqEntityFactory
+  - v2.0.5 -- install() removed, the constructor private, itSelf final; createEntity() takes a kind that is not org
+    or usr from BizLogic's module
+dto.EsqObjectKind
+  - v2.0.5 -- inFamily(biz): true for any biz family; declareBizFamily() refuses org, usr and biz;
+    isBizFamilyDeclared() replaced by getDeclaredBizFamilies(); @Schema description of childKinds: for a folder, the
+    kinds it lists
+
 12/10/2026 mir0n  v2.0.5 -- pacMan.lib: the account domain out of the framework
 dto.EsqEntity
   - v2.0.5 -- @Schema description: EsqOrg, EsqUsr and a domain's own entities (EsqAcct no longer named)

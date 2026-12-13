@@ -15,10 +15,13 @@
  *                   createEntity() passes null for subentity params
  * 12/10/2026 mir0n  v2.0.5 -- install(factory), a protected constructor, itSelf volatile; the account branch out of
  *                   createEntity()
+ * 12/13/2026 mir0n  v2.0.5 -- install() removed, the constructor private, itSelf final; createEntity() takes a kind
+ *                   that is not org or usr from BizLogic's module
  */
 
 package pro.mir0n.esquire.backend.dto;
 
+import pro.mir0n.esquire.backend.biz.BizLogic;
 import pro.mir0n.esquire.backend.dto.entity.EsqOrg;
 import pro.mir0n.esquire.backend.dto.entity.EsqUsr;
 import pro.mir0n.esquire.backend.jpa.EsqEntityJpa;
@@ -30,28 +33,24 @@ import java.util.List;
 
 public class EsqEntityFactory {
 
-    //xxx: a domain library installs its own factory at startup, before any entity is made
-    private static volatile EsqEntityFactory itSelf = new EsqEntityFactory();
+    private static final EsqEntityFactory itSelf = new EsqEntityFactory();
 
     public static EsqEntityFactory getInstance() {
          return itSelf;
      }
 
-    public static void install(EsqEntityFactory factory) {
-        itSelf = factory;
-    }
-
-    protected EsqEntityFactory() {
+    private EsqEntityFactory() {
     }
 
     public EsqEntity createEntity (int kind ) {
         EsqObjectKind eek = EsqObjectKindStorage.getInstance().get(kind);
         EsqEntity ret = null;
-        //todo
         if (eek.isOrg()) {
             ret = new EsqOrg();
         } else if (eek.isUsr()) {
             ret = new EsqUsr();
+        } else {
+            ret = BizLogic.getInstance().getBiz().createEntity(kind);
         }
         return ret;
      }

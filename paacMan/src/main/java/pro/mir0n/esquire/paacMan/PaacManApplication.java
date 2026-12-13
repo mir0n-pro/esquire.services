@@ -11,6 +11,8 @@
  * 11/29/2026 mir0n  v2.0.4 -- the scan names backend.error in place of backend.exception (GlobalExceptionHandler
  *                   moved)
  * 12/10/2026 mir0n  v2.0.5 -- @EntityScan adds pro.mir0n.esquire.pacMan.jpa.entity
+ * 12/13/2026 mir0n  v2.0.5 -- BizLogicLifecycleRegistrar added to the listeners;
+ *                   pro.mir0n.esquire.pacMan.jpa.entity out of @EntityScan
  */
 
 package pro.mir0n.esquire.paacMan;
@@ -24,6 +26,7 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import pro.mir0n.esquire.backend.biz.BizLogicLifecycleRegistrar;
 import pro.mir0n.esquire.backend.messaging.BusServerAdapter;
 import pro.mir0n.esquire.backend.o11y.ObservabilityConfig;
 import pro.mir0n.esquire.common.EsqConstants;
@@ -52,8 +55,7 @@ import pro.mir0n.esquire.pacMan.controller.PacManController;
         excludeFilters = @ComponentScan.Filter(
                 type = FilterType.ASSIGNABLE_TYPE,
                 classes = {PacManApplication.class, PacManController.class}))
-@EntityScan(basePackages = {"pro.mir0n.esquire.backend.jpa", "pro.mir0n.esquire.pacMan.jpa.entity",
-        "pro.mir0n.esquire.pacMan.acct.jpa"})
+@EntityScan(basePackages = {"pro.mir0n.esquire.backend.jpa", "pro.mir0n.esquire.pacMan.acct.jpa"})
 @EnableJpaRepositories(basePackages = {
         "pro.mir0n.esquire.pacMan.jpa",
         "pro.mir0n.esquire.pacMan.acct.jpa",
@@ -65,6 +67,7 @@ public class PaacManApplication {
         SpringApplication app = new SpringApplication(PaacManApplication.class);
         app.addListeners(new PacManApplication.PacManApplicationStartingListener());
         app.addListeners(new PacManApplication.PacManApplicationReadyListener());
+        app.addListeners(new BizLogicLifecycleRegistrar());
         // the bus lifecycle (build/start/close) in one call -- registered LAST so start() runs after roles load.
         app.addListeners(new MessagingBusLifecycleRegistrar());
 

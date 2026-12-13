@@ -23,6 +23,7 @@
  *                   backend.service); @EntityScan / @EnableJpaRepositories moved to BizTreeCacheConfig
  * 11/29/2026 mir0n  v2.0.4 -- the scan names backend.error in place of backend.exception (GlobalExceptionHandler
  *                   moved)
+ * 12/13/2026 mir0n  v2.0.5 -- BizLogicLifecycleRegistrar added to the listeners
  */
 
 package pro.mir0n.esquire.bizTree;
@@ -41,6 +42,7 @@ import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.core.Ordered;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Import;
+import pro.mir0n.esquire.backend.biz.BizLogicLifecycleRegistrar;
 import pro.mir0n.esquire.backend.o11y.ObservabilityConfig;
 import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 import pro.mir0n.esquire.common.EsqConstants;
@@ -65,6 +67,7 @@ public class BizTreeApplication {
     public static void main(String[] args) {
         SpringApplication app = new SpringApplication(BizTreeApplication.class);
         app.addListeners(new BizTreeApplicationStartingListener());
+        app.addListeners(new BizLogicLifecycleRegistrar());
         // the bus lifecycle (build/start/close) in one call.
         app.addListeners(new MessagingBusLifecycleRegistrar());
         app.run(args);

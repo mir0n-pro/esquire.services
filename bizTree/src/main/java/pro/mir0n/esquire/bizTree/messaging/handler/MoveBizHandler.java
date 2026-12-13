@@ -8,6 +8,8 @@
  *  History:
  * 04/02/2026 mir0n  created: handles ACCT entity MOVE (UPDATE_PATH) events
  * 06/23/2026 mir0n  EsqMsgConstants app constants -> common.EsqConstants (references repointed)
+ * 12/13/2026 mir0n  v2.0.5 -- renamed from MoveAcctHandler: the move of any biz family's kind, on moveBizNode()
+ *                   with the kind
  */
 package pro.mir0n.esquire.bizTree.messaging.handler;
 
@@ -16,21 +18,20 @@ import pro.mir0n.esquire.bizTree.cache.IBizTreeCacheRepository;
 import pro.mir0n.esquire.bizTree.messaging.IBizTreeEventHandler;
 import pro.mir0n.esquire.common.EsqConstants;
 
-/** Handles UPDATE_PATH (X) events for ACCT kinds. */
-public class MoveAcctHandler implements IBizTreeEventHandler {
+/** Handles UPDATE_PATH (X) events for the kinds of a biz family. */
+public class MoveBizHandler implements IBizTreeEventHandler {
 
     private final IBizTreeCacheRepository cacheRepository;
 
-    public MoveAcctHandler(IBizTreeCacheRepository cacheRepository) {
+    public MoveBizHandler(IBizTreeCacheRepository cacheRepository) {
         this.cacheRepository = cacheRepository;
     }
 
     @Override
     public void handle(String entityId, int entityKind, JsonNode textNode) throws Exception {
         String newEntityPath = textNode.path(EsqConstants.TEXT_PATH).asText(null);
-        if (newEntityPath == null) {
-            return;
+        if (newEntityPath != null) {
+            cacheRepository.moveBizNode(Long.parseLong(entityId), entityKind, newEntityPath);
         }
-        cacheRepository.moveAcctNode(Long.parseLong(entityId), newEntityPath);
     }
 }

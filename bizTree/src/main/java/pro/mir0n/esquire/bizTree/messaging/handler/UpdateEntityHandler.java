@@ -18,7 +18,7 @@ import pro.mir0n.esquire.bizTree.cache.IBizTreeCacheRepository;
 import pro.mir0n.esquire.bizTree.messaging.IBizTreeEventHandler;
 import pro.mir0n.esquire.common.EsqConstants;
 
-/** Handles UPDATE entity events for ORG, USR, and ACCT kinds. */
+/** Handles UPDATE entity events for ORG, USR and biz kinds. */
 public class UpdateEntityHandler implements IBizTreeEventHandler {
 
     private static final org.slf4j.Logger devLog = LoggerFactory.getLogger("develop." + UpdateEntityHandler.class.getName());

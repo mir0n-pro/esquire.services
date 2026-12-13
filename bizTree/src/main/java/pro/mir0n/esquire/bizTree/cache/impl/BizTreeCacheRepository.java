@@ -30,6 +30,8 @@
  * 08/11/2026 mir0n  v1.2.12 -- findChangeNumbers, stampEntityChangeNo and stampPathChangeNo implemented;
  *                   the node mapper reads the two new columns
  * 08/26/2026 mir0n  findPathScoped implemented: the path is returned only when the row sits under rootPath
+ * 12/13/2026 mir0n  v2.0.5 -- insertBizNode() and moveBizNode(): the shortcut's folder comes from BizTreeFolders,
+ *                   no shortcut when no folder lists its kind; a new org gets the folders of BizTreeFolders
  */
 package pro.mir0n.esquire.bizTree.cache.impl;
 
@@ -43,6 +45,7 @@ import pro.mir0n.esquire.backend.dto.EsqObjectKind;
 import pro.mir0n.esquire.backend.jpa.EsqTreeNodeJpa;
 import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 import pro.mir0n.esquire.bizTree.BizTreeConstants;
+import pro.mir0n.esquire.bizTree.cache.BizTreeFolders;
 import pro.mir0n.esquire.bizTree.cache.CacheSqlSet;
 import pro.mir0n.esquire.bizTree.cache.CancelableStatement;
 import pro.mir0n.esquire.bizTree.cache.IBizTreeCacheRepository;
@@ -61,6 +64,7 @@ public class BizTreeCacheRepository implements IBizTreeCacheRepository {
 
     private final JdbcTemplate cache;
     private final CacheSqlSet  sql;
+    private final BizTreeFolders bizFolders;
 
     private static final RowMapper<EsqTreeNodeJpa> NODE_MAPPER = (rs, rowNum) -> {
         EsqTreeNodeJpa n = new EsqTreeNodeJpa();
@@ -79,9 +83,11 @@ public class BizTreeCacheRepository implements IBizTreeCacheRepository {
     };
 
     public BizTreeCacheRepository(@Qualifier("cacheJdbcTemplate") JdbcTemplate cache,
-                                   CacheSqlSet sql) {
+                                   CacheSqlSet sql,
+                                   BizTreeFolders bizFolders) {
         this.cache = cache;
         this.sql   = sql;
+        this.bizFolders = bizFolders;
     }
 
     @Override
@@ -169,7 +175,9 @@ public class BizTreeCacheRepository implements IBizTreeCacheRepository {
 
         if (etPk > 1) {
             rows.add(row(orgPkStr + "~" + BizTreeConstants.FOLDER_ADMIN,    BizTreeConstants.FOLDER_ADMIN,    BizTreeConstants.FOLDER_ADMIN_NAME,    BizTreeConstants.FOLDER_ADMIN_DESC,    orgPkStr, null, null, folderLevel, orgTreePath + orgPkStr + "~" + BizTreeConstants.FOLDER_ADMIN    + ".", entityPath, BizTreeConstants.STATUS_OK));
-            rows.add(row(orgPkStr + "~" + BizTreeConstants.FOLDER_ACCOUNT,  BizTreeConstants.FOLDER_ACCOUNT,  BizTreeConstants.FOLDER_ACCOUNT_NAME,  BizTreeConstants.FOLDER_ACCOUNT_DESC,  orgPkStr, null, null, folderLevel, orgTreePath + orgPkStr + "~" + BizTreeConstants.FOLDER_ACCOUNT  + ".", entityPath, BizTreeConstants.STATUS_OK));
+            for (EsqObjectKind folder : bizFolders.all()) {
+                rows.add(row(orgPkStr + "~" + folder.getId(), folder.getId(), folder.getTitle(), folder.getDesc(), orgPkStr, null, null, folderLevel, orgTreePath + orgPkStr + "~" + folder.getId() + ".", entityPath, BizTreeConstants.STATUS_OK));
+            }
             rows.add(row(orgPkStr + "~" + BizTreeConstants.FOLDER_CLIENT,   BizTreeConstants.FOLDER_CLIENT,   BizTreeConstants.FOLDER_CLIENT_NAME,   BizTreeConstants.FOLDER_CLIENT_DESC,   orgPkStr, null, null, folderLevel, orgTreePath + orgPkStr + "~" + BizTreeConstants.FOLDER_CLIENT   + ".", entityPath, BizTreeConstants.STATUS_OK));
             rows.add(row(orgPkStr + "~" + BizTreeConstants.FOLDER_MERCHANT, BizTreeConstants.FOLDER_MERCHANT, BizTreeConstants.FOLDER_MERCHANT_NAME, BizTreeConstants.FOLDER_MERCHANT_DESC, orgPkStr, null, null, folderLevel, orgTreePath + orgPkStr + "~" + BizTreeConstants.FOLDER_MERCHANT + ".", entityPath, BizTreeConstants.STATUS_OK));
         } else {
@@ -204,41 +212,42 @@ public class BizTreeCacheRepository implements IBizTreeCacheRepository {
     }
 
     @Override
-    public void insertAcctNode(long acctPk, int etPk, String name, String desc, long usrPk, String entityPath, int statusCode) {
+    public void insertBizNode(long bizPk, int etPk, String name, String desc, long usrPk, String entityPath, int statusCode) {
         String usrPkStr     = String.valueOf(usrPk);
         String userTreePath = findPath(usrPkStr);
-        if (userTreePath == null) {
-            log.error("BizTreeCacheRepository: insertAcctNode: user not found in cache, usrPk={}", usrPk);
-            devLog.error("BizTreeCacheRepository: insertAcctNode: user not found in cache, usrPk={}", usrPk);
-            return;
+        if (userTreePath != null) {
+            String bizPkStr = String.valueOf(bizPk);
+            int    level    = countDots(userTreePath);
+            String treePath = userTreePath + bizPkStr + ".";
+
+            List<Object[]> rows = new ArrayList<>();
+            rows.add(row(bizPkStr, etPk, name, desc, usrPkStr, null, bizPk, level, treePath, entityPath, statusCode));
+            boolean complete = true;
+            Integer folderKind = bizFolders.folderKindFor(etPk);
+            if (folderKind != null) {
+                // userTreePath e.g. "1.5.5~4.42." -> strip trailing dot, split -> second-to-last = "5~4" (folder pk)
+                String[] parts          = userTreePath.substring(0, userTreePath.length() - 1).split("\\.");
+                String   orgPkStr       = parts[parts.length - 2].split("~")[0];
+                String   shortcutParent = orgPkStr + "~" + folderKind;
+                String   parentPath     = findPath(shortcutParent);
+                complete = parentPath != null;
+                if (complete) {
+                    String shortcutPk = orgPkStr + "~" + bizPkStr;
+                    rows.add(row(shortcutPk, BizTreeFolders.linkKind(etPk), name, desc, shortcutParent, bizPkStr, bizPk,
+                            countDots(parentPath), parentPath + shortcutPk + ".", entityPath, statusCode));
+                } else {
+                    log.error("BizTreeCacheRepository: insertBizNode: the biz folder not found in cache, shortcutParent={}", shortcutParent);
+                    devLog.error("BizTreeCacheRepository: insertBizNode: the biz folder not found in cache, shortcutParent={}", shortcutParent);
+                }
+            }
+            if (complete) {
+                cache.batchUpdate(sql.insertNode(), rows);
+                devLog.debug("BizTreeCacheRepository: insertBizNode: inserted {} nodes for pk={}", rows.size(), bizPk);
+            }
+        } else {
+            log.error("BizTreeCacheRepository: insertBizNode: user not found in cache, usrPk={}", usrPk);
+            devLog.error("BizTreeCacheRepository: insertBizNode: user not found in cache, usrPk={}", usrPk);
         }
-        // userTreePath e.g. "1.5.5~4.42." -> strip trailing dot, split -> second-to-last = "5~4" (folder pk)
-        String[] parts    = userTreePath.substring(0, userTreePath.length() - 1).split("\\.");
-        long     orgPk    = Long.parseLong(parts[parts.length - 2].split("~")[0]);
-        String   orgPkStr = String.valueOf(orgPk);
-
-        String acctPkStr = String.valueOf(acctPk);
-        int    mainLevel = countDots(userTreePath);
-        String mainPath  = userTreePath + acctPkStr + ".";
-
-        String shortcutParent     = orgPkStr + "~" + BizTreeConstants.FOLDER_ACCOUNT;
-        String shortcutParentPath = findPath(shortcutParent);
-
-        if (shortcutParentPath == null) {
-            log.error("BizTreeCacheRepository: insertAcctNode: FOLDER_ACCOUNT not found in cache, shortcutParent={}", shortcutParent);
-            devLog.error("BizTreeCacheRepository: insertAcctNode: FOLDER_ACCOUNT not found in cache, shortcutParent={}", shortcutParent);
-            return;
-        }
-
-        String shortcutPk    = orgPkStr + "~" + acctPkStr;
-        int    shortcutLevel = countDots(shortcutParentPath);
-        String shortcutPath  = shortcutParentPath + shortcutPk + ".";
-
-        List<Object[]> rows = new ArrayList<>();
-        rows.add(row(acctPkStr, etPk, name, desc, usrPkStr, null, acctPk, mainLevel, mainPath, entityPath, statusCode));
-        rows.add(row(shortcutPk, etPk + 1, name, desc, shortcutParent, acctPkStr, acctPk, shortcutLevel, shortcutPath, entityPath, statusCode));
-        cache.batchUpdate(sql.insertNode(), rows);
-        devLog.debug("BizTreeCacheRepository: insertAcctNode: inserted {} nodes for acctPk={}", rows.size(), acctPk);
     }
 
     @Override
@@ -340,9 +349,9 @@ public class BizTreeCacheRepository implements IBizTreeCacheRepository {
     }
 
     @Override
-    public void moveAcctNode(long acctPk, String newEntityPath) {
-        String   acctPkStr = String.valueOf(acctPk);
-        String[] segs      = newEntityPath.substring(0, newEntityPath.length() - 1).split("\\.");
+    public void moveBizNode(long bizPk, int kind, String newEntityPath) {
+        String   bizPkStr = String.valueOf(bizPk);
+        String[] segs     = newEntityPath.substring(0, newEntityPath.length() - 1).split("\\.");
         if (segs.length >= 3) {
             String orgPkStr = segs[segs.length - 2];
             String usrPkStr = segs[segs.length - 1];
@@ -354,27 +363,31 @@ public class BizTreeCacheRepository implements IBizTreeCacheRepository {
                 int      tilde     = folderSeg.indexOf('~');
                 String   folderPk  = (tilde < 0) ? folderSeg : orgPkStr + folderSeg.substring(tilde);
                 String   userPath  = orgPath + folderPk + "." + usrPkStr + ".";
-                String   mainPath  = userPath + acctPkStr + ".";
+                String   mainPath  = userPath + bizPkStr + ".";
                 int      mainLevel = countDots(userPath);
-                cache.update(sql.moveNode(), mainPath, newEntityPath, mainLevel, usrPkStr, acctPkStr);
+                cache.update(sql.moveNode(), mainPath, newEntityPath, mainLevel, usrPkStr, bizPkStr);
 
-                String shortcutParent = orgPkStr + "~" + BizTreeConstants.FOLDER_ACCOUNT;
-                String newShortcutPk  = orgPkStr + "~" + acctPkStr;
-                String shortcutPath   = orgPath + shortcutParent + "." + newShortcutPk + ".";
-                int    shortcutLvl    = countDots(orgPath) + 1;
-                int updated = cache.update(sql.moveAcctLink(), newShortcutPk, shortcutPath, newEntityPath,
-                        shortcutLvl, shortcutParent, acctPkStr);
-                devLog.debug("BizTreeCacheRepository: moveAcctNode pk={} newPath={} shortcutUpdated={}",
-                        acctPk, mainPath, updated);
+                int updated = 0;
+                Integer folderKind = bizFolders.folderKindFor(kind);
+                if (folderKind != null) {
+                    String shortcutParent = orgPkStr + "~" + folderKind;
+                    String newShortcutPk  = orgPkStr + "~" + bizPkStr;
+                    String shortcutPath   = orgPath + shortcutParent + "." + newShortcutPk + ".";
+                    int    shortcutLvl    = countDots(orgPath) + 1;
+                    updated = cache.update(sql.moveBizLink(), newShortcutPk, shortcutPath, newEntityPath,
+                            shortcutLvl, shortcutParent, bizPkStr);
+                }
+                devLog.debug("BizTreeCacheRepository: moveBizNode pk={} newPath={} shortcutUpdated={}",
+                        bizPk, mainPath, updated);
             } else {
-                log.error("BizTreeCacheRepository: moveAcctNode: user not in cache, pk={}, usrPk={}", acctPk, usrPkStr);
-                devLog.error("BizTreeCacheRepository: moveAcctNode: user not in cache, pk={}, usrPk={}", acctPk, usrPkStr);
+                log.error("BizTreeCacheRepository: moveBizNode: user not in cache, pk={}, usrPk={}", bizPk, usrPkStr);
+                devLog.error("BizTreeCacheRepository: moveBizNode: user not in cache, pk={}, usrPk={}", bizPk, usrPkStr);
             }
         } else {
-            log.error("BizTreeCacheRepository: moveAcctNode: entity path too short to apply, path={}, pk={}",
-                    newEntityPath, acctPk);
-            devLog.error("BizTreeCacheRepository: moveAcctNode: entity path too short to apply, path={}, pk={}",
-                    newEntityPath, acctPk);
+            log.error("BizTreeCacheRepository: moveBizNode: entity path too short to apply, path={}, pk={}",
+                    newEntityPath, bizPk);
+            devLog.error("BizTreeCacheRepository: moveBizNode: entity path too short to apply, path={}, pk={}",
+                    newEntityPath, bizPk);
         }
     }
 

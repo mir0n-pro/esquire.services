@@ -90,7 +90,7 @@
       <name>allaccts</name>
       <title>All accounts</title>
       <plural>allaccts</plural>
-      <desc>All accounts virtual folder</desc>
+      <desc>Accounts folder</desc>
       <icon>img/folders/folder.ico</icon>
       <detailed>false</detailed>
       <childrenDetailed>false</childrenDetailed>
@@ -105,6 +105,11 @@
           <header>Description</header>
         </column-header>
       </listHeaders>
+      <childKinds>
+        <kind>51</kind>
+        <kind>53</kind>
+        <kind>55</kind>
+      </childKinds>
     </kind>
 
 <!-- All clients -->

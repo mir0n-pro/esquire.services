@@ -11,6 +11,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.mockito.Mockito;
+import pro.mir0n.esquire.backend.biz.BizLogic;
 import pro.mir0n.esquire.backend.dto.EsqEntityDictionary;
 import pro.mir0n.esquire.backend.dto.EsqEntityLayer;
 import pro.mir0n.esquire.backend.dto.EsqObjectKind;
@@ -33,7 +34,9 @@ import pro.mir0n.esquire.common.EsqUtils;
 import pro.mir0n.esquire.audit.AuditBusBridge;
 import pro.mir0n.messaging.IXRod;
 import pro.mir0n.messaging.xrod.impl.XRodDisabled;
-import pro.mir0n.esquire.enyMan.jpa.EsqAcctRepository;
+import pro.mir0n.esquire.backend.biz.IEsqBiz;
+import pro.mir0n.esquire.backend.jpa.EsqEntityJpa;
+import pro.mir0n.esquire.enyMan.jpa.EsqBizPathRepository;
 import pro.mir0n.esquire.enyMan.jpa.EsqEntityDictionaryRepository;
 import pro.mir0n.esquire.enyMan.jpa.EsqOrgRepository;
 import pro.mir0n.esquire.enyMan.jpa.EsqSubtreeRepository;
@@ -87,7 +90,9 @@ class EnyManServiceTest {
     private EsqUsrRepository usrRepo;
 
     @Mock
-    private EsqAcctRepository acctRepo;
+    private EsqBizPathRepository bizPathRepo;
+    @Mock
+    private IEsqBiz biz;
 
     @Mock
     private EsqSubtreeRepository subtreeRepo;
@@ -160,11 +165,17 @@ class EnyManServiceTest {
         EsqEntityDictionaryStorage.getInstance().init(dict);
     }
 
+    @AfterEach
+    void stopBiz() {
+        BizLogic.getInstance().stop();
+    }
+
     @BeforeEach
     void setUp() throws Exception {
         //xxx: a new entity mints a real id, and its instance digit comes from the host name -- pinned, so a runner named "...-163" does not fail
         setInstanceNo(0);
-        service = new EnyManService(dictRepo, orgRepo, usrRepo, acctRepo, subtreeRepo, transactionTemplate, em, broadcastPublisher, moveQueue, new AuditBusBridge(noopRod()));
+        BizLogic.getInstance().start(biz);
+        service = new EnyManService(dictRepo, orgRepo, usrRepo, bizPathRepo, subtreeRepo, transactionTemplate, em, broadcastPublisher, moveQueue, new AuditBusBridge(noopRod()));
     }
 
     @AfterEach
@@ -321,7 +332,8 @@ class EnyManServiceTest {
             inv.<org.springframework.transaction.support.TransactionCallback<?>>getArgument(0).doInTransaction(null);
             return null;
         });
-        when(acctRepo.acctPath("1", "1.2.3")).thenReturn(null);
+        when(biz.createEntityJpa(50)).thenReturn(new EsqEntityJpa());
+        when(bizPathRepo.bizPath("1", "1.2.3")).thenReturn(null);
 
         assertThatThrownBy(() ->
             service.esquireCommandNew(50, "1", "new", new HashMap<>())
@@ -480,23 +492,40 @@ class EnyManServiceTest {
         order.verify(orgRepo).insertOrg(anyLong(), anyInt(), any(), any(), any(), any(), any(), any(), any());
     }
 
-    // ---- esquireCommandNew: acct -- insertAcctPath called before insertAcct ----
+    // ---- esquireCommandNew: acct -- the path row goes in before the module's row ----
 
     @Test
-    @DisplayName("esquireCommandNew: acct -- insertAcctPath called before insertAcct")
-    void esquireCommandNew_acct_insertsAcctPath_beforeInsertAcct() {
+    @DisplayName("esquireCommandNew: acct -- the path row goes in before the module's row")
+    void esquireCommandNew_acct_insertsPath_beforeModuleRow() {
         ctx("1.5.");
         when(transactionTemplate.execute(any())).thenAnswer(inv -> {
             inv.<org.springframework.transaction.support.TransactionCallback<?>>getArgument(0).doInTransaction(null);
             return null;
         });
-        when(acctRepo.acctPath("10", "1.5.")).thenReturn("1.5.");
+        EsqEntityJpa entity = new EsqEntityJpa();
+        entity.setKind(50);
+        when(biz.createEntityJpa(50)).thenReturn(entity);
+        when(bizPathRepo.bizPath("10", "1.5.")).thenReturn("1.5.");
 
         service.esquireCommandNew(50, "10", "new", new HashMap<>());
 
-        InOrder order = inOrder(acctRepo);
-        order.verify(acctRepo).insertAcctPath(anyLong(), anyInt(), anyString());
-        order.verify(acctRepo).insertAcct(anyLong(), anyInt(), any(), any(), any(), any(), any(), any(), any(), any(), any());
+        InOrder order = inOrder(bizPathRepo, biz);
+        order.verify(bizPathRepo).insertBizPath(anyLong(), anyInt(), anyString());
+        order.verify(biz).insert(any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("esquireCommandNew: a biz kind the module does not make (the mock) -> ResourceNotFoundException, nothing written")
+    void esquireCommandNew_biz_noModule_throwsResourceNotFoundException() {
+        ctx("1.5.");
+        when(biz.createEntityJpa(50)).thenReturn(null);
+
+        assertThatThrownBy(() ->
+            service.esquireCommandNew(50, "10", "new", new HashMap<>())
+        ).isInstanceOf(ResourceNotFoundException.class);
+
+        verifyNoInteractions(bizPathRepo);
+        verify(biz, never()).insert(any(), any(), any(), any());
     }
 
     // ---- esquireCommandDelete: org -- deleteEntityPath called after deleteOrg ----
@@ -698,7 +727,7 @@ class EnyManServiceTest {
         assertThat(result.get(1).getEntityPath()).isEqualTo("1.10.11.");
         verify(subtreeRepo).subtreeFromOrg("10", "1.");
         verify(subtreeRepo, never()).subtreeFromUsr(any(), any());
-        verify(subtreeRepo, never()).subtreeFromAcct(any(), any());
+        verify(subtreeRepo, never()).subtreeFromBiz(any(), any());
     }
 
     // ---- esquireCommandTree: usr kind -> subtreeFromUsr ----
@@ -713,7 +742,7 @@ class EnyManServiceTest {
 
         verify(subtreeRepo).subtreeFromUsr("11", "1.");
         verify(subtreeRepo, never()).subtreeFromOrg(any(), any());
-        verify(subtreeRepo, never()).subtreeFromAcct(any(), any());
+        verify(subtreeRepo, never()).subtreeFromBiz(any(), any());
     }
 
     // ---- esquireCommandTree: unknown kind -> ResourceNotFoundException ----

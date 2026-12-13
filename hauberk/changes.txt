@@ -1,5 +1,9 @@
 hauberk changes
 
+12/13/2026 mir0n  v2.0.5 -- T8: the domain behind one biz interface, the folder by kind
+chain.CompareTrees
+  - v2.0.5 -- the missing shortcut report names the accounts folder in place of FOLDER_ACCOUNT
+
 12/11/2026 mir0n  v2.0.5 -- T7: the socket sign-in before the upgrade, the token frame, the client certificate sign-in
 chain.SocketOpen
   - v2.0.5 -- the probe frame out -- a refused sign-in answers 401 or 403 in place of the upgrade; with

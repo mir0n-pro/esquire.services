@@ -112,8 +112,16 @@ class EsqObjectKindFamilyTest {
     @DisplayName("the kinds file declares its biz families above the kinds")
     void kindsFile_declaresAcct() {
         assertThat(EsqObjectKindStorage.getInstance().init((String) null)).isTrue();
-        assertThat(EsqObjectKind.isBizFamilyDeclared("acct")).isTrue();
         assertThat(EsqObjectKindStorage.getInstance().get(50).inFamily("acct"))
                 .isTrue();
+    }
+
+    @Test
+    @DisplayName("org, usr and biz are the framework's names: the kinds file cannot declare them")
+    void reservedNames_cannotBeDeclared() {
+        for (String name : new String[]{"org", "usr", "biz"}) {
+            assertThatThrownBy(() -> EsqObjectKind.declareBizFamily(name))
+                    .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("<" + name + ">");
+        }
     }
 }

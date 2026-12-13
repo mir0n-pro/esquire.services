@@ -13,6 +13,9 @@
  *                   identity), isEntity(), getFamily(), getBizFamily(); an element common does not know is a biz
  *                   family flag (setFamily(): true or false only, declared, one per kind, never org or usr);
  *                   getBizFamiliesAsFields() writes the declared families to the JSON
+ * 12/13/2026 mir0n  v2.0.5 -- inFamily(biz): true for any biz family; declareBizFamily() refuses org, usr and biz;
+ *                   isBizFamilyDeclared() replaced by getDeclaredBizFamilies(); @Schema description of childKinds:
+ *                   for a folder, the kinds it lists
  */
 
 package pro.mir0n.esquire.backend.dto;
@@ -117,7 +120,7 @@ public class EsqObjectKind {
     private  List<EsqColumnHeaderDef> listHeaders = null;
 
     @Schema(
-            description = "List of entity kinds can be created within the entity", example = "[20]"
+            description = "List of entity kinds can be created within the entity; for a folder, the kinds it lists", example = "[20]"
     )
     @JacksonXmlElementWrapper(localName = "childKinds") // Wrapper element for the list
     @JacksonXmlProperty(localName = "kind")
@@ -150,11 +153,16 @@ public class EsqObjectKind {
 
     //xxx: interned, so a declared name and bizFamily are the same object: getBizFamiliesAsFields compares by identity
     public static void declareBizFamily(String name) {
-        bizFamilies.add(name.intern());
+        String family = name.intern();
+        if (family == EsqConstants.FAMILY_ORG || family == EsqConstants.FAMILY_USR
+                || family == EsqConstants.FAMILY_BIZ) {
+            throw new IllegalArgumentException("<" + name + "> is the framework's own name, not a biz family");
+        }
+        bizFamilies.add(family);
     }
 
-    public static boolean isBizFamilyDeclared(String name) {
-        return bizFamilies.contains(name);
+    public static Set<String> getDeclaredBizFamilies() {
+        return bizFamilies;
     }
 
     //xxx: identity on purpose: a caller passes a constant (EsqConstants.FAMILY_*, a domain's own), and setFamily
@@ -166,6 +174,8 @@ public class EsqObjectKind {
                 ret = usr;
             } else if (name == EsqConstants.FAMILY_ORG) {
                 ret = org;
+            } else if (name == EsqConstants.FAMILY_BIZ) {
+                ret = bizFamily != null;
             } else {
                 ret = name == bizFamily;
             }

@@ -13,19 +13,21 @@
  *                   on top of super (name/desc/parentId) for the x-Rod account audit body
  * 12/10/2026 mir0n  v2.0.5 -- moved from common (pro.mir0n.esquire.backend.jpa.entity) to pacMan.lib, package
  *                   pro.mir0n.esquire.pacMan.jpa.entity
+ * 12/13/2026 mir0n  v2.0.5 -- implements IEsqBizNode
  */
 
 package pro.mir0n.esquire.pacMan.jpa.entity;
 
 import jakarta.persistence.Entity;
 import lombok.*;
+import pro.mir0n.esquire.backend.biz.IEsqBizNode;
 import pro.mir0n.esquire.backend.jpa.EsqEntityJpa;
 
 import java.util.Map;
 
 @Entity
 @Getter @Setter @ToString //@AllArgsConstructor @NoArgsConstructor
-public class EsqAcctJpa extends EsqEntityJpa {
+public class EsqAcctJpa extends EsqEntityJpa implements IEsqBizNode {
     private String ccy;
     private Double balance;
     private String status;

@@ -35,6 +35,7 @@
  * 12/09/2026 mir0n  v2.0.5 -- BUS_KEY_RR_CLAIMS (rr-claims), RR_OP_CLAIMS (esq-claims), RR_KEY_LOGIN_ID
  * 12/10/2026 mir0n  v2.0.5 -- FAMILY_ORG and FAMILY_USR added; BIZ_OP_ACCT, BIZ_OP_CMD, BIZ_OP_CMD_SAVE and
  *                   BIZ_OP_CMD_DEL moved to pacMan.lib (PacManConstants)
+ * 12/13/2026 mir0n  v2.0.5 -- FAMILY_BIZ (biz) added
  */
 package pro.mir0n.esquire.common;
 
@@ -89,6 +90,8 @@ public class EsqConstants {
     // by identity, so a caller passes these constants
     public static final String  FAMILY_ORG = "org";
     public static final String  FAMILY_USR = "usr";
+    /** Any biz family, whichever the kinds file declares. */
+    public static final String  FAMILY_BIZ = "biz";
 
     public static final String  SUBENTITY_PERSON = "person";
     public static final String  SUBENTITY_ADDRESS = "addr";

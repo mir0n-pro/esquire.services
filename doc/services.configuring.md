@@ -314,6 +314,19 @@ are seeded on a fresh cluster by the `esquire-postgres` image (its `create/all.s
 sinks (`audit-d` / `audit-dk`) do not. See [auKeep](#aukeep) for the bus consumer and
 `doc/Esquire.AuditLoggingStack.md` for the delivery-semantics trade-offs.
 
+### The biz module: the domain of a service
+
+A service that works with a domain's entities names the domain's one class in its `application.yml`:
+`esquire.biz.module`. The services are enyMan, mesnie, bizTree, gateWard, pacMan, paacMan, and auKeep. What the
+class has to do is in [Esquire.DomainCustomization.md](Esquire.DomainCustomization.md).
+
+| Env var | Default | Description |
+|---|---|---|
+| `ESQUIRE_BIZ_MODULE` | `pro.mir0n.esquire.pacMan.PacBiz` | The class of the biz module (`esquire.biz.module`). Set it on a service only to run another domain, or `pro.mir0n.esquire.backend.biz.EsqBizMock` to run with no domain. |
+
+The service does not start when the class is missing, or when the class does not serve a biz family of the kinds
+file. The mock is the exception: the service starts and logs a warning.
+
 ### Server port
 
 | Env var | Default | Description |
@@ -537,7 +550,7 @@ strips any of those headers a client sent. The design is in [`Esquire.Auth.md`](
 The gateway sheds load away from a failing backend (an open circuit breaker) and bounds each call with a
 per-route timeout; an open/tripped breaker or a timed-out call surfaces as the `GatewayErrorWebExceptionHandler`
 503/504 ProblemDetail. The per-route deadline is the breaker's TimeLimiter (NOT the Netty response-timeout,
-which is a generous backstop above it). The slow-write breakers (`enyman-move-cb`, `pacman-acct-cb`,
+which is a generous backstop above it). The slow-write breakers (`enyman-move-cb`, `biz-trx-cb`,
 `enyman-new-cb`) use the longer `slow-timeout`. Defaults below are the no-redundancy settings; the tuned
 budget is in the local-k8s AND OKE overlays.
 
@@ -561,7 +574,7 @@ budget is in the local-k8s AND OKE overlays.
 
 ### The account service: pacMan over HTTP or paacMan over the request-response bus
 
-The account routes (`pacman-*`) go to the service `PACMAN_SERVICE` names. `paacman` sends each command over the
+The account routes (`biz-*`) go to the service `GW_BIZ_SERVICE` names. `paacman` sends each command over the
 request-response bus (slot `biz`) and waits for the answer; `pacman` calls pacMan over HTTP. A name not in the list
 stops the gateway at start, so a typo never routes anywhere. The route filters stay the same, but on the bus
 their Retry never fires: a bus command is never resent. The 503 or 504 tells the client, and the client decides
@@ -569,7 +582,7 @@ whether to send it again.
 
 | Env var | Default | Description |
 |---|---|---|
-| `PACMAN_SERVICE` | `paacman` | Which service the account routes go to: `paacman` (the request-response bus) or `pacman` (HTTP, `PACMAN_HOST` / `PACMAN_PORT`). |
+| `GW_BIZ_SERVICE` | `paacman` | Which service the account routes go to (`esq.gateway.biz.service`): `paacman` (the request-response bus) or `pacman` (HTTP, `PACMAN_HOST` / `PACMAN_PORT`). |
 | `RR_BUS_ID` | `esquire.rr` | The request-response bus-id (R&R CLIENT). |
 | `BIZ_SLOT_ID` | `biz` | The slot of the account commands. |
 | `GW_BIZ_TIMEOUT_S` | `GW_CB_SLOW_TIMEOUT_S` (`30`) | How long a command waits for its answer before the client gets a 504. |
@@ -640,7 +653,7 @@ pacMan joins **entity-bus** (SERVER -- broadcasts UE) and **audit-bus** (UA prod
 ## paacMan
 
 Accounting over the bus: pacMan's code, with the account commands taken from the request-response bus
-(slot `biz`) instead of HTTP. It has no REST face; the gateway reaches it with `PACMAN_SERVICE=paacman` (see
+(slot `biz`) instead of HTTP. It has no REST face; the gateway reaches it with `GW_BIZ_SERVICE=paacman` (see
 [the account service](#the-account-service-pacman-over-http-or-paacman-over-the-request-response-bus)).
 
 **Port:** `PAACMAN_PORT` (`3000` code / `3008` on docker). **Shared:** DB token `PAACMAN`, messaging bus,
@@ -823,9 +836,9 @@ block -- auKeep is the consumer side.)
 | `AUDIT_SLOT_ID` | `audit` | The audit `slot-id`. |
 
 The keep director is wired in code, not selected by config: one `IKeepDirector` = `AuditKeepDirector`,
-which declares its kinds + SQL group `audit`. The domain's kinds come by biz family: `esquire.audit.biz-families`
-in auKeep's `application.yml` maps a family to its audit statement key (for example `acct: account`, the demonstration's family of accounts). It is a fixed
-setting, with no env var. A family the kinds file does not declare stops auKeep at start. A future replication / doc-DB keep is a different
+which declares its kinds + SQL group `audit`. The domain's kinds come by biz family: the
+[biz module](#the-biz-module-the-domain-of-a-service) names the audit statement of each family (`account` for the
+demonstration's accounts). A future replication / doc-DB keep is a different
 `IKeepDirector`, also wired in code.
 
 The apply-pool sizing (`receiver-pool.size`, `receiver-pool.mode`, `concurrency`) is the audit leg's `x-rod` block
@@ -929,25 +942,26 @@ meter").
 
 ## Gateway routes
 
-All routes apply the same filters: `DedupeResponseHeader=... RETAIN_FIRST`, `RewritePath` (strip
-nothing — identity), and `TokenRelay=`. `EntityKind=acct` is a custom predicate: a request whose kind is
-in the family `acct` (an account kind, in the kinds file) goes to the account service; the same path
-without it falls through to enyMan. `EntityKind=org` and `usr` test the framework's own families. The account service is
-paacMan over the request-response bus or pacMan over HTTP, by `PACMAN_SERVICE`.
+All routes apply the same filters: `DedupeResponseHeader=... RETAIN_FIRST` and `RewritePath` (strip
+nothing: identity). `EntityKind=biz` is a custom predicate: a request whose kind is
+in any biz family of the kinds file (an account kind, in the demonstration) goes to the domain's service; the same
+path without it falls through to enyMan. `EntityKind=org` and `usr` test the framework's own families, and the name of
+one biz family (`EntityKind=acct`) tests that family only. The domain's service is paacMan over the request-response
+bus or pacMan over HTTP, by `GW_BIZ_SERVICE`.
 
 | Route id | Path(s) | Method | Predicate | Upstream |
 |---|---|---|---|---|
 | `keysmith-route` | `/esq-key` | GET, POST | — | keySmith |
 | `biztree-route` | `/esq`, `/esq-path`, `/esq-enode`, `/esq-tree`, `/esq-sweep` | GET, POST | — | bizTree |
-| `pacman-route` | `/esq-cmd` | GET, POST | `EntityKind=acct` | paacMan / pacMan |
+| `biz-route` | `/esq-cmd` | GET, POST | `EntityKind=biz` | paacMan / pacMan |
 | `enyman-route` | `/esq-cmd`, `/esq-dict`, `/esq-kinds` | GET, POST | — | enyMan |
-| `pacman-save-route` | `/esq-cmd-save` | POST | `EntityKind=acct` | paacMan / pacMan |
+| `biz-save-route` | `/esq-cmd-save` | POST | `EntityKind=biz` | paacMan / pacMan |
 | `enyman-save-route` | `/esq-cmd-save` | POST | — | enyMan |
 | `keysmith-save-route` | `/esq-key-save` | POST | — | keySmith |
 | `enyman-new-route` | `/esq-cmd-new` | POST | — | enyMan *(account CREATE routes to enyMan)* |
-| `pacman-del-route` | `/esq-cmd-del` | POST | `EntityKind=acct` | paacMan / pacMan |
+| `biz-del-route` | `/esq-cmd-del` | POST | `EntityKind=biz` | paacMan / pacMan |
 | `enyman-del-route` | `/esq-cmd-del` | POST | — | enyMan |
-| `pacman-acct-route` | `/esq-acct` | POST | `EntityKind=acct` | paacMan / pacMan |
+| `biz-trx-route` | `/esq-acct` | POST | `EntityKind=biz` | paacMan / pacMan |
 | `enyman-move-route` | `/esq-move` | POST | — | enyMan |
 | `enyman-tree-route` | `/esq-cmd-tree` | GET | — | enyMan |
 

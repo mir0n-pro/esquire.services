@@ -24,6 +24,8 @@
  *                   when the entity is not cached); stampEntityChangeNo() and stampPathChangeNo() write an
  *                   applied number onto every row of the entity
  * 08/26/2026 mir0n  findPathScoped(id, rootPath) added -- the path lookup bounded by the caller root path
+ * 12/13/2026 mir0n  v2.0.5 -- insertAcctNode() renamed to insertBizNode(); moveAcctNode(acctPk, path) replaced by
+ *                   moveBizNode(bizPk, kind, path)
  */
 package pro.mir0n.esquire.bizTree.cache;
 
@@ -120,27 +122,27 @@ public interface IBizTreeCacheRepository {
     void insertUsrNode(long usrPk, int etPk, String name, String desc, long orgPk, String entityPath, int statusCode);
 
     /**
-     * Inserts two cache nodes for a new account: main node under user and shortcut under org's FOLDER_ACCOUNT.
-     * Mirrors BizTreeCacheLoader.buildAccountRows().
-     *   Main node:     tree_pk = acctPk,         parent = usrPk,             etPk = etPk,     linkPk = null
-     *   Shortcut node: tree_pk = orgPk+"~"+acctPk, parent = orgPk+"~"+FOLDER_ACCOUNT, etPk = etPk+1, linkPk = acctPk
+     * Inserts the cache nodes of a new biz entity: the main node under its user, and a shortcut in the org's
+     * folder that lists its shortcut kind, if there is one. Mirrors BizTreeCacheLoader.buildBizRows().
+     *   Main node:     tree_pk = bizPk,           parent = usrPk,                etPk = etPk,     linkPk = null
+     *   Shortcut node: tree_pk = orgPk+"~"+bizPk, parent = orgPk+"~"+folder kind, etPk = etPk+1, linkPk = bizPk
      * orgPk is derived from the user's tree path (second-to-last dot-segment contains orgPk~folderType).
      *
-     * @param acctPk     new account primary key
+     * @param bizPk      new entity primary key
      * @param etPk       entity kind
-     * @param name       display name (acc_id)
+     * @param name       display name
      * @param desc       description (may be null)
      * @param usrPk      parent user's primary key
-     * @param entityPath user/account entityPath (same value -- acc_path = usr_path)
+     * @param entityPath the entity path: the same as its user's
      * @param statusCode 0=ok, 1=deleted/closed, 2=locked
      */
-    void insertAcctNode(long acctPk, int etPk, String name, String desc, long usrPk, String entityPath, int statusCode);
+    void insertBizNode(long bizPk, int etPk, String name, String desc, long usrPk, String entityPath, int statusCode);
 
     /**
      * Removes all cache nodes associated with the given entity id string.
      * Uses a single WHERE clause: id IN (tree_pk, tree_tree_pk_link, tree_tree_pk_parent).
      *   USR:  matches the user node by tree_pk.
-     *   ACCT: matches the main node by tree_pk and the shortcut node by tree_tree_pk_link.
+     *   BIZ:  matches the main node by tree_pk and the shortcut node by tree_tree_pk_link.
      *   ORG:  matches the org node by tree_pk and all folder nodes by tree_tree_pk_parent.
      */
     void deleteNodes(String entityId);
@@ -158,14 +160,16 @@ public interface IBizTreeCacheRepository {
     void moveUsrNode(long usrPk, int kind, String newEntityPath);
 
     /**
-     * Moves an account main node and its shortcut node to the new entity path.
+     * Moves a biz entity's main node and its shortcut node to the new entity path.
+     *
+     * @param kind entity kind (used for folder routing)
      */
-    void moveAcctNode(long acctPk, String newEntityPath);
+    void moveBizNode(long bizPk, int kind, String newEntityPath);
 
     /**
      * Returns every cache row whose tree_path is rooted at the seed: the seed
      * node itself, all real-entity descendants, all virtual folder nodes, and
-     * all account shortcut nodes. Used by the CompareTrees diff scenario to
+     * all biz shortcut nodes. Used by the CompareTrees diff scenario to
      * see the cache's full picture of what lives under a given subtree.
      */
     List<EsqTreeNodeJpa> findSubtree(String seedId, int rootLevel, String rootPath);

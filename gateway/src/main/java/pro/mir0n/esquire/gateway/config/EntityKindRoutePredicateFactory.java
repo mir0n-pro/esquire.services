@@ -25,8 +25,8 @@ import java.util.function.Predicate;
  * Custom route predicate factory that tests the {@code kind} query parameter against
  * a named entity-kind check from {@link EsqObjectKindStorage}.
  *
- * <p>YAML usage: {@code - EntityKind=acct}: the family the kind must be in ({@code org}, {@code usr}, or a
- * domain's biz family).
+ * <p>YAML usage: {@code - EntityKind=biz}: the family the kind must be in ({@code org}, {@code usr},
+ * {@code biz} for any biz family, or one biz family by its name).
  */
 @Component
 public class EntityKindRoutePredicateFactory

@@ -301,14 +301,14 @@ creates competing deadlines that fight each other. The design makes the relation
 |---|---|---|---|
 | Netty connect | 2s | `GW_CONNECT_TIMEOUT_MS` | fail fast on an unreachable pod |
 | CB TimeLimiter (normal routes) | 10s | `GW_CB_TIMEOUT_S` | the real per-route deadline |
-| CB TimeLimiter (slow writes: move / acct / create) | 30s | `GW_CB_SLOW_TIMEOUT_S` | room for the legitimately-slow writes |
+| CB TimeLimiter (slow writes: move / biz-trx / create) | 30s | `GW_CB_SLOW_TIMEOUT_S` | room for the legitimately-slow writes |
 | Netty response-timeout | 35s | `GW_RESPONSE_TIMEOUT` | backstop above the TimeLimiter; should never fire first |
 
-The slow-write breakers (`enyman-move-cb`, `pacman-acct-cb`, `enyman-new-cb`) get the 30s limit; every other
+The slow-write breakers (`enyman-move-cb`, `biz-trx-cb`, `enyman-new-cb`) get the 30s limit; every other
 breaker inherits the 10s default.
 
 ### 4.3 Circuit breaker -- per-backend isolation
-Each backend gets its **own** breaker instance (`keysmith-cb`, `biztree-cb`, `pacman-cb`, `enyman-cb`, plus the
+Each backend gets its **own** breaker instance (`keysmith-cb`, `biztree-cb`, `biz-cb`, `enyman-cb`, plus the
 three slow-write instances) so a failing backend trips only its own breaker, never a healthy neighbour's.
 
 | Knob | Default | Env | Meaning |
@@ -543,7 +543,7 @@ answers with an **async 202 acknowledgment** ("command received") and the move i
 queue** (the multi-instance coordination work), not inside the request. So move's *synchronous* path is a quick
 enqueue + ACK and belongs in the **normal (10s / 8s) bucket**; its durability is owned by the async pipeline, not
 a REST deadline. (The gateway's `enyman-move-cb` 30s slow limit is therefore over-provisioned for an ack -- a
-reconcile item.) `pacman-acct` / `enyman-new` need the same classification: keep them in the slow bucket only if
+reconcile item.) `biz-trx` / `enyman-new` need the same classification: keep them in the slow bucket only if
 their synchronous path genuinely blocks; if they are also ack-style, they move to the normal bucket too.
 
 **Move transaction -- query timeout NONE (locked decision, implemented).** The *async* move processing

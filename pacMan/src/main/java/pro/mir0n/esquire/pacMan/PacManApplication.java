@@ -30,6 +30,8 @@
  *                   moved)
  * 12/10/2026 mir0n  v2.0.5 -- @EntityScan adds pro.mir0n.esquire.pacMan.jpa.entity; PacManLib.install() after the
  *                   kinds load
+ * 12/13/2026 mir0n  v2.0.5 -- BizLogicLifecycleRegistrar added to the listeners; PacManLib.install() removed;
+ *                   pro.mir0n.esquire.pacMan.jpa.entity out of @EntityScan
  */
 
 package pro.mir0n.esquire.pacMan;
@@ -49,7 +51,7 @@ import org.springframework.core.Ordered;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import pro.mir0n.esquire.backend.o11y.ObservabilityConfig;
-import pro.mir0n.esquire.pacMan.PacManLib;
+import pro.mir0n.esquire.backend.biz.BizLogicLifecycleRegistrar;
 import pro.mir0n.esquire.backend.storage.EsqEntityDictionaryStorage;
 import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 import pro.mir0n.esquire.backend.storage.EsqRolesStorage;
@@ -68,8 +70,7 @@ import pro.mir0n.esquire.pacMan.service.BizValidatorFactory;
         "pro.mir0n.esquire.backend.error"
 })
 @Import(ObservabilityConfig.class)
-@EntityScan(basePackages = {"pro.mir0n.esquire.backend.jpa", "pro.mir0n.esquire.pacMan.jpa.entity",
-        "pro.mir0n.esquire.pacMan.acct.jpa"})
+@EntityScan(basePackages = {"pro.mir0n.esquire.backend.jpa", "pro.mir0n.esquire.pacMan.acct.jpa"})
 @EnableJpaRepositories(basePackages = {
         "pro.mir0n.esquire.pacMan.jpa",
         "pro.mir0n.esquire.pacMan.acct.jpa",
@@ -83,6 +84,7 @@ public class PacManApplication {
         SpringApplication app = new SpringApplication( PacManApplication.class);
         app.addListeners(new PacManApplicationStartingListener());
         app.addListeners(new PacManApplicationReadyListener());
+        app.addListeners(new BizLogicLifecycleRegistrar());
         // the bus lifecycle (build/start/close) in one call -- registered LAST so start() runs after roles load.
         app.addListeners(new MessagingBusLifecycleRegistrar());
 
@@ -100,7 +102,6 @@ public class PacManApplication {
                 System.exit(-1); // Exit the JVM immediately
             }
             devLog.debug("EsqObjectKindStorage loaded");
-            PacManLib.install();
 
             result = EsqEntityDictionaryStorage.getInstance().init((String)null);
             if (!result) {

@@ -111,4 +111,7 @@
         </entity-result>
     </sql-result-set-mapping>
 
+    <!-- declares the entity to JPA: the service has no scan of the biz module's classes -->
+    <entity class="pro.mir0n.esquire.pacMan.jpa.entity.EsqAcctJpa"/>
+
 </entity-mappings>

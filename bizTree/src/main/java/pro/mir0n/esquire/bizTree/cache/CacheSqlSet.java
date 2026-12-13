@@ -15,6 +15,7 @@
  * 05/23/2026 mir0n  forTable: substitute the {table} token into and carry the new clearAll + checksum SQL.
  * 08/11/2026 mir0n  v1.2.12 -- the three change-number statements added to the per-table substitution set
  * 08/26/2026 mir0n  forSet carries findPathScoped through the per-table substitution
+ * 12/13/2026 mir0n  v2.0.5 -- moveAcctLink renamed to moveBizLink
  */
 package pro.mir0n.esquire.bizTree.cache;
 
@@ -45,7 +46,7 @@ public record CacheSqlSet(
         String updateNode,
         String deleteNode,
         String moveNode,
-        String moveAcctLink,
+        String moveBizLink,
         String findFolderPks,
         String clearAll,
         String checksum,
@@ -82,7 +83,7 @@ public record CacheSqlSet(
                 sub(t.repo.updateNode(),     table),
                 sub(t.repo.deleteNode(),     table),
                 sub(t.repo.moveNode(),       table),
-                sub(t.repo.moveAcctLink(),   table),
+                sub(t.repo.moveBizLink(),   table),
                 sub(t.repo.findFolderPks(),  table),
                 sub(t.repo.clearAll(),       table),
                 sub(t.repo.checksum(),       table),

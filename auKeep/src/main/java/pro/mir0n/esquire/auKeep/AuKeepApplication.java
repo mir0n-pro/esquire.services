@@ -18,6 +18,7 @@
  *                   (the keep DB) into the Actuator HealthContributorRegistry -> /actuator/health
  * 06/23/2026 mir0n  EsqMsgConstants app constants -> common.EsqConstants (references repointed)
  * 07/08/2026 mir0n  @Import(TracingConfig.class): the common distributed-tracing wiring (v1.2.11 O2)
+ * 12/13/2026 mir0n  v2.0.5 -- BizLogicLifecycleRegistrar added to the listeners
  */
 package pro.mir0n.esquire.auKeep;
 
@@ -34,6 +35,7 @@ import org.springframework.context.ApplicationListener;
 import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.Ordered;
+import pro.mir0n.esquire.backend.biz.BizLogicLifecycleRegistrar;
 import pro.mir0n.esquire.backend.o11y.ObservabilityConfig;
 import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 import pro.mir0n.esquire.common.EsqConstants;
@@ -58,6 +60,7 @@ public class AuKeepApplication {
     public static void main(String[] args) {
         SpringApplication app = new SpringApplication(AuKeepApplication.class);
         app.addListeners(new AuKeepApplicationStartingListener());
+        app.addListeners(new BizLogicLifecycleRegistrar());
         // the bus lifecycle (build/start/close) in one call.
         app.addListeners(new MessagingBusLifecycleRegistrar());
         app.run(args);

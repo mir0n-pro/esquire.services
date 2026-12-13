@@ -1,5 +1,54 @@
 Esquire BizTree Microservice
 
+12/13/2026 mir0n  v2.0.5 -- T8: the domain behind one biz interface, the folder by kind
+BizTreeApplication
+  - v2.0.5 -- BizLogicLifecycleRegistrar added to the listeners
+BizTreeCacheConfig
+  - v2.0.5 -- bizTreeFolders() @Bean; pro.mir0n.esquire.pacMan.jpa.entity out of @EntityScan
+BizTreeConstants
+  - v2.0.5 -- FOLDER_ACCOUNT, FOLDER_ACCOUNT_NAME and FOLDER_ACCOUNT_DESC removed
+access.BizTreeDirectorConfig
+  - v2.0.5 -- BizTreeFolders handed to the cache repository and the loader; EsqAcctRepository removed
+access.MessageHandlerHub
+  - v2.0.5 -- the biz handlers are registered for each declared family the biz module owns, in place of
+    PacKinds.ACCT
+cache.BizTreeCacheLoader
+  - v2.0.5 -- buildBizRows() in place of buildAccountRows(): the rows come from the biz module's treeNodes(), the
+    folders and the shortcuts from BizTreeFolders
+cache.BizTreeCacheSql
+  - v2.0.5 -- moveAcctLink renamed to moveBizLink
+cache.BizTreeFolders  (new)
+  - v2.0.5 -- created: the org folders that list biz shortcut kinds, read from childKinds in the kinds file: all(),
+    folderKindFor(kind), linkKind(kind); a kind with no folder is logged as a warning
+cache.CacheSqlSet
+  - v2.0.5 -- moveAcctLink renamed to moveBizLink
+cache.IBizTreeCacheRepository
+  - v2.0.5 -- insertAcctNode() renamed to insertBizNode(); moveAcctNode(acctPk, path) replaced by moveBizNode(bizPk,
+    kind, path)
+cache.impl.BizTreeCacheRepository
+  - v2.0.5 -- insertBizNode() and moveBizNode(): the shortcut's folder comes from BizTreeFolders, no shortcut when
+    no folder lists its kind; a new org gets the folders of BizTreeFolders
+h2.BizTreeH2Config
+  - v2.0.5 -- reads biztree.cache.sql.repo.move-biz-link in place of move-acct-link
+jpa.EsqAcctRepository  (removed)
+  - v2.0.5 -- removed: the rows come from the biz module's treeNodes()
+messaging.handler.CreateBizHandler
+  - v2.0.5 -- renamed from CreateAcctHandler: the CREATE of any biz family's kind, on insertBizNode()
+messaging.handler.MoveBizHandler
+  - v2.0.5 -- renamed from MoveAcctHandler: the move of any biz family's kind, on moveBizNode() with the kind
+resources/META-INF/h2-cache-sql.properties
+  - v2.0.5 -- move-acct-link renamed to move-biz-link
+resources/META-INF/postgres-acct.xml  (new)
+  - v2.0.5 -- created: EsqAcctJpa.findAllForTree and EsqAcctJpaTreeMapping (from postgres-entity.xml); EsqAcctJpa
+    declared as an entity
+resources/META-INF/oracle-acct.xml  (new)
+  - v2.0.5 -- created: EsqAcctJpa.findAllForTree and EsqAcctJpaTreeMapping (from oracle-entity.xml); EsqAcctJpa
+    declared as an entity
+resources/META-INF/postgres-entity.xml
+  - v2.0.5 -- EsqAcctJpa.findAllForTree and EsqAcctJpaTreeMapping moved to postgres-acct.xml
+resources/META-INF/oracle-entity.xml
+  - v2.0.5 -- EsqAcctJpa.findAllForTree and EsqAcctJpaTreeMapping moved to oracle-acct.xml
+
 12/10/2026 mir0n  v2.0.5 -- pacMan.lib: the account domain out of the framework
 BizTreeCacheConfig
   - v2.0.5 -- @EntityScan adds pro.mir0n.esquire.pacMan.jpa.entity

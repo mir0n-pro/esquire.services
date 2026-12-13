@@ -1,5 +1,6 @@
 package pro.mir0n.esquire.bizTree.cache;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -9,6 +10,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.jdbc.core.JdbcTemplate;
+import pro.mir0n.esquire.backend.biz.EsqBizMock;
+import pro.mir0n.esquire.backend.biz.IEsqBiz;
 import pro.mir0n.esquire.backend.dto.EsqObjectKind;
 import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 import pro.mir0n.esquire.bizTree.BizTreeConstants;
@@ -39,6 +42,7 @@ class MoveNodeOrderTest {
     private static final long   MID_ORG = 43L;
     private static final long   USR     = 44L;
     private static final String NEW_MID_PATH = "1.14." + HOME_B + "." + TOP_ORG + "." + MID_ORG + ".";
+    private static final String FAMILY  = "leaf";
     private static final String NEW_USR_PATH = NEW_MID_PATH + USR + ".";
 
     @Mock private JdbcTemplate cache;
@@ -55,17 +59,41 @@ class MoveNodeOrderTest {
         EsqObjectKind client = new EsqObjectKind();
         client.setId(34);
         EsqObjectKindStorage.getInstance().init(client);
+
+        EsqObjectKind.declareBizFamily(FAMILY);
+        EsqObjectKind link = new EsqObjectKind();
+        link.setId(55);
+        link.setFamily(FAMILY, "true");
+        EsqObjectKindStorage.getInstance().init(link);
+
+        EsqObjectKind folder = new EsqObjectKind();
+        folder.setId(12);
+        folder.setChildKinds(List.of(55));
+        EsqObjectKindStorage.getInstance().init(folder);
+    }
+
+    @AfterAll
+    static void dropFolder() {
+        EsqObjectKind none = new EsqObjectKind();
+        none.setId(12);
+        EsqObjectKindStorage.getInstance().init(none);
     }
 
     @BeforeEach
     void setUp() {
+        IEsqBiz biz = new EsqBizMock() {
+            @Override
+            public boolean ownsFamily(String family) {
+                return FAMILY.equals(family);
+            }
+        };
         BizTreeCacheSql templates = new BizTreeCacheSql(
                 new BizTreeCacheSql.Ddl("", "", ""),
                 new BizTreeCacheSql.Repo("", "", "", "", "FIND_PATH", "", "", "", "", "", "MOVE_NODE",
                         "MOVE_ACCT_LINK", "FIND_FOLDER_PKS", "", "", "", "", "", ""),
                 new BizTreeCacheSql.Loader("", "", "")
         );
-        repository = new BizTreeCacheRepository(cache, CacheSqlSet.forTable(templates, "ESQ_TREE"));
+        repository = new BizTreeCacheRepository(cache, CacheSqlSet.forTable(templates, "ESQ_TREE"), new BizTreeFolders(biz));
     }
 
     @Test
@@ -81,6 +109,20 @@ class MoveNodeOrderTest {
         assertThat(args.getAllValues().get(0)).isEqualTo(NEW_MID_PATH + folderPk + "." + USR + ".");
         assertThat(args.getAllValues().get(1)).isEqualTo(NEW_USR_PATH);
         assertThat(args.getAllValues().get(3)).isEqualTo(folderPk);
+    }
+
+    @Test
+    @DisplayName("a biz entity's shortcut moves to the folder that lists its shortcut kind")
+    void bizMoveKeepsTheFolderOfItsKind() {
+        when(cache.queryForList(anyString(), eq(String.class), any()))
+                .thenReturn(List.of("1.5.5~8." + USR + "."));
+
+        repository.moveBizNode(100L, 54, NEW_USR_PATH);
+
+        String folderPk = MID_ORG + "~12";
+        String linkPk   = MID_ORG + "~100";
+        verify(cache).update("MOVE_ACCT_LINK", linkPk, NEW_MID_PATH + folderPk + "." + linkPk + ".", NEW_USR_PATH,
+                6, folderPk, "100");
     }
 
     @Test

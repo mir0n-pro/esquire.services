@@ -28,6 +28,8 @@
  *                   dispatch outcome starts at error so only a completed apply counts as handled
  * 12/10/2026 mir0n  v2.0.5 -- HandlerKey(eventType, family) in place of (eventType, kindBits): FAMILY_ORG,
  *                   FAMILY_USR, PacKinds.ACCT; the dispatch reads EsqObjectKind.getFamily()
+ * 12/13/2026 mir0n  v2.0.5 -- the biz handlers are registered for each declared family the biz module owns, in
+ *                   place of PacKinds.ACCT
  */
 package pro.mir0n.esquire.bizTree.access;
 
@@ -36,17 +38,18 @@ import com.fasterxml.jackson.databind.JsonNode;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import pro.mir0n.esquire.backend.biz.BizLogic;
+import pro.mir0n.esquire.backend.biz.IEsqBiz;
 import pro.mir0n.esquire.backend.dto.EsqObjectKind;
-import pro.mir0n.esquire.pacMan.PacKinds;
 import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 import pro.mir0n.esquire.common.EsqConstants;
 import pro.mir0n.esquire.bizTree.cache.IBizTreeCacheRepository;
 import pro.mir0n.esquire.bizTree.messaging.IBizTreeEventHandler;
-import pro.mir0n.esquire.bizTree.messaging.handler.CreateAcctHandler;
+import pro.mir0n.esquire.bizTree.messaging.handler.CreateBizHandler;
 import pro.mir0n.esquire.bizTree.messaging.handler.CreateOrgHandler;
 import pro.mir0n.esquire.bizTree.messaging.handler.CreateUsrHandler;
 import pro.mir0n.esquire.bizTree.messaging.handler.DeleteEntityHandler;
-import pro.mir0n.esquire.bizTree.messaging.handler.MoveAcctHandler;
+import pro.mir0n.esquire.bizTree.messaging.handler.MoveBizHandler;
 import pro.mir0n.esquire.bizTree.messaging.handler.MoveOrgHandler;
 import pro.mir0n.esquire.bizTree.messaging.handler.MoveUsrHandler;
 import pro.mir0n.esquire.bizTree.messaging.handler.UpdateEntityHandler;
@@ -86,16 +89,21 @@ public final class MessageHandlerHub {
         Map<HandlerKey, IBizTreeEventHandler> m = new HashMap<>();
         m.put(new HandlerKey(BusConstants.EVENT_UPDATE,      EsqConstants.FAMILY_ORG), updateHandler);
         m.put(new HandlerKey(BusConstants.EVENT_UPDATE,      EsqConstants.FAMILY_USR), updateHandler);
-        m.put(new HandlerKey(BusConstants.EVENT_UPDATE,      PacKinds.ACCT),          updateHandler);
         m.put(new HandlerKey(BusConstants.EVENT_CREATE,      EsqConstants.FAMILY_ORG), new CreateOrgHandler(cacheRepository));
         m.put(new HandlerKey(BusConstants.EVENT_CREATE,      EsqConstants.FAMILY_USR), new CreateUsrHandler(cacheRepository));
-        m.put(new HandlerKey(BusConstants.EVENT_CREATE,      PacKinds.ACCT),          new CreateAcctHandler(cacheRepository));
         m.put(new HandlerKey(BusConstants.EVENT_DELETE,      EsqConstants.FAMILY_ORG), deleteHandler);
         m.put(new HandlerKey(BusConstants.EVENT_DELETE,      EsqConstants.FAMILY_USR), deleteHandler);
-        m.put(new HandlerKey(BusConstants.EVENT_DELETE,      PacKinds.ACCT),          deleteHandler);
         m.put(new HandlerKey(BusConstants.EVENT_UPDATE_PATH, EsqConstants.FAMILY_ORG), new MoveOrgHandler(cacheRepository));
         m.put(new HandlerKey(BusConstants.EVENT_UPDATE_PATH, EsqConstants.FAMILY_USR), new MoveUsrHandler(cacheRepository));
-        m.put(new HandlerKey(BusConstants.EVENT_UPDATE_PATH, PacKinds.ACCT),          new MoveAcctHandler(cacheRepository));
+        IEsqBiz biz = BizLogic.getInstance().getBiz();
+        for (String family : EsqObjectKind.getDeclaredBizFamilies()) {
+            if (biz.ownsFamily(family)) {
+                m.put(new HandlerKey(BusConstants.EVENT_UPDATE,      family), updateHandler);
+                m.put(new HandlerKey(BusConstants.EVENT_CREATE,      family), new CreateBizHandler(cacheRepository));
+                m.put(new HandlerKey(BusConstants.EVENT_DELETE,      family), deleteHandler);
+                m.put(new HandlerKey(BusConstants.EVENT_UPDATE_PATH, family), new MoveBizHandler(cacheRepository));
+            }
+        }
         this.handlers = Map.copyOf(m);
     }
 

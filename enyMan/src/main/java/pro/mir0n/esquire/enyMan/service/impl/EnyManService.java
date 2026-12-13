@@ -87,6 +87,7 @@
  *                   RequestContextUtils.getRoles()
  * 12/10/2026 mir0n  v2.0.5 -- the AcctService handed to UsrService; isEntity() in place of isOrg / isUsr / isAcct in
  *                   esquireCommandNew() and esquireCommandTree(); PacKinds.isAcct() routes the account create
+ * 12/13/2026 mir0n  v2.0.5 -- BizService in place of AcctService; any entity kind that is not org or usr goes to it
  */
 
 package pro.mir0n.esquire.enyMan.service.impl;
@@ -95,7 +96,6 @@ import jakarta.persistence.EntityManager;
 import java.util.*;
 
 import pro.mir0n.esquire.backend.o11y.EsqAsyncTrace;
-import pro.mir0n.esquire.pacMan.PacKinds;
 import pro.mir0n.o11y.BizMeters;
 import pro.mir0n.esquire.backend.o11y.EsqTraced;
 import lombok.extern.slf4j.Slf4j;
@@ -106,7 +106,7 @@ import pro.mir0n.esquire.backend.error.CommandNotAcceptedException;
 import pro.mir0n.esquire.backend.error.PermissionDeniedException;
 import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 import pro.mir0n.esquire.backend.storage.EsqRolesStorage;
-import pro.mir0n.esquire.enyMan.jpa.EsqAcctRepository;
+import pro.mir0n.esquire.enyMan.jpa.EsqBizPathRepository;
 import pro.mir0n.esquire.enyMan.jpa.EsqEntityDictionaryRepository;
 import pro.mir0n.esquire.enyMan.jpa.EsqOrgRepository;
 import pro.mir0n.esquire.enyMan.jpa.EsqSubtreeRepository;
@@ -135,7 +135,7 @@ public class EnyManService  extends AEnyManService {
 
     private final IEnyManService orgService;
     private final IEnyManService usrService;
-    private final IEnyManService acctService;
+    private final IEnyManService bizService;
     private final EsqOrgRepository orgRepository;
     private final EsqSubtreeRepository subtreeRepository;
     private final EntityBusAdapter broadcastPublisher;
@@ -151,7 +151,7 @@ public class EnyManService  extends AEnyManService {
     public EnyManService(EsqEntityDictionaryRepository entityDictionaryRepository,
                          EsqOrgRepository orgRepository,
                          EsqUsrRepository usrRepository,
-                         EsqAcctRepository acctRepository,
+                         EsqBizPathRepository bizPathRepository,
                          EsqSubtreeRepository subtreeRepository,
                          TransactionTemplate transactionTemplate,
                          EntityManager em,
@@ -160,9 +160,8 @@ public class EnyManService  extends AEnyManService {
                          AuditBusBridge audit) {
         super(entityDictionaryRepository);
         this.orgService  = new OrgService(entityDictionaryRepository, orgRepository, transactionTemplate, em, audit);
-        AcctService accts = new AcctService(entityDictionaryRepository, acctRepository, transactionTemplate, em, audit);
-        this.acctService = accts;
-        this.usrService  = new UsrService(entityDictionaryRepository, usrRepository, accts, transactionTemplate, em, audit);
+        this.bizService  = new BizService(entityDictionaryRepository, bizPathRepository, transactionTemplate, em, audit);
+        this.usrService  = new UsrService(entityDictionaryRepository, usrRepository, transactionTemplate, em, audit);
         this.orgRepository = orgRepository;
         this.subtreeRepository = subtreeRepository;
         this.broadcastPublisher = broadcastPublisher;
@@ -260,9 +259,9 @@ public class EnyManService  extends AEnyManService {
                     publishEntityEvent(ret, k, BusConstants.EVENT_CREATE, requestId, correlationId, fields);
                     submitReconcileIfInMove(ret, k, parentId, requestId, correlationId, fields);
                 }
-            } else if (PacKinds.isAcct(eek)) {
+            } else {
                 if (permitted) {
-                    ret = acctService.esquireCommandNew(k, parentId, cmd, fields);
+                    ret = bizService.esquireCommandNew(k, parentId, cmd, fields);
                     publishEntityEvent(ret, k, BusConstants.EVENT_CREATE, requestId, correlationId, fields);
                     submitReconcileIfInMove(ret, k, parentId, requestId, correlationId, fields);
                 }
@@ -452,7 +451,7 @@ public class EnyManService  extends AEnyManService {
         } else if (eek.isUsr()) {
             rows = subtreeRepository.subtreeFromUsr(id, rootPath);
         } else {
-            rows = subtreeRepository.subtreeFromAcct(id, rootPath);
+            rows = subtreeRepository.subtreeFromBiz(id, rootPath);
         }
         List<EsqTreeNode> ret = new ArrayList<>(rows.size());
         for (EsqSubtreeRow r : rows) {

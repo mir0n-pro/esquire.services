@@ -29,6 +29,12 @@
             <artifactId>esquire-common</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- common's biz interface names the EntityManager; the audit itself has no JPA -->
+        <dependency>
+            <groupId>jakarta.persistence</groupId>
+            <artifactId>jakarta.persistence-api</artifactId>
+            <version>3.1.0</version>
+        </dependency>
         <dependency>
             <groupId>pro.mir0n</groupId>
             <artifactId>herald-messaging</artifactId>

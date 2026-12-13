@@ -4,23 +4,6 @@
     xsi:schemaLocation="http://java.sun.com/xml/ns/persistence/orm http://java.sun.com/xml/ns/persistence/orm_2_0.xsd"
     version="2.0">
 
-    <!-- Parent (user) resolution for account CREATE, scoped to the caller's rootPath so a cross-tenant
-         parentId does not resolve. This is the visibility gate: the whole framework validates a target /
-         parent by a rootPath-scoped lookup (usr detailUsrForUpdate, org/usr orgPath/usrPath, pacMan
-         detailAcctForUpdate) - acct create matches that pattern here. A parentId outside rootPath returns
-         null -> AcctService.createAcct throws ResourceNotFoundException, exactly as org/usr create do. -->
-    <named-native-query name="EsqAcctJpa.acctPath">
-        <query>
- SELECT ep_path FROM esq_entity_path WHERE ep_pk = CAST(:parentId AS bigint) AND ep_path LIKE :rootPath || '%'
-        </query>
-    </named-native-query>
-
-    <named-native-query name="EsqAcctJpa.insertAcctPath">
-        <query>
- INSERT INTO esq_entity_path (ep_pk, ep_et_pk, ep_path) VALUES (CAST(:pk AS bigint), :kind, :path)
-        </query>
-    </named-native-query>
-
     <named-native-query name="EsqAcctJpa.insertAcct">
         <query>
  INSERT INTO esq_account (acc_pk, acc_et_pk, acc_id, acc_desc, acc_ccy, acc_status,
@@ -51,5 +34,8 @@
             <field-result name="desc" column="acc_desc"/>
         </entity-result>
     </sql-result-set-mapping>
+
+    <!-- declares the entity to JPA: the service has no scan of the biz module's classes -->
+    <entity class="pro.mir0n.esquire.pacMan.jpa.entity.EsqAcctJpa"/>
 
 </entity-mappings>

@@ -317,8 +317,8 @@ A kind in a family is an entity, or a link to one. That gives it a fixed set of 
 - **Event handling by family.** bizTree picks the handler for an event by the event type and the
   family, not by the kind. A new kind in an existing family needs no new handler.
 - **An audit table.** auKeep writes each change to the log table of the entity's family. A framework
-  family's table is fixed. A biz family's table is named in auKeep's configuration
-  (`esquire.audit.biz-families`, for example `acct: account`).
+  family's table is fixed. For a biz family, the biz module names the audit statement (`IEsqBiz.auditKey`, see
+  [Esquire.DomainCustomization.md](Esquire.DomainCustomization.md)).
 
 ### What has no family
 
@@ -582,7 +582,7 @@ A kind is more than a number and a name. Each definition in `esq-object-kinds.xm
 | `detailed` | Whether the node has a details dialog |
 | `childrenDetailed` | Whether its children have one |
 | `treeFlags` | Behavior in the tree (see below) |
-| `childKinds` | Which kinds may be created under it -- the tree's shape rules |
+| `childKinds` | Which kinds may be created under it: the tree's shape rules. For a folder (kinds 2 to 10), the kinds it lists |
 | `commands` | Which operations the context menu offers |
 | `listHeaders` | The columns of the list view: which field feeds each column and what its heading reads |
 
@@ -591,6 +591,10 @@ Two of these are worth stopping at, because they carry business rules rather tha
 organization because kind 20 does not list it -- and **`listHeaders`** is a second, smaller
 description of the UI, alongside the entity dictionary: the dictionary describes the *form*, the
 kind describes the *list*.
+
+On a folder, `childKinds` has a second meaning: the kinds the folder lists. Kind 6, "All accounts", lists 51,
+53, and 55, the shortcut kinds of the accounts. bizTree reads it to decide which folder gets the shortcut of a
+domain's entity.
 
 ### Even / odd rule
 
@@ -617,8 +621,8 @@ entity, with no second copy of the entity to keep in step.
 
 You can see it in bizTree's tree cache. When it loads accounts, each account produces two nodes: the
 home node under its owning user, and a link node -- kind `+1`, keyed by `org~account`, its parent the
-org's **All Accounts** folder, its link column pointing back at the real account. That is how the
-All Accounts folder is filled: one link node per account, each referring to an account that lives, as
+org's **All accounts** folder, its link column pointing back at the real account. That is how the
+All accounts folder is filled: one link node per account, each referring to an account that lives, as
 its home, under a user.
 
 Example -- an omnibus account. A client account's home is under its owner, the client. The same
