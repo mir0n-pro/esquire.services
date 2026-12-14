@@ -88,6 +88,7 @@
  * 12/10/2026 mir0n  v2.0.5 -- the AcctService handed to UsrService; isEntity() in place of isOrg / isUsr / isAcct in
  *                   esquireCommandNew() and esquireCommandTree(); PacKinds.isAcct() routes the account create
  * 12/13/2026 mir0n  v2.0.5 -- BizService in place of AcctService; any entity kind that is not org or usr goes to it
+ * 12/13/2026 mir0n  v2.0.5 -- ICommitBridge (herald-messaging) in place of AuditBusBridge
  */
 
 package pro.mir0n.esquire.enyMan.service.impl;
@@ -124,7 +125,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import pro.mir0n.esquire.common.EsqConstants;
 import pro.mir0n.messaging.BusConstants;
-import pro.mir0n.esquire.audit.AuditBusBridge;
+import pro.mir0n.messaging.bridge.ICommitBridge;
 import pro.mir0n.esquire.enyMan.jpa.EsqMoveRecord;
 
 @Slf4j
@@ -157,7 +158,7 @@ public class EnyManService  extends AEnyManService {
                          EntityManager em,
                          EntityBusAdapter broadcastPublisher,
                          MoveQueueManager moveQueue,
-                         AuditBusBridge audit) {
+                         ICommitBridge audit) {
         super(entityDictionaryRepository);
         this.orgService  = new OrgService(entityDictionaryRepository, orgRepository, transactionTemplate, em, audit);
         this.bizService  = new BizService(entityDictionaryRepository, bizPathRepository, transactionTemplate, em, audit);

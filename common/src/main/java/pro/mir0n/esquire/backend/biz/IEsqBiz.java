@@ -8,6 +8,7 @@
  *  History:
  * 12/13/2026 mir0n  v2.0.5 -- created: the biz module interface: ownsFamily(), attach(), stop(), createEntity(),
  *                   createEntityJpa(), insert(), children(), treeNodes(), auditKey()
+ * 12/13/2026 mir0n  v2.0.5 -- queries(): the folder under META-INF with the module's query files
  */
 
 package pro.mir0n.esquire.backend.biz;
@@ -26,6 +27,12 @@ public interface IEsqBiz {
 
     /** True when this module serves the kinds of {@code family}, a biz family the kinds file declares. */
     boolean ownsFamily(String family);
+
+    /**
+     * The folder under META-INF with this module's query files, one per service and database: {@code biz}, in the
+     * module's own jar. A service that loads them names the same folder in {@code esquire.biz.queries}.
+     */
+    String queries();
 
     /** Hands over the service's database access, once, before any method that reads or writes. */
     void attach(EntityManager em);

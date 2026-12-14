@@ -47,7 +47,7 @@ The Esquire framework spans Java microservices, a Node.js BFF, an Angular SPA + 
 | Module | `@Test` methods | Notes |
 |---|---|---|
 | common | 234 | core framework: entity / field utils, roles storage, access profile, validators, request-context guard, the metrics and trace-context checks, and the code the gates share: the claims cache, the claims lookup's bus client and server, and the request-response bus client |
-| audit | 22 | the audit rules on the generic keep engine: `AuditSqlTest`, `AuditKeepDirectorTest`, `AuditBusBridgeTest`, `AuditKindsTest` |
+| audit | 7 | the audit rules on the generic keep engine: `AuditSqlTest`, `AuditKeepDirectorTest`, `AuditKindsTest`; the bridge is tested in Herald (`CommitBridgeTest`) |
 | bizTree | 67 | includes the receiver-side freshness guard (`MessageHandlerHubGuardTest`) and the cache-statement arity check (`InsertNodeArityTest`) |
 | enyMan | 75 | -- |
 | pacMan | 54 | includes the ledger-statement dialect guard (`AcctTransactionSqlTest`) |

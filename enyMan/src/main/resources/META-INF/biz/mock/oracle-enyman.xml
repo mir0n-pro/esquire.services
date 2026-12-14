@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<entity-mappings xmlns="http://java.sun.com/xml/ns/persistence/orm"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://java.sun.com/xml/ns/persistence/orm http://java.sun.com/xml/ns/persistence/orm_2_0.xsd"
+    version="2.0">
+
+    <!-- No domain: the queries a biz module's oracle-enyman.xml answers with its own rows too, here with the
+         organizations and the users only. The result mappings are in oracle-entity.xml. -->
+
+    <named-native-query name="EsqUsrJpa.listMovedPaths" result-set-mapping="EsqEntityPathRaw">
+        <query>
+ SELECT ep.ep_pk, ep.ep_et_pk, ep.ep_path, ep.ep_change_no, COALESCE(o.org_change_no, u.usr_change_no) AS entity_change_no FROM esq_entity_path ep LEFT JOIN esq_org o ON o.org_pk = ep.ep_pk LEFT JOIN esq_user u ON u.usr_pk = ep.ep_pk WHERE ep.ep_path = :newPath AND (o.org_pk IS NOT NULL OR u.usr_pk IS NOT NULL) ORDER BY ep.ep_et_pk
+        </query>
+    </named-native-query>
+
+    <named-native-query name="EsqOrgJpa.listMovedPaths" result-set-mapping="EsqEntityPathRaw">
+        <query>
+ SELECT ep.ep_pk, ep.ep_et_pk, ep.ep_path, ep.ep_change_no, COALESCE(o.org_change_no, u.usr_change_no) AS entity_change_no FROM esq_entity_path ep LEFT JOIN esq_org o ON o.org_pk = ep.ep_pk LEFT JOIN esq_user u ON u.usr_pk = ep.ep_pk WHERE ep.ep_path LIKE :newPath || '%' AND (o.org_pk IS NOT NULL OR u.usr_pk IS NOT NULL) ORDER BY ep.ep_et_pk, ep.ep_path
+        </query>
+    </named-native-query>
+
+    <named-native-query name="EsqUsrJpa.listAdminMovedPath" result-set-mapping="EsqEntityPathRaw">
+        <query>
+ SELECT ep.ep_pk, ep.ep_et_pk, ep.ep_path, ep.ep_change_no, COALESCE(o.org_change_no, u.usr_change_no) AS entity_change_no FROM esq_entity_path ep LEFT JOIN esq_org o ON o.org_pk = ep.ep_pk LEFT JOIN esq_user u ON u.usr_pk = ep.ep_pk WHERE ep.ep_pk = :id
+        </query>
+    </named-native-query>
+
+    <named-native-query name="EsqSubtreeRow.subtreeFromOrg" result-set-mapping="EsqSubtreeRowMapping">
+        <query><![CDATA[
+ WITH org_subtree (pk, kind, name, d, parent_pk, path_str, lvl) AS (
+     SELECT o.org_pk, o.org_et_pk, o.org_name, o.org_desc, o.org_org_pk, p.ep_path, 1
+       FROM esq_org o
+       JOIN esq_entity_path p ON p.ep_pk = o.org_pk
+      WHERE o.org_pk = TO_NUMBER(:seedId)
+        AND p.ep_path LIKE :rootPath || '%'
+     UNION ALL
+     SELECT o.org_pk, o.org_et_pk, o.org_name, o.org_desc, o.org_org_pk, p.ep_path, t.lvl + 1
+       FROM esq_org o
+       JOIN esq_entity_path p ON p.ep_pk = o.org_pk
+       JOIN org_subtree t ON o.org_org_pk = t.pk
+      WHERE p.ep_path LIKE :rootPath || '%'
+ )
+ SELECT TO_CHAR(pk)        AS id
+      , pk                 AS entity_id
+      , kind               AS kind
+      , name               AS name
+      , d                  AS "desc"
+      , TO_CHAR(parent_pk) AS parent_id
+      , lvl                AS lvl
+      , path_str           AS entity_path
+   FROM org_subtree
+ UNION ALL
+ SELECT TO_CHAR(u.usr_pk), u.usr_pk, u.usr_et_pk, u.usr_name, u.usr_desc,
+        TO_CHAR(u.usr_org_pk), t.lvl + 1, p.ep_path
+   FROM esq_user u
+   JOIN esq_entity_path p ON p.ep_pk = u.usr_pk
+   JOIN org_subtree t      ON u.usr_org_pk = t.pk
+  WHERE p.ep_path LIKE :rootPath || '%'
+    AND u.usr_deleted_flg = 'N'
+ ORDER BY 7 DESC, 6 NULLS LAST
+        ]]></query>
+    </named-native-query>
+
+    <named-native-query name="EsqSubtreeRow.subtreeFromUsr" result-set-mapping="EsqSubtreeRowMapping">
+        <query><![CDATA[
+ SELECT TO_CHAR(u.usr_pk) AS id
+      , u.usr_pk          AS entity_id
+      , u.usr_et_pk       AS kind
+      , u.usr_name        AS name
+      , u.usr_desc        AS "desc"
+      , TO_CHAR(u.usr_org_pk) AS parent_id
+      , 1                 AS lvl
+      , p.ep_path         AS entity_path
+   FROM esq_user u
+   JOIN esq_entity_path p ON p.ep_pk = u.usr_pk
+  WHERE u.usr_pk = TO_NUMBER(:seedId)
+    AND p.ep_path LIKE :rootPath || '%'
+ ORDER BY 7 DESC, 6 NULLS LAST
+        ]]></query>
+    </named-native-query>
+
+    <!--xxx: always empty: no row belongs to a domain here -->
+    <named-native-query name="EsqSubtreeRow.subtreeFromBiz" result-set-mapping="EsqSubtreeRowMapping">
+        <query><![CDATA[
+ SELECT TO_CHAR(p.ep_pk) AS id
+      , p.ep_pk    AS entity_id
+      , p.ep_et_pk AS kind
+      , CAST(NULL AS VARCHAR2(1)) AS name
+      , CAST(NULL AS VARCHAR2(1)) AS "desc"
+      , CAST(NULL AS VARCHAR2(1)) AS parent_id
+      , 1          AS lvl
+      , p.ep_path  AS entity_path
+   FROM esq_entity_path p
+  WHERE p.ep_pk = TO_NUMBER(:seedId)
+    AND p.ep_path LIKE :rootPath || '%'
+    AND 1 = 0
+        ]]></query>
+    </named-native-query>
+
+    <named-native-query name="EsqOrgJpa.entityChangeNoFor">
+        <query>
+ SELECT COALESCE(o.org_change_no, u.usr_change_no) FROM esq_entity_path ep LEFT JOIN esq_org o ON o.org_pk = ep.ep_pk LEFT JOIN esq_user u ON u.usr_pk = ep.ep_pk WHERE ep.ep_pk = :id
+        </query>
+    </named-native-query>
+
+</entity-mappings>

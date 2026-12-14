@@ -307,7 +307,9 @@ esquire:
   `/actuator/health` needs a bounded socket/connect timeout, or the probe can hang on a half-open socket.
 
 The `*_log` SQL each producer (and auKeep) can write is shipped as a deploy-time
-`META-INF/audit/{dialect}.xml` spec set; omit those files to package the service with no audit SQL (the
+`META-INF/audit/{dialect}.xml` spec set: one file in `esquire-audit`, and one in the domain's library
+(`pacMan.lib`) with the domain's statements. A key that is in both files stops the start of the service that writes
+the audit. Omit those files to package the service with no audit SQL (the
 loader tolerates the absence -> empty map, so the in-process leg silently no-ops). The `*_log` tables
 are seeded on a fresh cluster by the `esquire-postgres` image (its `create/all.sql` chains to
 `create.log/all.sql`); the `audit-b`/`audit-c`/`audit-ck` sinks need them, the Redis/Kafka-as-log
@@ -323,9 +325,11 @@ class has to do is in [Esquire.DomainCustomization.md](Esquire.DomainCustomizati
 | Env var | Default | Description |
 |---|---|---|
 | `ESQUIRE_BIZ_MODULE` | `pro.mir0n.esquire.pacMan.PacBiz` | The class of the biz module (`esquire.biz.module`). Set it on a service only to run another domain, or `pro.mir0n.esquire.backend.biz.EsqBizMock` to run with no domain. |
+| `ESQUIRE_BIZ_QUERIES` | `biz` | enyMan, mesnie, bizTree, and gateWard only. The folder under `META-INF` with the module's query files (`esquire.biz.queries`). It changes together with the module: `biz/mock` for `EsqBizMock`, and for another domain the folder its class names. |
 
 The service does not start when the class is missing, or when the class does not serve a biz family of the kinds
-file. The mock is the exception: the service starts and logs a warning.
+file. The mock is the exception to the second check: the service starts and logs a warning. The service also does not
+start when the folder is not the one the class names. The error gives both names.
 
 ### Server port
 
@@ -823,7 +827,7 @@ does the DB apply. It carries the transport-provider modules, so it consumes the
 Kafka (`audit-ck`), SNS or Kinesis (`audit-k`) sink as the topology leg dictates; producer-only sinks
 (`audit-d` / `audit-dk`) have no auKeep. Horizontally redundant (competing consumers; no clientId) -- it drains the bus audit
 sink to the `*_log` tables. It ships the **full** `META-INF/audit/{dialect}.xml` SQL set (it writes
-every kind). The in-process x-rod for producers (audit-(b)) is `XRodInProcess`, the same generic relay
+every kind): Esquire's statements from `esquire-audit`, and the domain's from `pacMan.lib`. The in-process x-rod for producers (audit-(b)) is `XRodInProcess`, the same generic relay
 backed by the same keep engine. See `doc/Esquire.AuditLoggingStack.md` section 4.7.
 
 **Port:** `DATAKEEP_PORT` (`3007`). **Shared:** DB token `DATAKEEP` (the keep datastore it writes;
@@ -838,7 +842,8 @@ block -- auKeep is the consumer side.)
 The keep director is wired in code, not selected by config: one `IKeepDirector` = `AuditKeepDirector`,
 which declares its kinds + SQL group `audit`. The domain's kinds come by biz family: the
 [biz module](#the-biz-module-the-domain-of-a-service) names the audit statement of each family (`account` for the
-demonstration's accounts). A future replication / doc-DB keep is a different
+demonstration's accounts). The services that write the audit in-process (audit-(b)) name their director in
+`application.yml`: `AuditKeepDirector`, or `PacKeepDirector` from `pacMan.lib` for pacMan and paacMan. A future replication / doc-DB keep is a different
 `IKeepDirector`, also wired in code.
 
 The apply-pool sizing (`receiver-pool.size`, `receiver-pool.mode`, `concurrency`) is the audit leg's `x-rod` block

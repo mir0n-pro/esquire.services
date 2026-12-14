@@ -59,6 +59,8 @@ esquire:
   # the domain behind the kinds file's biz families: the class of the one biz module (common's IEsqBiz)
   biz:
     module: pro.mir0n.esquire.pacMan.PacBiz
+    # the folder META-INF/<queries> with the queries of that module: biz, or biz/mock with EsqBizMock
+    queries: biz
   # Observability umbrella (v1.2.11 O1/O2) via common.ObservabilityConfig: ONE master switch gates BOTH
   # tracing and metrics -- a service never has one without the other. Off by default = zero cost; the
   # collector endpoint + sampling ratio are set per environment (compose / k8s).
@@ -218,7 +220,7 @@ spring:
       - META-INF/oracle-dictionary.xml
       - META-INF/oracle-entity.xml
       - META-INF/oracle-custom-field.xml
-      - META-INF/oracle-acct.xml
+      - META-INF/${esquire.biz.queries}/oracle-enyman.xml
       - META-INF/oracle-roles.xml
       - META-INF/audit/oracle-par.xml
     properties:
@@ -260,7 +262,7 @@ spring:
       - META-INF/postgres-dictionary.xml
       - META-INF/postgres-entity.xml
       - META-INF/postgres-custom-field.xml
-      - META-INF/postgres-acct.xml
+      - META-INF/${esquire.biz.queries}/postgres-enyman.xml
       - META-INF/postgres-roles.xml
       - META-INF/audit/postgres-par.xml
     properties:

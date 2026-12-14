@@ -20,6 +20,8 @@
  * 12/09/2026 mir0n  v2.0.5 -- the bus keys add rr-claims
  * 12/10/2026 mir0n  v2.0.5 -- PacManLib.install() after the kinds load
  * 12/13/2026 mir0n  v2.0.5 -- BizLogicLifecycleRegistrar added to the listeners; PacManLib.install() removed
+ * 12/13/2026 mir0n  v2.0.5 -- the audit @Bean is an ICommitBridge: a CommitBridge (herald-messaging) with the audit
+ *                   message type and EsqEventContext, in place of AuditBusBridge
  */
 
 package pro.mir0n.esquire.mesnie;
@@ -41,7 +43,9 @@ import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.core.Ordered;
 import org.springframework.core.env.Environment;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
-import pro.mir0n.esquire.audit.AuditBusBridge;
+import pro.mir0n.esquire.backend.service.EsqEventContext;
+import pro.mir0n.messaging.bridge.CommitBridge;
+import pro.mir0n.messaging.bridge.ICommitBridge;
 import pro.mir0n.esquire.backend.biz.BizLogicLifecycleRegistrar;
 import pro.mir0n.esquire.backend.identity.IIdentityGateway;
 import pro.mir0n.esquire.backend.o11y.IMeterOwner;
@@ -98,8 +102,9 @@ public class MesnieApplication {
      *  (role SERVER): an in-process keep (audit-b) or a bus producer (audit-c), per AUDIT_BUS_ID. Both composed
      *  services inject it by type, so exactly one may exist -- each service's own AuditConfig is out of its scan. */
     @Bean
-    public AuditBusBridge audit() {
-        return new AuditBusBridge(MessagingBus.getInstance().getXRod(EsqConstants.BUS_KEY_AUDIT));
+    public ICommitBridge audit() {
+        return new CommitBridge(MessagingBus.getInstance().getXRod(EsqConstants.BUS_KEY_AUDIT),
+                BusConstants.MSG_TYPE_AUDIT, new EsqEventContext());
     }
 
     /** Which of the three each meter belongs to. Wired here, in the process that composes them; a service

@@ -1,5 +1,12 @@
 Esquire keySmith Microservice
 
+12/14/2026 mir0n  v2.0.5 -- T9: the domain's queries in the domain's library; the audit bridge in Herald
+audit.AuditConfig
+  - v2.0.5 -- the audit @Bean is an ICommitBridge: a CommitBridge (herald-messaging) with the audit message type and
+    EsqEventContext, in place of AuditBusBridge
+service.impl.KeySmithService
+  - v2.0.5 -- ICommitBridge (herald-messaging) in place of AuditBusBridge
+
 12/09/2026 mir0n  v2.0.5 -- the claims lookup on the request-response bus
 KeySmithApplication
   - v2.0.5 -- the bus keys add rr-claims

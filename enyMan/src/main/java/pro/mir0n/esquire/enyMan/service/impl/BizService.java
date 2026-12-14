@@ -28,6 +28,7 @@
  * 12/13/2026 mir0n  v2.0.5 -- renamed from AcctService: the CREATE of any biz entity; the empty row and its insert
  *                   come from the biz module, a kind the module does not own is a ResourceNotFoundException;
  *                   userChildren() removed
+ * 12/13/2026 mir0n  v2.0.5 -- ICommitBridge (herald-messaging) in place of AuditBusBridge
  */
 
 package pro.mir0n.esquire.enyMan.service.impl;
@@ -48,7 +49,7 @@ import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 import pro.mir0n.esquire.backend.error.ResourceNotFoundException;
 import pro.mir0n.esquire.common.EsqConstants;
 import pro.mir0n.messaging.RodEvent;
-import pro.mir0n.esquire.audit.AuditBusBridge;
+import pro.mir0n.messaging.bridge.ICommitBridge;
 import pro.mir0n.esquire.enyMan.jpa.EsqBizPathRepository;
 import pro.mir0n.esquire.enyMan.service.EntityIdGenerator;
 import pro.mir0n.esquire.enyMan.jpa.EsqEntityDictionaryRepository;
@@ -64,13 +65,13 @@ public class BizService extends AEnyManService {
     private final EsqBizPathRepository pathRepository;
     private final TransactionTemplate transactionTemplate;
     private final EntityManager em;
-    private final AuditBusBridge audit;
+    private final ICommitBridge audit;
 
     public BizService(EsqEntityDictionaryRepository entityDictionaryRepository,
                       EsqBizPathRepository pathRepository,
                       TransactionTemplate transactionTemplate,
                       EntityManager em,
-                      AuditBusBridge audit) {
+                      ICommitBridge audit) {
         super(entityDictionaryRepository);
         this.pathRepository = pathRepository;
         this.transactionTemplate = transactionTemplate;

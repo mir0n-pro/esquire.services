@@ -86,6 +86,7 @@ through the moment it is up. Background, the architecture, and the developer wor
 | [esquire.explorer](https://github.com/mir0n-pro/esquire.explorer) | Angular frontend: entity tree explorer and operation dialogs |
 | [esquire.ui.lib](https://github.com/mir0n-pro/esquire.ui.lib) | Shared Angular UI library (`@mir0n-pro/esquire.ui`) |
 | [esquire.db.seed](https://github.com/mir0n-pro/esquire.db.seed) | Database schema and seed scripts (Oracle and Postgres) |
+| [esquire.pacman](https://github.com/mir0n-pro/esquire.pacman) | The demonstration domain: the account library the services load |
 | [armoury](https://github.com/mir0n-pro/armoury) | The utility library, the recoverable cache and the load-test harness Esquire is built on |
 | [herald](https://github.com/mir0n-pro/herald) | The messaging bus and its transports, which carry Esquire's events and commands |
 

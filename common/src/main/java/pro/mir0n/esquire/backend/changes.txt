@@ -1,5 +1,22 @@
 Esquire Backend common microservice classes
 
+12/14/2026 mir0n  v2.0.5 -- T9: the domain's queries in the domain's library; the audit bridge in Herald
+jpa.IMappable  (removed)
+  - v2.0.5 -- removed: moved to herald-messaging, messaging.bridge
+jpa.EsqEntityJpa
+  - v2.0.5 -- IMappable from herald-messaging
+jpa.entity.EsqParRow
+  - v2.0.5 -- IMappable from herald-messaging
+service.EsqEventContext  (new)
+  - v2.0.5 -- created: IEventContext (herald-messaging) over EsqContextHolder
+biz.BizLogic
+  - v2.0.5 -- esquire.biz.queries: start() fails when the setting is not the folder the module's queries() names; no
+    setting, no check
+biz.EsqBizMock
+  - v2.0.5 -- queries(): biz/mock
+biz.IEsqBiz
+  - v2.0.5 -- queries(): the folder under META-INF with the module's query files
+
 12/13/2026 mir0n  v2.0.5 -- T8: the domain behind one biz interface, the folder by kind
 biz.BizLogic  (new)
   - v2.0.5 -- created: the service's one biz module, created from the class name in esquire.biz.module; start()

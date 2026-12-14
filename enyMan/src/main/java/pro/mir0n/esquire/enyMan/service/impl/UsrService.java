@@ -65,6 +65,7 @@
  * 12/10/2026 mir0n  v2.0.5 -- the constructor takes AcctService; the child nodes come from acctService.userChildren()
  * 12/13/2026 mir0n  v2.0.5 -- AcctService out of the constructor; the child nodes come from the biz module's
  *                   children()
+ * 12/13/2026 mir0n  v2.0.5 -- ICommitBridge (herald-messaging) in place of AuditBusBridge
  */
 
 package pro.mir0n.esquire.enyMan.service.impl;
@@ -99,7 +100,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import pro.mir0n.esquire.common.EsqConstants;
 import pro.mir0n.esquire.common.EsqUtils;
 import pro.mir0n.messaging.RodEvent;
-import pro.mir0n.esquire.audit.AuditBusBridge;
+import pro.mir0n.messaging.bridge.ICommitBridge;
 import pro.mir0n.esquire.backend.biz.BizLogic;
 import pro.mir0n.esquire.enyMan.service.EntityIdGenerator;
 
@@ -112,7 +113,7 @@ public class UsrService  extends AEnyManService {
     private final EsqUsrRepository usrRepository;
     private final TransactionTemplate transactionTemplate;
     private final EntityManager em;
-    private final AuditBusBridge audit;
+    private final ICommitBridge audit;
     // Test-only window widener (ENYMAN_TEST_CREATE_DELAY_MS env var, default 0 = off). When > 0, createUsr
     // sleeps between reading the parent path and inserting the user, so a concurrent move on another
     // instance can rewrite the parent path in that gap -- the deterministic race-8b reproduction lever.
@@ -122,7 +123,7 @@ public class UsrService  extends AEnyManService {
                       EsqUsrRepository usrRepository,
                       TransactionTemplate transactionTemplate,
                       EntityManager em,
-                      AuditBusBridge audit) {
+                      ICommitBridge audit) {
         super(entityDictionaryRepository);
         this.entityDictionaryRepository = entityDictionaryRepository;
         this.usrRepository = usrRepository;

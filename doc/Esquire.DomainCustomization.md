@@ -23,7 +23,7 @@ ships is a demonstration called **pacMan**, and its entity is the account. This 
 - [One class answers for the domain](#one-class-answers-for-the-domain)
 - [Who asks the module, and for what](#who-asks-the-module-and-for-what)
 - [How the module starts and stops](#how-the-module-starts-and-stops)
-- [The queries stay with the services](#the-queries-stay-with-the-services)
+- [The queries a domain brings](#the-queries-a-domain-brings)
 - [What lives outside the module](#what-lives-outside-the-module)
 - [pacMan, piece by piece](#pacman-piece-by-piece)
 - [What the layer does not do](#what-the-layer-does-not-do)
@@ -112,6 +112,7 @@ One entity has one shortcut. If two folders list the same shortcut kind, the fol
 ## One class answers for the domain
 
 A domain implements `IEsqBiz` in its own library. For pacMan the library is `pacMan.lib` and the class is `PacBiz`.
+The library has its own repository, [esquire.pacman](https://github.com/mir0n-pro/esquire.pacman).
 It needs a public constructor without parameters.
 
 | method | what it answers | in `PacBiz` |
@@ -123,6 +124,7 @@ It needs a public constructor without parameters.
 | `children(parentId, rootPath)` | the entities right under a parent | the accounts of a user |
 | `treeNodes()` | every entity of the domain, for the tree | all accounts |
 | `auditKey(family)` | the audit statement for the family, or null | `account` |
+| `queries()` | the folder of its query files | `biz` |
 | `attach(em)`, `stop()` | takes and releases the database access | keeps the `EntityManager` |
 
 Three rules go with it:
@@ -160,6 +162,7 @@ The service names the class, in `application.yml`:
 esquire:
   biz:
     module: pro.mir0n.esquire.pacMan.PacBiz
+    queries: biz
 ```
 
 The service's `main` adds the listener:
@@ -175,35 +178,104 @@ After that, the order is fixed:
 3. The service starts, and the module gets the database access.
 4. At shutdown the module stops after the running requests have finished.
 
-The check in step 2 stops the service in two cases. A family is declared and no module is named. Or the named module
-does not serve a declared family. Without the check, the entities of the domain would disappear from the tree, and
-no error would say why.
+The check in step 2 stops the service in three cases:
+
+- a family is declared, and no module is named;
+- the named module does not serve a declared family;
+- the setting `queries` names another folder than the module does.
+
+Without the first two checks, the entities of the domain would disappear from the tree, and no error would say why.
+Without the third, the module would run with the queries of the mock.
 
 A service can also run with no domain, with its organizations and users only. Name the mock:
-`pro.mir0n.esquire.backend.biz.EsqBizMock`. The service starts, and the log has a warning.
+`pro.mir0n.esquire.backend.biz.EsqBizMock`, with `queries: biz/mock`. The service starts, and the log has a warning.
 This is for the Esquire services. The domain's own services, pacMan and paacMan, have nothing to do without the domain:
 leave them out of such a setup. With the mock they start too, but they do not refuse an account command.
 
 There is one gap. The web server opens a moment before the module gets its database access. A request for a domain
 entity in that moment fails.
 
-## The queries stay with the services
+## The queries a domain brings
 
-`PacBiz` has no SQL. It calls a query by name, for example `EsqAcctJpa.insertAcct`. The text is in a mapping file of the
-service that runs it, one for each database: `META-INF/postgres-acct.xml` and `META-INF/oracle-acct.xml`.
+The Java of the module is checked by the compiler. Its queries are not. A service calls each one by a fixed name, with
+fixed parameters, and reads fixed columns. This section is the full list.
 
-| service | file | queries |
-|---|---|---|
-| enyMan | `*-acct.xml` | `insertAcct`, `userChildren` |
-| bizTree | `*-acct.xml` | `findAllForTree` |
-| pacMan | `*-acct.xml`, `*-acct-transaction.xml` | read, save, delete, and the transactions |
-| auKeep | `META-INF/audit/*.xml`, in the `audit` library | the statement with the key `account` |
+The query files are in the domain's library, in `META-INF/biz`. There is one file for each service and each database:
+`postgres-enyman.xml`, `oracle-enyman.xml`, `postgres-biztree.xml`, `oracle-biztree.xml`. mesnie loads the files of
+enyMan, and gateWard loads the files of bizTree. The service picks the folder with the setting `esquire.biz.queries`, and
+lists the file in `application.yml` under `mapping-resources`:
+
+```yaml
+- META-INF/${esquire.biz.queries}/postgres-enyman.xml
+```
 
 The same file declares the row class to JPA, with `<entity class="..."/>`. So the service does not scan the domain's
 packages.
 
-The cost is a second place that names the domain: each service lists its mapping files in `application.yml`, under
-`mapping-resources`. If a query is missing there, the service starts, and the first call fails.
+### Seven queries enyMan calls by name
+
+enyMan runs these itself. They read organizations, users, and the domain's entities together, so the domain has to write
+them whole. The names are fixed, and they say nothing of the domain. If one is missing, enyMan does not start. The error
+gives the name of the method, for example `No property 'subtreeFromBiz' found`, and does not say that a query is missing.
+
+| query | parameters | what it returns |
+|---|---|---|
+| `EsqOrgJpa.listMovedPaths` | `newPath` | after an organization has moved: every row whose path starts with `newPath` |
+| `EsqUsrJpa.listMovedPaths` | `newPath` | after a user has moved: every row whose path is equal to `newPath` |
+| `EsqUsrJpa.listAdminMovedPath` | `id` | after an administrator has moved: the one row with this id |
+| `EsqOrgJpa.entityChangeNoFor` | `id` | one number: the change number of the entity, from whichever table has it |
+| `EsqSubtreeRow.subtreeFromOrg` | `seedId`, `rootPath` | the organization and everything under it |
+| `EsqSubtreeRow.subtreeFromUsr` | `seedId`, `rootPath` | the user and the entities under it |
+| `EsqSubtreeRow.subtreeFromBiz` | `seedId`, `rootPath` | one entity of the domain |
+
+The first three use the result mapping `EsqEntityPathRaw`, and the last three use `EsqSubtreeRowMapping`. Both mappings
+are in enyMan's own files. A query has to return the columns under these names:
+
+| mapping | columns |
+|---|---|
+| `EsqEntityPathRaw` | `ep_pk`, `ep_et_pk`, `ep_path`, `ep_change_no`, `entity_change_no` |
+| `EsqSubtreeRowMapping` | `id`, `entity_id`, `kind`, `name`, `desc`, `parent_id`, `lvl`, `entity_path` |
+
+Three rules go with them:
+
+- **A moved list is parents first.** The tree places an entity under its parent, so the parent has to arrive before it.
+- **A subtree is leaves first.** A caller deletes the rows in the order it gets them.
+- **A subtree has to respect `rootPath`.** It is the same rule as for `children`, and nothing checks it.
+
+### Three queries the module calls itself
+
+The service does not know these names. They are constants in `PacBiz`, and another domain can choose its own. If one is
+missing, the service starts, and the first call fails.
+
+| query | file | parameters | the method behind it |
+|---|---|---|---|
+| `EsqAcctJpa.insertAcct` | `*-enyman.xml` | `id`, `kind`, `name`, `desc`, `ccy`, `status`, `negativeAllowed`, `parentId`, `uid`, `correlationId`, `requestId` | `insert` |
+| `EsqAcctJpa.userChildren` | `*-enyman.xml` | `id`, `rootPath` | `children` |
+| `EsqAcctJpa.findAllForTree` | `*-biztree.xml` | none | `treeNodes` |
+
+### One audit statement
+
+The audit does not go through JPA. Its statements are in `META-INF/audit/postgres.xml` and `META-INF/audit/oracle.xml`, and
+the domain's library has files with the same names. The service reads all of them as one set. The key of the statement is
+what `auditKey` returns: `account` for pacMan. If a key is in two files, the service that writes the audit does not start,
+and the error names both files.
+
+If the statement is missing, the service starts, and every audit write for that entity fails with
+`no keep SQL for key 'account'`. The audit of the other entities is still written.
+
+The statement gets the parameters `action`, `entityId`, `kind`, `subId`, `changeNo`, `crl`, `req`, `uid`, and `actionTs`.
+It also gets the fields of the entity, under their own names.
+
+### The mock has the same seven
+
+A service with no domain still moves users and lists subtrees. So enyMan has the seven queries in `META-INF/biz/mock` too,
+with organizations and users only. `subtreeFromBiz` returns nothing there. They are a good start for a new domain: copy
+the file and add the domain's tables.
+
+### What this costs
+
+The domain's SQL knows Esquire's tables for organizations and users. If one of them changes, the domain's files have to
+change as well. Only a test can tell.
 
 ## What lives outside the module
 
@@ -225,9 +297,11 @@ A domain brings these pieces besides the module:
 | the module | `pacMan.lib`: `PacBiz` |
 | the entity and the row | `pacMan.lib`: `EsqAcct`, `EsqAcctJpa` |
 | the family name and the kind numbers | `pacMan.lib`: `PacKinds` |
+| the audit the two services write themselves | `pacMan.lib`: `PacKeepDirector` |
 | the permission for money commands | `pacMan.lib`: `PacPermissions` |
 | the names of the operations | `pacMan.lib`: `PacManConstants` |
 | the rules, the commands, the transactions | the services `pacMan` (HTTP) and `paacMan` (over the bus) |
+| the queries for the Esquire services | `pacMan.lib`: `META-INF/biz`, and `META-INF/audit` for the audit |
 | the tables | `esq_account`, `esq_account_log`, `esq_acct_transaction` |
 
 The framework services have `pacMan.lib` as a runtime dependency only. Their Java cannot use its classes, because the

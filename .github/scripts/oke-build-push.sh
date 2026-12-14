@@ -18,6 +18,7 @@
 #       <ws>/services2  (this repo)
 #       <ws>/explorer2  (backend / BFF image is built from here)
 #       <ws>/db.seed2   (postgres image build input, the 2.0 line)
+#       <ws>/pacman     (the demonstration domain's library, a module of the services2 build)
 #
 # Env:
 #   IMAGE_TAG   the stamp to push, e.g. v1.2.7-2606.1009  (computed by the workflow)

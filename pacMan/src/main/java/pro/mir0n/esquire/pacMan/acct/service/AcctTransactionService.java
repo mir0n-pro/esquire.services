@@ -19,6 +19,7 @@
  * 06/18/2026 mir0n  audit module left common: AuditBusBridge moved to pro.mir0n.esquire.audit
  * 07/02/2026 mir0n  esquireCommandAcct guards X-Request-ID presence via requireRequestId()
  * 10/19/2026 mir0n  v2.0.1 -- esquireCommandAcct: the roles parameter removed
+ * 12/13/2026 mir0n  v2.0.5 -- ICommitBridge (herald-messaging) in place of AuditBusBridge
  */
 
 package pro.mir0n.esquire.pacMan.acct.service;
@@ -48,7 +49,7 @@ public class AcctTransactionService {
             EsqAcctTransactionRepository transactionRepository,
             TransactionTemplate transactionTemplate,
             EntityManager em,
-            pro.mir0n.esquire.audit.AuditBusBridge audit) {
+            pro.mir0n.messaging.bridge.ICommitBridge audit) {
         this.processorSingle   = new AcctTransactionProcessorSingle(entityRepository, transactionRepository, transactionTemplate, em, audit);
         this.processorTransfer = new AcctTransactionProcessorTransfer(entityRepository, transactionRepository, transactionTemplate, em, audit);
     }

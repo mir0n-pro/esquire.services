@@ -89,7 +89,7 @@ class AcctTransactionProcessorTransferTest {
 
     @BeforeEach
     void setUp() {
-        service = new AcctTransactionProcessorTransfer(entityRepository, transactionRepository, transactionTemplate, em, Mockito.mock(pro.mir0n.esquire.audit.AuditBusBridge.class));
+        service = new AcctTransactionProcessorTransfer(entityRepository, transactionRepository, transactionTemplate, em, Mockito.mock(pro.mir0n.messaging.bridge.ICommitBridge.class));
         // the caller's roles come from the request context
         EsqContextHolder.set(new EsqRequestContext(null, null, null, null, List.of(ROLE_ADMIN)));
     }

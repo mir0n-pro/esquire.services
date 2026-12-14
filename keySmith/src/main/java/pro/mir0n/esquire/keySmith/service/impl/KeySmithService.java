@@ -69,6 +69,7 @@
  *                   the root path or the roles (identityEvent() loses its roles argument); the race-8c test hook
  *                   (KEYSMITH_TEST_CONNECT_HOLD_MS) out
  * 12/08/2026 mir0n  v2.0.5 -- esquireClaims() reads the claims from IClaimsService; its 404, meter and trace kept
+ * 12/13/2026 mir0n  v2.0.5 -- ICommitBridge (herald-messaging) in place of AuditBusBridge
  */
 
 package pro.mir0n.esquire.keySmith.service.impl;
@@ -106,7 +107,7 @@ import pro.mir0n.esquire.backend.identity.AuthSyncRequest;
 import pro.mir0n.messaging.BusConstants;
 import pro.mir0n.messaging.MessagingBus;
 import pro.mir0n.messaging.RodEvent;
-import pro.mir0n.esquire.audit.AuditBusBridge;
+import pro.mir0n.messaging.bridge.ICommitBridge;
 import pro.mir0n.esquire.keySmith.jpa.EsqAccessProfileRepository;
 import pro.mir0n.esquire.backend.service.RequestContextUtils;
 import pro.mir0n.esquire.backend.error.ResourceNotFoundException;
@@ -139,7 +140,7 @@ public class KeySmithService implements IKeySmithService {
     private TransactionTemplate transactionTemplate;
     private EntityManager em;
     private IIdentityGateway identityGateway;
-    private AuditBusBridge audit;
+    private ICommitBridge audit;
     private IClaimsService claimsService;
 
     @Override

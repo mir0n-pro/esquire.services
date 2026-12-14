@@ -14,7 +14,7 @@ import org.mockito.quality.Strictness;
 import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionTemplate;
 import pro.mir0n.esquire.backend.biz.BizLogic;
-import pro.mir0n.esquire.audit.AuditBusBridge;
+import pro.mir0n.messaging.bridge.ICommitBridge;
 import pro.mir0n.esquire.backend.dto.EsqObjectKind;
 import pro.mir0n.esquire.backend.error.ResourceNotFoundException;
 import pro.mir0n.esquire.backend.service.EsqContextHolder;
@@ -57,7 +57,7 @@ class MoveDestinationGuardTest {
     @Mock private EsqOrgRepository orgRepository;
     @Mock private TransactionTemplate transactionTemplate;
     @Mock private EntityManager em;
-    @Mock private AuditBusBridge audit;
+    @Mock private ICommitBridge audit;
 
     private UsrService usrService;
     private OrgService orgService;

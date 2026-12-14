@@ -1,5 +1,15 @@
 Esquire BizTree Microservice
 
+12/14/2026 mir0n  v2.0.5 -- T9: the domain's queries in the domain's library; the audit bridge in Herald
+resources/META-INF/postgres-acct.xml  (removed)
+  - v2.0.5 -- removed: its query moved to pacMan.lib, META-INF/biz/postgres-biztree.xml
+resources/META-INF/biz/mock/postgres-biztree.xml  (new)
+  - v2.0.5 -- created: no query; the file the mock setting loads
+resources/META-INF/oracle-acct.xml  (removed)
+  - v2.0.5 -- removed: its query moved to pacMan.lib, META-INF/biz/oracle-biztree.xml
+resources/META-INF/biz/mock/oracle-biztree.xml  (new)
+  - v2.0.5 -- created: no query; the file the mock setting loads
+
 12/13/2026 mir0n  v2.0.5 -- T8: the domain behind one biz interface, the folder by kind
 BizTreeApplication
   - v2.0.5 -- BizLogicLifecycleRegistrar added to the listeners

@@ -13,7 +13,9 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.transaction.support.TransactionTemplate;
 import pro.mir0n.esquire.backend.biz.BizLogic;
-import pro.mir0n.esquire.audit.AuditBusBridge;
+import pro.mir0n.esquire.backend.service.EsqEventContext;
+import pro.mir0n.messaging.BusConstants;
+import pro.mir0n.messaging.bridge.CommitBridge;
 import pro.mir0n.esquire.backend.dto.EsqObjectKind;
 import pro.mir0n.esquire.backend.error.PermissionDeniedException;
 import pro.mir0n.esquire.backend.error.ResourceNotFoundException;
@@ -116,7 +118,7 @@ class DenialStatusRuleTest {
     void setUp() {
         BizLogic.getInstance().start(biz);
         service = new EnyManService(dictRepo, orgRepo, usrRepo, bizPathRepo, subtreeRepo,
-                transactionTemplate, em, broadcastPublisher, moveQueue, new AuditBusBridge(noopRod()));
+                transactionTemplate, em, broadcastPublisher, moveQueue, new CommitBridge(noopRod(), BusConstants.MSG_TYPE_AUDIT, new EsqEventContext()));
         EsqContextHolder.set(new EsqRequestContext(null, "req-test", UID, ROOT_PATH, List.of(ROLE_ADMIN)));
     }
 

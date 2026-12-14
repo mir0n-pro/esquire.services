@@ -29,7 +29,7 @@ pacman:
         - slot-id: audit
           x-rod:
             rod-class: pro.mir0n.dataKeep.keep.XRodInProcessKeep
-            director: pro.mir0n.esquire.audit.AuditKeepDirector
+            director: pro.mir0n.esquire.pacMan.PacKeepDirector
             receiver-pool:
               size: ${AUDIT_POOL_SIZE:4}
               mode: ${AUDIT_POOL_MODE:platform}   # platform | virtual | virtual-per-task

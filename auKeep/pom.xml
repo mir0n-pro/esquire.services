@@ -28,8 +28,8 @@
         </dependency>
         <dependency>
             <groupId>pro.mir0n.esquire</groupId>
-            <artifactId>esquire-pacMan-lib</artifactId>
-            <version>${project.version}</version>
+            <artifactId>esquire-pacman-lib</artifactId>
+            <version>${pacman.version}</version>
             <scope>runtime</scope>
         </dependency>
         <dependency>

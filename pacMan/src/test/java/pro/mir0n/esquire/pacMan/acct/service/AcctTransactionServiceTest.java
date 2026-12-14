@@ -81,7 +81,7 @@ class AcctTransactionServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new AcctTransactionProcessorSingle(entityRepository, transactionRepository, transactionTemplate, em, Mockito.mock(pro.mir0n.esquire.audit.AuditBusBridge.class));
+        service = new AcctTransactionProcessorSingle(entityRepository, transactionRepository, transactionTemplate, em, Mockito.mock(pro.mir0n.messaging.bridge.ICommitBridge.class));
         // the caller's roles come from the request context
         EsqContextHolder.set(new EsqRequestContext(null, null, null, null, List.of(ROLE_ADMIN)));
     }
@@ -98,7 +98,7 @@ class AcctTransactionServiceTest {
     void esquireCommandAcct_missingRequestId_throwsMissingRequestIdException() {
         AcctTransactionService svc = new AcctTransactionService(
                 entityRepository, transactionRepository, transactionTemplate, em,
-                Mockito.mock(pro.mir0n.esquire.audit.AuditBusBridge.class));
+                Mockito.mock(pro.mir0n.messaging.bridge.ICommitBridge.class));
         EsqContextHolder.set(new EsqRequestContext(null, null, "99", "1.2.3", List.of(ROLE_ADMIN))); // no reqId
         try {
             assertThatThrownBy(() ->

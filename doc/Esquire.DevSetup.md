@@ -206,6 +206,7 @@ C:\MyProjects\esquire\
                    k8s-compact\ the compact one)
   explorer2\       (esquire.explorer on develop2 -- the Angular SPA "Explorer", the Node BFF, the e2e suite)
   db.seed\         (the database schema + seed data — Postgres and Oracle branches)
+  pacman\          (esquire.pacman on develop: the demonstration domain's library, a module of the services2 build)
   esquire.ui.lib\  (the reusable Angular UI library the Explorer consumes)
 ```
 
@@ -227,6 +228,10 @@ mvn -q -pl bizTree -am test             # run one module's tests (see section 9)
 ```
 
 The compose rebuild script (section 5) runs the Maven build for you.
+
+**The folder `pacman` must be next to `services2`.** The services' `pom.xml` lists `../pacman` as a module, so Maven
+builds the domain's library together with the services, after `common`. Without the folder Maven stops with
+"Child module ... does not exist". A clone of `esquire.pacman` has to be named `pacman`.
 
 **Armoury and Herald come from GitHub Packages.** Maven downloads them like any other dependency, so
 nothing has to be built or installed first. GitHub asks for a token even for a public package: put a

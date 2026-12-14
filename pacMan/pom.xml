@@ -28,8 +28,8 @@
         </dependency>
         <dependency>
             <groupId>pro.mir0n.esquire</groupId>
-            <artifactId>esquire-pacMan-lib</artifactId>
-            <version>${project.version}</version>
+            <artifactId>esquire-pacman-lib</artifactId>
+            <version>${pacman.version}</version>
         </dependency>
         <dependency>
             <groupId>pro.mir0n</groupId>
@@ -37,9 +37,9 @@
             <version>${herald.version}</version>
         </dependency>
         <dependency>
-            <groupId>pro.mir0n.esquire</groupId>
-            <artifactId>esquire-audit</artifactId>
-            <version>${project.version}</version>
+            <groupId>pro.mir0n</groupId>
+            <artifactId>herald-datakeep</artifactId>
+            <version>${herald.version}</version>
         </dependency>
 
         <!-- transport providers (tp) for the x-Rod audit publish seam. Each tp module brings its transport

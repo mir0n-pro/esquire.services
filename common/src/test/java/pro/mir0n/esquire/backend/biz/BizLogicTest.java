@@ -29,6 +29,7 @@ class BizLogicTest {
         }
 
         @Override public boolean ownsFamily(String name) { return family.equals(name); }
+        @Override public String queries() { return "fake"; }
         @Override public void attach(EntityManager em) { }
         @Override public void stop() { stopped = true; }
         @Override public pro.mir0n.esquire.backend.dto.EsqEntity createEntity(int kind) { return null; }
@@ -49,14 +50,14 @@ class BizLogicTest {
     @Test
     @DisplayName("no module named and no biz family declared: the mock")
     void noName_noFamily_isMock() {
-        logic.start(null, Set.of());
+        logic.start(null, null, Set.of());
         assertThat(logic.getBiz()).isInstanceOf(EsqBizMock.class);
     }
 
     @Test
     @DisplayName("no module named while a biz family is declared: the start fails, the family named")
     void noName_withFamily_fails() {
-        assertThatThrownBy(() -> logic.start(" ", Set.of("acct")))
+        assertThatThrownBy(() -> logic.start(" ", null, Set.of("acct")))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("acct").hasMessageContaining(BizLogic.MODULE_PROPERTY);
     }
@@ -64,21 +65,21 @@ class BizLogicTest {
     @Test
     @DisplayName("the mock named on purpose is allowed next to a declared family")
     void namedMock_isAllowed() {
-        logic.start(EsqBizMock.class.getName(), Set.of("acct"));
+        logic.start(EsqBizMock.class.getName(), null, Set.of("acct"));
         assertThat(logic.getBiz()).isInstanceOf(EsqBizMock.class);
     }
 
     @Test
     @DisplayName("a named module that owns every declared family is taken")
     void namedModule_isTaken() {
-        logic.start(AcctBiz.class.getName(), Set.of("acct"));
+        logic.start(AcctBiz.class.getName(), null, Set.of("acct"));
         assertThat(logic.getBiz()).isInstanceOf(AcctBiz.class);
     }
 
     @Test
     @DisplayName("a named module that misses a declared family fails the start and is not taken")
     void namedModule_missingFamily_fails() {
-        assertThatThrownBy(() -> logic.start(AcctBiz.class.getName(), Set.of("acct", "omnibus")))
+        assertThatThrownBy(() -> logic.start(AcctBiz.class.getName(), null, Set.of("acct", "omnibus")))
                 .hasMessageContaining("omnibus");
         assertThat(logic.getBiz()).isInstanceOf(EsqBizMock.class);
     }
@@ -86,8 +87,8 @@ class BizLogicTest {
     @Test
     @DisplayName("an unknown class and a class that is no biz module fail the start, the name in the message")
     void badClass_fails() {
-        assertThatThrownBy(() -> logic.start("no.such.Biz", Set.of())).hasMessageContaining("no.such.Biz");
-        assertThatThrownBy(() -> logic.start("java.lang.String", Set.of())).hasMessageContaining("java.lang.String");
+        assertThatThrownBy(() -> logic.start("no.such.Biz", null, Set.of())).hasMessageContaining("no.such.Biz");
+        assertThatThrownBy(() -> logic.start("java.lang.String", null, Set.of())).hasMessageContaining("java.lang.String");
     }
 
     @Test
@@ -100,9 +101,30 @@ class BizLogicTest {
     }
 
     @Test
+    @DisplayName("queries that are another module's fail the start, both names in the message")
+    void foreignQueries_fail() {
+        assertThatThrownBy(() -> logic.start(AcctBiz.class.getName(), "biz/mock", Set.of("acct")))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("biz/mock").hasMessageContaining("fake");
+        assertThatThrownBy(() -> logic.start(EsqBizMock.class.getName(), "fake", Set.of("acct")))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(logic.getBiz()).isInstanceOf(EsqBizMock.class);
+    }
+
+    @Test
+    @DisplayName("the module's own queries are taken, read from the environment")
+    void ownQueries_areTaken() {
+        logic.start(new MockEnvironment().withProperty(BizLogic.MODULE_PROPERTY, EsqBizMock.class.getName())
+                .withProperty(BizLogic.QUERIES_PROPERTY, "biz/mock"));
+        assertThat(logic.getBiz()).isInstanceOf(EsqBizMock.class);
+        logic.start(AcctBiz.class.getName(), "fake", Set.of("acct"));
+        assertThat(logic.getBiz()).isInstanceOf(AcctBiz.class);
+    }
+
+    @Test
     @DisplayName("stop releases the module and goes back to the mock")
     void stop_releases() {
-        logic.start(AcctBiz.class.getName(), Set.of("acct"));
+        logic.start(AcctBiz.class.getName(), null, Set.of("acct"));
         AcctBiz module = (AcctBiz) logic.getBiz();
         logic.stop();
         assertThat(module.stopped).isTrue();

@@ -1,6 +1,36 @@
 Esquire Frameworks(tm) 2.0
 Esquire services
 
+v2.0.5-2612.1400  v2.0.5 -- T9: the domain's queries in the domain's library; the audit bridge in Herald
+    :Refactoring: the queries that read the accounts moved from enyMan and bizTree to pacMan.lib; the account's
+                  audit statement moved there too
+    :Feature:     the mock has its own queries, with organizations and users only
+    :Feature:     a service with the wrong queries for its domain does not start; the same audit statement in two
+                  libraries stops the start too
+    :Refactoring: pacMan.lib moved to its own repository, esquire.pacman; the services build it from the sibling
+                  folder pacman
+    :Refactoring: the audit bridge moved from the audit library to Herald (CommitBridge)
+    :Refactoring: pacMan and paacMan no longer use the audit library; the account's audit is described in pacMan.lib
+    :Config:      the GitHub workflows check out esquire.pacman next to this repository
+    :Config:      esquire.biz.queries names the folder with the domain's queries (enyMan, mesnie, bizTree, gateWard)
+    :Config:      the in-process audit of pacMan and paacMan names PacKeepDirector
+    :Fix:         compose.oracle.yaml puts paacMan and the audit on Oracle too
+    :Doc:         Esquire.AuditLoggingStack.md
+                  Esquire.DevSetup.md
+                  Esquire.DomainCustomization.md (draft)
+                  Esquire.GitHubActions.md
+                  Esquire.TestingStack.md
+                  services.configuring.md
+    Components:   common,
+                  audit,
+                  bizTree,
+                  enyMan,
+                  gateWard,
+                  keySmith,
+                  mesnie,
+                  pacMan,
+                  paacMan
+
 v2.0.5-2612.1317  v2.0.5 -- T8: the domain behind one biz interface, the folder by kind
     :Refactoring: the framework services reach the account domain through one interface (IEsqBiz) and one class
                   that answers for the domain (PacBiz in pacMan.lib)

@@ -58,7 +58,7 @@ class KeySmithServiceTest {
     private IIdentityGateway identityGateway;
 
     @Mock
-    private pro.mir0n.esquire.audit.AuditBusBridge audit;
+    private pro.mir0n.messaging.bridge.ICommitBridge audit;
 
     @Mock
     private IClaimsService claimsService;
@@ -376,8 +376,8 @@ class KeySmithServiceTest {
 
         saveAs(null, "uid-1", Map.of("tfaMethod", "G"));
 
-        ArgumentCaptor<pro.mir0n.esquire.backend.jpa.IMappable> src =
-                ArgumentCaptor.forClass(pro.mir0n.esquire.backend.jpa.IMappable.class);
+        ArgumentCaptor<pro.mir0n.messaging.bridge.IMappable> src =
+                ArgumentCaptor.forClass(pro.mir0n.messaging.bridge.IMappable.class);
         verify(audit).post(eq(RodEvent.Op.UPDATE), anyInt(), eq("uid-1"), isNull(), src.capture());
         assertThat(src.getValue().getChangeNo()).isEqualTo(5L);   // read at 4, raised by the UPDATE
     }

@@ -64,6 +64,7 @@
  * 12/10/2026 mir0n  v2.0.5 -- the constructor takes EsqAcctRepository; the UsrService is built with an AcctService
  * 12/13/2026 mir0n  v2.0.5 -- EsqAcctRepository out of the constructor; the UsrService is built without an
  *                   AcctService
+ * 12/13/2026 mir0n  v2.0.5 -- ICommitBridge (herald-messaging) in place of AuditBusBridge
  */
 
 package pro.mir0n.esquire.enyMan.queue;
@@ -88,7 +89,7 @@ import pro.mir0n.esquire.common.QueryTimeouts;
 import pro.mir0n.messaging.BusConstants;
 import pro.mir0n.messaging.MessagingBus;
 import pro.mir0n.messaging.RodEvent;
-import pro.mir0n.esquire.audit.AuditBusBridge;
+import pro.mir0n.messaging.bridge.ICommitBridge;
 import pro.mir0n.esquire.enyMan.jpa.EntityPathLookup;
 import pro.mir0n.esquire.enyMan.jpa.EsqEntityDictionaryRepository;
 import pro.mir0n.esquire.enyMan.jpa.EsqMoveRecord;
@@ -139,7 +140,7 @@ public class MoveQueueManager implements IQueueRig.IQueueWorker<MoveQueueItem>,
                             EntityManager em,
                             EntityBusAdapter broadcastPublisher,
                             EntityPathLookup pathLookup,
-                            AuditBusBridge audit,
+                            ICommitBridge audit,
                             @Value("${enyman.move-queue.capacity:1024}") int capacity,
                             @Value("${enyman.move-queue.tx-timeout-s:0}") int moveTxTimeoutS,
                             @Value("${enyman.move-queue.in-move-grace-ms:200}") long inMoveGraceMs) {

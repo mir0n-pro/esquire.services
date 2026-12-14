@@ -38,6 +38,7 @@
  *                   permissions come from RequestContextUtils.getRoles()
  * 12/10/2026 mir0n  v2.0.5 -- PacKinds.isAcct() and PacPermissions.isAcctPermitted() in place of isAcct() and
  *                   AdminCmd.ACCT; EsqAcctJpa from pacMan.lib
+ * 12/13/2026 mir0n  v2.0.5 -- ICommitBridge (herald-messaging) in place of AuditBusBridge
  */
 
 package pro.mir0n.esquire.pacMan.acct.service;
@@ -83,7 +84,7 @@ public class AcctTransactionProcessorSingle implements IAcctTransactionProcessor
     private EsqAcctTransactionRepository transactionRepository;
     private TransactionTemplate transactionTemplate;
     private EntityManager em;
-    private pro.mir0n.esquire.audit.AuditBusBridge audit;   // audit: balance change -> account UPDATE
+    private pro.mir0n.messaging.bridge.ICommitBridge audit;   // audit: balance change -> account UPDATE
 
     /** skipValidation: For test use only -- allows bypassing status/balance/field validation. */
     public AcctTransactionSingle esquireCommandAcct(int kind, String id, AcctOperation.Code oper, Map<String, Object> fields, boolean skipValidation, String rootPath, String uid) {

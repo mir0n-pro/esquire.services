@@ -29,6 +29,7 @@
  * 10/19/2026 mir0n  v2.0.1 -- esquireCommandAcct / esquireCommandTransfer: the roles parameter removed
  * 12/10/2026 mir0n  v2.0.5 -- PacKinds.KIND_P_ACCT in place of AcctOperation.ACCT_KIND_PAPER; EsqAcctJpa from
  *                   pacMan.lib
+ * 12/13/2026 mir0n  v2.0.5 -- ICommitBridge (herald-messaging) in place of AuditBusBridge
  */
 
 package pro.mir0n.esquire.pacMan.acct.service;
@@ -61,7 +62,7 @@ public class AcctTransactionProcessorTransfer extends AcctTransactionProcessorSi
 
     private static final org.slf4j.Logger devLog = LoggerFactory.getLogger("develop." + AcctTransactionProcessorTransfer.class.getName());
 
-    public AcctTransactionProcessorTransfer(EsqAcctRepository entityRepository, EsqAcctTransactionRepository transactionRepository, TransactionTemplate transactionTemplate, EntityManager em, pro.mir0n.esquire.audit.AuditBusBridge audit) {
+    public AcctTransactionProcessorTransfer(EsqAcctRepository entityRepository, EsqAcctTransactionRepository transactionRepository, TransactionTemplate transactionTemplate, EntityManager em, pro.mir0n.messaging.bridge.ICommitBridge audit) {
         super(entityRepository, transactionRepository, transactionTemplate, em, audit);
     }
 

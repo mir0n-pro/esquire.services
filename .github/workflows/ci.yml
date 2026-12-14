@@ -21,8 +21,31 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      # The same folder names as in the deploy workflows: the services2 pom builds ../pacman as a module.
+      - name: Checkout services2
         uses: actions/checkout@v5
+        with:
+          path: services2
+
+      # The sprint branch of esquire.pacman when there is one, else develop.
+      - name: Resolve the pacman ref
+        id: refs
+        env:
+          REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          pacman="develop"
+          if git ls-remote --heads --exit-code https://github.com/mir0n-pro/esquire.pacman "refs/heads/$REF" >/dev/null 2>&1; then
+            pacman="$REF"
+          fi
+          echo "pacman=$pacman" >> "$GITHUB_OUTPUT"
+          echo "pacman -> $pacman"
+
+      - name: Checkout pacman (the demonstration domain's library)
+        uses: actions/checkout@v5
+        with:
+          repository: mir0n-pro/esquire.pacman
+          ref: ${{ steps.refs.outputs.pacman }}
+          path: pacman
 
       - name: Set up JDK 24 (Temurin) + Maven cache
         uses: actions/setup-java@v5
@@ -56,6 +79,7 @@ jobs:
           EOF
 
       - name: Build + verify the reactor
+        working-directory: services2
         run: bash .github/scripts/ci.sh
         env:
           GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}

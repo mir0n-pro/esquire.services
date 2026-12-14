@@ -31,7 +31,9 @@ import pro.mir0n.esquire.backend.storage.EsqRolesStorage;
 import pro.mir0n.esquire.backend.storage.roles.JpaRolesRepository;
 import pro.mir0n.esquire.common.EsqConstants;
 import pro.mir0n.esquire.common.EsqUtils;
-import pro.mir0n.esquire.audit.AuditBusBridge;
+import pro.mir0n.esquire.backend.service.EsqEventContext;
+import pro.mir0n.messaging.BusConstants;
+import pro.mir0n.messaging.bridge.CommitBridge;
 import pro.mir0n.messaging.IXRod;
 import pro.mir0n.messaging.xrod.impl.XRodDisabled;
 import pro.mir0n.esquire.backend.biz.IEsqBiz;
@@ -72,7 +74,7 @@ import java.util.HashMap;
 @ExtendWith(MockitoExtension.class)
 class EnyManServiceTest {
 
-    /** A disabled x-Rod stand-in: the OFF rod -- AuditBusBridge.post() skips it (isEnabled() is false). */
+    /** A disabled x-Rod stand-in: the OFF rod -- CommitBridge.post() skips it (isEnabled() is false). */
     private static IXRod noopRod() {
         return new XRodDisabled();
     }
@@ -175,7 +177,7 @@ class EnyManServiceTest {
         //xxx: a new entity mints a real id, and its instance digit comes from the host name -- pinned, so a runner named "...-163" does not fail
         setInstanceNo(0);
         BizLogic.getInstance().start(biz);
-        service = new EnyManService(dictRepo, orgRepo, usrRepo, bizPathRepo, subtreeRepo, transactionTemplate, em, broadcastPublisher, moveQueue, new AuditBusBridge(noopRod()));
+        service = new EnyManService(dictRepo, orgRepo, usrRepo, bizPathRepo, subtreeRepo, transactionTemplate, em, broadcastPublisher, moveQueue, new CommitBridge(noopRod(), BusConstants.MSG_TYPE_AUDIT, new EsqEventContext()));
     }
 
     @AfterEach

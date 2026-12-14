@@ -10,6 +10,8 @@
  *                   esquire.biz.module; start() checks it against the declared biz families (a family with no
  *                   module, or one the module does not own, fails the start), stop(); EsqBizMock before the start
  *                   and after the stop
+ * 12/13/2026 mir0n  v2.0.5 -- esquire.biz.queries: start() fails when the setting is not the folder the module's
+ *                   queries() names; no setting, no check
  */
 
 package pro.mir0n.esquire.backend.biz;
@@ -28,6 +30,7 @@ import java.util.Set;
 public final class BizLogic {
 
     public static final String MODULE_PROPERTY = "esquire.biz.module";
+    public static final String QUERIES_PROPERTY = "esquire.biz.queries";
 
     private static final Logger log = LoggerFactory.getLogger(BizLogic.class);
 
@@ -48,10 +51,10 @@ public final class BizLogic {
 
     //xxx: after the kinds file is loaded: the checks read the biz families it declares
     public void start(Environment env) {
-        start(env.getProperty(MODULE_PROPERTY), EsqObjectKind.getDeclaredBizFamilies());
+        start(env.getProperty(MODULE_PROPERTY), env.getProperty(QUERIES_PROPERTY), EsqObjectKind.getDeclaredBizFamilies());
     }
 
-    void start(String moduleName, Set<String> families) {
+    void start(String moduleName, String queries, Set<String> families) {
         IEsqBiz module;
         if (moduleName == null || moduleName.isBlank()) {
             //xxx: without this stop a lost setting hides every entity of the domain, with no error anywhere
@@ -68,6 +71,7 @@ public final class BizLogic {
                 checkFamilies(module, families);
             }
         }
+        checkQueries(module, queries);
         start(module);
     }
 
@@ -89,6 +93,14 @@ public final class BizLogic {
             return Class.forName(moduleName).asSubclass(IEsqBiz.class).getDeclaredConstructor().newInstance();
         } catch (ReflectiveOperationException | ClassCastException | LinkageError e) {
             throw new IllegalStateException(MODULE_PROPERTY + ": " + moduleName + " cannot be used as a biz module", e);
+        }
+    }
+
+    //xxx: a service without the setting loads no module queries at all (the audit keeper): nothing to compare
+    private static void checkQueries(IEsqBiz module, String queries) {
+        if (queries != null && !module.queries().equals(queries.trim())) {
+            throw new IllegalStateException(QUERIES_PROPERTY + " is " + queries + " and " + module.getClass().getName()
+                    + " needs " + module.queries());
         }
     }
 
