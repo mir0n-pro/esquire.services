@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import pro.mir0n.esquire.backend.dto.EsqEntity;
 import pro.mir0n.esquire.backend.dto.EsqEntityLayer;
 import pro.mir0n.esquire.backend.dto.EsqObjectKind;
+import pro.mir0n.esquire.backend.dto.EsqObjectKinds;
 import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 import pro.mir0n.esquire.enyMan.service.IEnyManService;
 
@@ -144,11 +145,13 @@ class EnyManControllerTest {
     // ---- esquireKinds ----
 
     @Test
-    @DisplayName("esquireKinds: returns 200 with non-empty kinds list from storage")
+    @DisplayName("esquireKinds: returns 200 with the kinds file shape, the declared families and the kinds")
     void esquireKinds_returnsOkWithKindsList() {
-        ResponseEntity<List<EsqObjectKind>> response = controller.esquireKinds();
+        ResponseEntity<EsqObjectKinds> response = controller.esquireKinds();
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).isNotEmpty();
+        assertThat(response.getBody().getKinds()).isNotEmpty();
+        assertThat(response.getBody().getBizFamilies())
+                .containsExactlyInAnyOrderElementsOf(EsqObjectKind.getDeclaredBizFamilies());
     }
 }

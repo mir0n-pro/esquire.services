@@ -117,6 +117,19 @@ class EsqObjectKindFamilyTest {
     }
 
     @Test
+    @DisplayName("the kinds dictionary goes out in the kinds file shape: the declared families, then the kinds")
+    void objectKinds_kindsFileShape() throws Exception {
+        assertThat(EsqObjectKindStorage.getInstance().init((String) null)).isTrue();
+        ObjectMapper mapper = new ObjectMapper();
+        JsonNode json = mapper.readTree(mapper.writeValueAsString(EsqObjectKindStorage.getInstance().getObjectKinds()));
+
+        assertThat(json.get("bizFamilies").isArray()).isTrue();
+        assertThat(mapper.convertValue(json.get("bizFamilies"), String[].class)).contains("acct");
+        assertThat(json.get("kinds").isArray()).isTrue();
+        assertThat(json.get("kinds").size()).isGreaterThan(0);
+    }
+
+    @Test
     @DisplayName("org, usr and biz are the framework's names: the kinds file cannot declare them")
     void reservedNames_cannotBeDeclared() {
         for (String name : new String[]{"org", "usr", "biz"}) {

@@ -1,5 +1,10 @@
 Esquire enyMan Microservice
 
+12/15/2026 mir0n  v2.0.5 -- T10: /esq-kinds returns the kinds dictionary
+controller.EnyManController
+  - v2.0.5 -- /esq-kinds returns EsqObjectKinds (EsqObjectKindStorage.getObjectKinds()) in place of a list of
+    EsqObjectKind
+
 12/14/2026 mir0n  v2.0.5 -- T9: the domain's queries in the domain's library; the audit bridge in Herald
 audit.AuditConfig
   - v2.0.5 -- the audit @Bean is an ICommitBridge: a CommitBridge (herald-messaging) with the audit message type and

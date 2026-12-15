@@ -12,6 +12,8 @@
  *                   get(): getOrDefault(id, UNKNOWN); getAll(): returns defensive copy
  * 12/10/2026 mir0n  v2.0.5 -- UNKNOWN on the new EsqObjectKind constructor; the load fails on a biz family on an org
  *                   or user kind
+ * 12/14/2026 mir0n  v2.0.5 -- getObjectKinds(): the kinds dictionary, an EsqObjectKinds with the declared biz
+ *                   families and the kinds
  */
 
 package pro.mir0n.esquire.backend.storage;
@@ -60,6 +62,14 @@ public class EsqObjectKindStorage {
 
     public List<EsqObjectKind> getAll() {
         return new ArrayList<>(storage.values());
+    }
+
+    //xxx: filled through the getters: setBizFamilies() would declare the families a second time
+    public EsqObjectKinds getObjectKinds() {
+        EsqObjectKinds ret = new EsqObjectKinds();
+        ret.getBizFamilies().addAll(EsqObjectKind.getDeclaredBizFamilies());
+        ret.getKinds().addAll(storage.values());
+        return ret;
     }
 
     private String loadResourceContent(String fileName) throws IOException {

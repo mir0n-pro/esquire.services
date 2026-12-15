@@ -1,6 +1,11 @@
 Esquire Frameworks(tm) 2.0
 Esquire services
 
+v2.0.5-2612.1500  v2.0.5 -- T10: /esq-kinds returns the kinds dictionary
+    :Refactoring: /esq-kinds returns the kinds dictionary: the declared biz families, then the kinds
+    Components:   common,
+                  enyMan
+
 v2.0.5-2612.1400  v2.0.5 -- T9: the domain's queries in the domain's library; the audit bridge in Herald
     :Refactoring: the queries that read the accounts moved from enyMan and bizTree to pacMan.lib; the account's
                   audit statement moved there too

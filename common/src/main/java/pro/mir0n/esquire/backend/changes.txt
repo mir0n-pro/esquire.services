@@ -1,5 +1,9 @@
 Esquire Backend common microservice classes
 
+12/15/2026 mir0n  v2.0.5 -- T10: /esq-kinds returns the kinds dictionary
+storage.EsqObjectKindStorage
+  - v2.0.5 -- getObjectKinds(): the kinds dictionary, an EsqObjectKinds with the declared biz families and the kinds
+
 12/14/2026 mir0n  v2.0.5 -- T9: the domain's queries in the domain's library; the audit bridge in Herald
 jpa.IMappable  (removed)
   - v2.0.5 -- removed: moved to herald-messaging, messaging.bridge

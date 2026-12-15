@@ -35,6 +35,8 @@
  * 10/19/2026 mir0n  v2.0.1 -- the @AuthenticationPrincipal Claims parameters and the roles read from the token
  *                   removed
  * 12/10/2026 mir0n  v2.0.5 -- /esq-dict 200 documented as an array of EsqEntityLayer (the oneOf list out)
+ * 12/14/2026 mir0n  v2.0.5 -- /esq-kinds returns EsqObjectKinds (EsqObjectKindStorage.getObjectKinds()) in place of
+ *                   a list of EsqObjectKind
  */
 
 package pro.mir0n.esquire.enyMan.controller;
@@ -222,11 +224,11 @@ public class EnyManController {
     }
 
     @GetMapping("/esq-kinds")
-    public ResponseEntity<List<EsqObjectKind>>  esquireKinds() {
+    public ResponseEntity<EsqObjectKinds>  esquireKinds() {
         //String rootPath = claims.get(EsqConstants.JWT_CLAIM_ENTITY_ROOTPATH, String.class);
         //String uid = claims.get(EsqConstants.JWT_CLAIM_ENTITY_ID, String.class);
 
-        List<EsqObjectKind> ret  = EsqObjectKindStorage.getInstance().getAll();
+        EsqObjectKinds ret  = EsqObjectKindStorage.getInstance().getObjectKinds();
         devLog.debug("esquireKinds: result:{}",ret);
         return ResponseEntity.status(HttpStatus.OK).body(ret);
     }

@@ -149,7 +149,7 @@ def acct_kinds(kinds_json):
     """The kind codes flagged acct in /esq-kinds -- asked, never hardcoded: the seed may renumber them."""
     ret = set()
     try:
-        for k in json.loads(kinds_json):
+        for k in json.loads(kinds_json).get("kinds", []):
             if k.get("acct") and k.get("id") is not None:
                 ret.add(int(k["id"]))
     except Exception:
