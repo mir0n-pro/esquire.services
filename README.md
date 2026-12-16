@@ -44,20 +44,19 @@ operations. The Amazon EKS deployment at aws-esquire.mir0n.pro is turned down â€
 
 ---
 > 
-> **v2.0.4: a WebSocket face.** Next to the REST face, Esquire has a WebSocket for money commands. An app
-> opens one socket, signs in once, and sends deposits, withdrawals and transfers as small JSON messages; the
-> answers come back on the same socket. The first app is **blinky**, a small Java client with a command line.
-> Its server, **blinkyPostern**, passes each command over the message bus to the same account service the
-> explorer uses, so both faces share one business service. Only a user with the app's own role gets in. It
-> runs in every shape and on the public site, at `wss://blinky.esquire.mir0n.pro/socket`. The price is one
-> more service to run, and on the public site the socket shares its entry point with the admin tool. How it
-> works: [the WebSocket](doc/Esquire.WebSocket.md).
+> **v2.0.5: the domain out of the framework.** The framework services no longer know about accounts. The
+> account domain is a library of its own, pacMan.lib, in its own repository, and the services reach it
+> through one interface. A service names the domain's class in its settings; a mock class runs them with no
+> domain at all. A call between services became a message too: the gates ask keySmith for a user's claims on
+> a request/reply bus, not over REST. The socket now refuses a bad sign-in before it opens, closes when the
+> token runs out, and takes a client certificate. The price: a new domain means a new build of the services
+> that load it, and one service runs one domain. How it works:
+> [domain customization](doc/Esquire.DomainCustomization.md).
 > 
 > The 1.2 line goes on in parallel. Its last release is
 > [v1.2.16](https://github.com/mir0n-pro/esquire.services/tree/release/v1.2.16?tab=readme-ov-file).
 > 
-> Next on this line: v2.0.5, a shared library for the business domain, and a request/reply bus the services
-> answer each other on. See [Release History](#release-history).
+> What comes next on this line is in the [plan](doc/v2.0.x.Planning.md). See [Release History](#release-history).
 
 ---
 
@@ -94,11 +93,11 @@ through the moment it is up. Background, the architecture, and the developer wor
 
 ## Release History
 
-**[Releases.md](Releases.md)** -- every version, plus the milestone reports across all four repositories.
+**[Releases.md](Releases.md)** -- every version, plus the milestone reports across all five repositories.
 
 **[release_notes.txt](doc/release_notes.txt)** -- the release notes, newest first: the 2.0 line, then the whole 1.2 history.
 
-**[report_v2.0.4.md](doc/reports/report_v2.0.4.md)**: the report of this release.
+**[report_v2.0.5.md](doc/reports/report_v2.0.5.md)**: the report of this release.
 
 ---
 
@@ -117,6 +116,7 @@ through the moment it is up. Background, the architecture, and the developer wor
 ### Domain & Data Model
 - [Entity Dictionary](doc/EntityDictionary.md) *(what an entity says about itself: its fields, labels, allowed values, defaults, and how the screens are built from them; the full kind enumeration is its appendix)*
 - [Database Dictionary](doc/DatabaseDictionary.md)
+- [Domain Customization](doc/Esquire.DomainCustomization.md) *(the biz logic layer: what a domain brings, the one class that answers for it, and its queries; a draft)*
 
 ### Testing
 - [Testing Stack â€” frameworks, scope, coverage](doc/Esquire.TestingStack.md) *(every framework in use across all Esquire projects, what it covers, current test counts)*

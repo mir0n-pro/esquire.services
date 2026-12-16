@@ -1,6 +1,12 @@
 Esquire Frameworks(tm) 2.0
 Esquire services
 
+v2.0.5-2612.1522  v2.0.5 -- finalization: the docs describe the domain out of the framework
+    :Doc:         Esquire.ContinuingDev.md
+                  Esquire.TestingStack.md
+                  v2.0.x.Goals.md
+                  v2.0.x.Planning.md
+
 v2.0.5-2612.1518  v2.0.5 -- T11: OKE setup
     :Config:      the OKE gateway values no longer name the biz service; the gateway's default (paacman) applies,
                   as on the local setups

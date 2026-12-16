@@ -19,14 +19,14 @@ The Esquire framework spans Java microservices, a Node.js BFF, an Angular SPA + 
       <td width="8%"><img src="logo/junit.svg" alt="Alt text" height="24"></td>
       <td>Java unit + service</td><td><b>JUnit 5</b> + <b>Mockito</b> + <b>AssertJ</b></td>
       <td><code>services/*</code></td>
-      <td><b>616</b> <code>@Test</code> methods across <b>92</b> classes</td>
+      <td><b>691</b> <code>@Test</code> methods across <b>106</b> classes</td>
   </tr>
   <tr><td><img src="logo/jacoco.svg" alt="Alt text" height="24"></td><td>Java code coverage (a test of the tests)</td><td><b>JaCoCo</b></td><td><code>services/*</code> &rarr; <code>test/JaCoCo</code></td><td><b>14</b> per-module line / branch reports (unit + in-JVM ITs)</td></tr>
   <tr><td><img src="logo/hauberk.svg" alt="Alt text" height="24"> <img src="logo/gatling.svg" alt="Alt text" height="24"></td><td>Running-stack load / stress / race-repro</td><td><b>Haubergeon</b> (on <b>Gatling 3.13</b> Java DSL)</td><td><code>services/hauberk</code></td><td><b>21</b> self-validating Simulations (smoke / load / super / socket / race-repro / message-loss / HA) + 3 JUnit catalog tests</td></tr>
   <tr><td><img src="logo/hauberk.svg" alt="Alt text" height="24"> <img src="logo/gatling.svg" alt="Alt text" height="24"></td><td>Running-stack integration matrices</td><td><b>Bash</b> driver + <code>psql</code> / <code>sqlplus</code> / <code>kubectl</code> (drives the <b>hauberk</b> <code>EntitySmoke</code> workload)</td><td><code>services/test</code></td><td><b>~27-cell</b> audit matrix (audit sink x primary DB x environment) + a <b>bus health</b> readiness/liveness chaos smoke</td></tr>
   <tr><td><img src="logo/vitest.svg" alt="Alt text" height="24"></td><td>Node.js (BFF)</td><td><b>Vitest</b> + <b>Supertest</b></td><td><code>explorer/backend</code></td><td><b>47</b> specs across <b>5</b> files (config / cache / trace / tokens / W3C trace-id conformance)</td></tr>
   <tr><td><img src="logo/karma.svg" alt="Alt text" height="24"> <img src="logo/jasmine.svg" alt="Alt text" height="24"></td><td>Angular SPA</td><td><b>Karma</b> + <b>Jasmine</b> (<code>ng test</code>)</td><td><code>explorer/frontend</code></td><td><b>25</b> <code>it()</code> specs in <b>4</b> files</td></tr>
-  <tr><td><img src="logo/karma.svg" alt="Alt text" height="24"> <img src="logo/jasmine.svg" alt="Alt text" height="24"></td><td>Angular UI library</td><td><b>Karma</b> + <b>Jasmine</b> (<code>ng test</code>)</td><td><code>esquire.ui.lib</code></td><td><b>146</b> <code>it()</code> specs in <b>23</b> files</td></tr>
+  <tr><td><img src="logo/karma.svg" alt="Alt text" height="24"> <img src="logo/jasmine.svg" alt="Alt text" height="24"></td><td>Angular UI library</td><td><b>Karma</b> + <b>Jasmine</b> (<code>ng test</code>)</td><td><code>esquire.ui.lib</code></td><td><b>152</b> <code>it()</code> specs in <b>23</b> files</td></tr>
   <tr><td><img src="logo/playwrite.svg" alt="Alt text" height="24"></td><td>Browser end-to-end</td><td><b>Playwright</b></td><td><code>explorer/e2e-test</code></td><td><b>60</b> <code>test()</code> cases in <b>23</b> <code>.spec.ts</code> files</td></tr>
 </table>
 
@@ -34,7 +34,7 @@ The Esquire framework spans Java microservices, a Node.js BFF, an Angular SPA + 
 
 ## Java unit + service tests — JUnit 5 / Mockito / AssertJ
 
-**Used in:** every `services/*` module (common, audit, bizTree, enyMan, pacMan, paacMan, keySmith, kcMaster, gateway, mesnie, gateWard, auKeep, blinkyPostern, blinky) and in the hauberk module's catalog contract test. The utilities, the recoverable cache, the messaging bus, its transports and the keep engine took their tests with them to [Armoury](https://github.com/mir0n-pro/armoury) and [Herald](https://github.com/mir0n-pro/herald).
+**Used in:** every `services/*` module (common, pacMan.lib, audit, bizTree, enyMan, pacMan, paacMan, keySmith, kcMaster, gateway, mesnie, gateWard, auKeep, blinkyPostern, blinky) and in the hauberk module's catalog contract test. The utilities, the recoverable cache, the messaging bus, its transports and the keep engine took their tests with them to [Armoury](https://github.com/mir0n-pro/armoury) and [Herald](https://github.com/mir0n-pro/herald).
 
 **What for:** classic unit + service-layer tests. Mock repositories, transaction templates, JMS publishers, KC clients; assert behavior against the mocked collaborators. Test files end in `Test.java` and live next to the production code under `src/test/java/`.
 
@@ -46,21 +46,22 @@ The Esquire framework spans Java microservices, a Node.js BFF, an Angular SPA + 
 
 | Module | `@Test` methods | Notes |
 |---|---|---|
-| common | 234 | core framework: entity / field utils, roles storage, access profile, validators, request-context guard, the metrics and trace-context checks, and the code the gates share: the claims cache, the claims lookup's bus client and server, and the request-response bus client |
+| common | 271 | core framework: entity / field utils, roles storage, access profile, validators, request-context guard, the metrics and trace-context checks, and the code the gates share: the claims cache, the claims lookup's bus client and server, and the request-response bus client |
+| pacMan.lib | 7 | the account domain: its module (`PacBiz`), the account row (`EsqAcctJpa`) and its audit (`PacKeepDirector`); the library lives in `esquire.pacman` and builds with the services |
 | audit | 7 | the audit rules on the generic keep engine: `AuditSqlTest`, `AuditKeepDirectorTest`, `AuditKindsTest`; the bridge is tested in Herald (`CommitBridgeTest`) |
-| bizTree | 67 | includes the receiver-side freshness guard (`MessageHandlerHubGuardTest`) and the cache-statement arity check (`InsertNodeArityTest`) |
-| enyMan | 75 | -- |
+| bizTree | 75 | includes the receiver-side freshness guard (`MessageHandlerHubGuardTest`) and the cache-statement arity check (`InsertNodeArityTest`) |
+| enyMan | 76 | -- |
 | pacMan | 54 | includes the ledger-statement dialect guard (`AcctTransactionSqlTest`) |
 | paacMan | 4 | the bus face: a command in, the claims checked, the answer and its status out (`BizRequestHandlerTest`); the account code is pacMan's and is tested there |
-| keySmith | 29 | -- |
+| keySmith | 28 | -- |
 | kcMaster | 21 | the request handler and the KeyCloak calls: create, update, delete |
-| gateway | 47 | gateway typically light on JUnit; reactive WebFlux code is harder to mock-test cleanly |
+| gateway | 50 | gateway typically light on JUnit; reactive WebFlux code is harder to mock-test cleanly |
 | auKeep | 1 | the audit-bus consumer integration test (real Postgres + ActiveMQ via Testcontainers) |
 | mesnie | 5 | the composed write program: the composition itself and the identity gateway it hands to keySmith |
 | gateWard | 8 | the composed read program: the tree routes answered locally, and the gateway wiring around them |
-| blinkyPostern | 27 | the socket: sign-in and refusal, the frames, the commands in flight, the meters and the span per command; the claims cache and the bus client are tested in common |
-| blinky | 22 | the socket client and its command line: the sign-in, the frames, the answers matched back, the input lines |
-| **total** | **616** | across **92** classes |
+| blinkyPostern | 53 | the socket: sign-in and refusal, the frames, the commands in flight, the meters and the span per command; the claims cache and the bus client are tested in common |
+| blinky | 31 | the socket client and its command line: the sign-in, the frames, the answers matched back, the input lines |
+| **total** | **691** | across **106** classes |
 
 **Coverage tooling — JaCoCo.** Line / branch coverage of this Java tier is measured with **JaCoCo** (0.8.13, wired in the parent `pom.xml`: `prepare-agent` + `report`). It counts whatever runs in the forked test JVM — the unit tests **and** the in-JVM Testcontainers / `@SpringBootTest` integration tests; e2e and hauberk drive a separately deployed stack, so they fall outside its reach. Reports are written to `services/test/JaCoCo/<artifactId>` (deliberately outside module `target/`, so `mvn clean` keeps them). Run via `build-with-JaCoCo.bat` (`mvn clean test`) and browse `test/JaCoCo/framed.html`. Coverage is a signal, not a build gate; mutation testing (PIT) is not used.
 
@@ -177,7 +178,7 @@ their own.
 
 **How wired:** Same as the SPA — `ng test` via Karma + Jasmine; coverage reporter wired through `karma-coverage`.
 
-**Coverage:** **146** `it()` specs across **23** `.spec.ts` files. The library is the testing-heaviest tier in the Esquire stack — shared code earns its own coverage.
+**Coverage:** **152** `it()` specs across **23** `.spec.ts` files. The library is the testing-heaviest tier in the Esquire stack — shared code earns its own coverage.
 
 ---
 

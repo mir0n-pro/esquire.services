@@ -202,6 +202,26 @@ The realm side has the same shape: a corrected realm value and the removal of `e
 calls against a running KeyCloak, with the import file staying the truth for a fresh install. Where the data
 is disposable, wiping remains the shortcut.
 
+### CD-37: Two saves of one user close together can leave Keycloak with the older state
+
+**With two replicas, the older save can reach Keycloak last.** kcMaster has more than one copy, and each copy
+takes the next save from the queue. Two saves of one user, a few milliseconds apart, run side by side. Nothing
+orders their calls to Keycloak, so the one that finishes last wins.
+
+The e2e spec `21-credential-state-sync` caught it once, on local k8s compact (Mesnie runs keySmith and kcMaster
+together). In the two pods' logs for one sign-in, replica 1 took "force a password change" at 23:13:24.526 and
+finished at .754. Replica 0 took the later "withdraw" at .642 and finished at .672. Keycloak kept
+`UPDATE_PASSWORD`. So the user would be asked for a new password after the request was taken back. The test
+waited 15 seconds, and the state did not correct itself. The next full run passed 60 of 60.
+
+**Not checked yet:** the classic shape, where kcMaster runs on its own behind the bus, and whether the messages
+carry a change number that the Keycloak side could compare before it writes.
+
+**The cost of leaving it.** The window is a few milliseconds, and only one user's own sign-in state is wrong.
+But it stays wrong until the next save of that user. The test is right as it is; the fix is not designed.
+
+**Raised:** 2026-12-12, during v2.0.5.
+
 ## Documentation / diagrams
 
 ### CD-3 -- Detailed collaboration / sequence diagrams for every async workflow
@@ -528,40 +548,6 @@ or `EsqBizPathRepository.bizPath` -- are named in an explicit allow-list: one fi
 
 **Services:** every module with repositories -- `bizTree`, `enyMan`, `keySmith`, `pacMan` -- with the test
 living beside the shared request context in `common`, or in a test module of its own.
-
-### CD-36: The money dialogs that stayed half drawn are closed, with a recheck if they return
-
-**Closed, not solved.** The e2e spec `11-deposit` runs the whole money flow on one page: a deposit, a
-withdrawal, a deposit for the transfer, the transfer, and a withdrawal. It failed in two ways.
-
-- **A half-drawn dialog.** The Transfer dialog opened, but its labels read ":" and the amount and rate inputs
-  never showed. The Explorer runs without zone.js, and `EsqAcctDialog` set its fields in a promise callback
-  that asked for no redraw. `markForCheck()` was added there. After that the spec still failed 2 times in
-  20 runs right after a frontend rebuild, and in both the dictionary request never reached the backend. So
-  the missing redraw was not the whole story.
-- **A dark backdrop over the Deposit dialog.** Once, in a k8s pipeline run. A second dialog lay over the
-  filled-in Deposit dialog for 60 seconds. Which dialog it was is not known: the snapshot was lost. Three
-  dialogs can open there, each with a dark backdrop: the "Confirm" dialog (also opened by the Enter key),
-  a "Validation Error" dialog, and the account picker's "Load Error" dialog.
-
-**Why it is closed.** Neither failure has come back. The money flow passed 0 failures in 50 runs, then in
-15, then in every full suite run on docker and local k8s, then in 15 runs of the spec with no retries. A
-failure that does not happen gives nothing to read.
-
-**The cost of closing it.** If the cause is real, it is still in the code. The next failure is the only
-evidence there will be.
-
-**What to do if it returns.** Keep the run's `test-results` before anything else clears them: a later e2e run
-deletes the folder. Then loop the spec with traces kept on failure:
-`npx playwright test 11-deposit --repeat-each=20 --retries=0 --trace=retain-on-failure`. The trace shows
-which dialog lies on top, and whether the dictionary request left the browser.
-
-**A lead, not a cause (2026-12-11).** Spec 14 fakes a failed load. Its trace shows the shape: the dialog that
-asked stays open, and a "Load Error" dialog opens on top of it with its own dark backdrop. The 11-29 failure
-had the same shape, a dark backdrop over a dialog that was filled in. The account picker's "Load Error" is one
-of the three candidates above. If the failure returns, check first whether a load failed just before it.
-
-**Raised:** 2026-11-26, during v2.0.4. **Closed:** 2026-12-11, during v2.0.5.
 
 ---
 
@@ -1089,3 +1075,6 @@ Delivered in v1.2.13, with gateWard alongside it.
 
 Discharged in v2.0.3: KeyCloak holds no Esquire claims, so there is nothing left to guard.
 
+### CD-36: The money dialogs that stayed half drawn (Completed)
+
+Closed in v2.0.5, not solved: neither failure came back in the reruns.
