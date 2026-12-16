@@ -40,7 +40,7 @@
     "x": 0,
     "y": 1
    },
-   "description": "Every component of the system, live. Each box carries a LIVE NUMBER, not just a colour -- a traffic light tells you a thing is RUNNING, not that it has stopped doing any WORK, which is the failure that actually happens. CLICK A BOX for its detail. GREEN = reporting, RED = down, GREY = no data (which here almost always means observability is OFF -- ESQ_OBSERVABILITY_ENABLED, off by default -- not that the component is broken). THE SHAPE IS AN ASSERTION ABOUT THE ARCHITECTURE. An ARROW is a point-to-point call (REST / DB): something called and WAITED for an answer. A DROP onto a BAR is the async bus -- a shared medium, where a service publishes to a destination and walks away, and who is listening is not its business. THERE ARE FOUR BARS, not one, because there are FOUR BUSES -- and which services share a medium (and which never meet) is the whole thing this picture is for: bizTree and keySmith never touch; the gateway hears the claims bus only. One bar would hide that. The observability stack is deliberately NOT on this board: the viewer is not the system, and six boxes of tooling watching the tooling would drown the question this board exists to answer.",
+   "description": "Every component of the system, live. Each box carries a LIVE NUMBER, not just a colour -- a traffic light tells you a thing is RUNNING, not that it has stopped doing any WORK, which is the failure that actually happens. CLICK A BOX for its detail. GREEN = reporting, RED = down, GREY = no data (which here almost always means observability is OFF -- ESQ_OBSERVABILITY_ENABLED, off by default -- not that the component is broken). THE SHAPE IS AN ASSERTION ABOUT THE ARCHITECTURE. An ARROW is a point-to-point call (REST / DB): something called and WAITED for an answer. A DROP onto a BAR is the async bus -- a shared medium, where a service publishes to a destination and walks away, and who is listening is not its business. THERE ARE FOUR BARS, not one, because there are FOUR BUSES -- and which services share a medium (and which never meet) is the whole thing this picture is for: bizTree and keySmith never touch; the gateway is on the request-response and claims buses only. One bar would hide that. The observability stack is deliberately NOT on this board: the viewer is not the system, and six boxes of tooling watching the tooling would drown the question this board exists to answer.",
    "targets": [
     {
      "refId": "h0",
@@ -218,7 +218,7 @@
       "type": "prometheus",
       "uid": "esq-prometheus"
      },
-     "expr": "(sum(rate(messaging_receive_total{application=\"paacman\", instance=~\".*-0$\", bus_id=\"esquire.biz\"}[5m]))) or vector(0)",
+     "expr": "(sum(rate(messaging_receive_total{application=\"paacman\", instance=~\".*-0$\", bus_id=\"esquire.rr\", slot=\"biz\"}[5m]))) or vector(0)",
      "legendFormat": "paacman 0 req/s",
      "instant": true
     },
@@ -268,7 +268,7 @@
       "type": "prometheus",
       "uid": "esq-prometheus"
      },
-     "expr": "(sum(rate(messaging_receive_total{application=\"paacman\", instance=~\".*-1$\", bus_id=\"esquire.biz\"}[5m]))) or vector(0)",
+     "expr": "(sum(rate(messaging_receive_total{application=\"paacman\", instance=~\".*-1$\", bus_id=\"esquire.rr\", slot=\"biz\"}[5m]))) or vector(0)",
      "legendFormat": "paacman 1 req/s",
      "instant": true
     },
@@ -518,7 +518,7 @@
       "type": "prometheus",
       "uid": "esq-prometheus"
      },
-     "expr": "(sum(rate(http_server_requests_seconds_count{application=\"keysmith\", instance=~\".*-0$\"}[5m]))) or vector(0)",
+     "expr": "((sum(rate(http_server_requests_seconds_count{application=\"keysmith\", instance=~\".*-0$\"}[5m])) or vector(0)) + (sum(rate(messaging_receive_total{application=\"keysmith\", instance=~\".*-0$\", bus_id=\"esquire.rr\", slot=\"claims\"}[5m])) or vector(0))) or vector(0)",
      "legendFormat": "keysmith 0 req/s",
      "instant": true
     },
@@ -568,7 +568,7 @@
       "type": "prometheus",
       "uid": "esq-prometheus"
      },
-     "expr": "(sum(rate(http_server_requests_seconds_count{application=\"keysmith\", instance=~\".*-1$\"}[5m]))) or vector(0)",
+     "expr": "((sum(rate(http_server_requests_seconds_count{application=\"keysmith\", instance=~\".*-1$\"}[5m])) or vector(0)) + (sum(rate(messaging_receive_total{application=\"keysmith\", instance=~\".*-1$\", bus_id=\"esquire.rr\", slot=\"claims\"}[5m])) or vector(0))) or vector(0)",
      "legendFormat": "keysmith 1 req/s",
      "instant": true
     },
@@ -2384,7 +2384,7 @@
        ],
        "connections": [
         {
-         "targetName": "bus:esquire.biz",
+         "targetName": "bus:esquire.rr",
          "path": "straight",
          "source": {
           "x": -0.66,
@@ -2623,7 +2623,7 @@
        ],
        "connections": [
         {
-         "targetName": "bus:esquire.biz",
+         "targetName": "bus:esquire.rr",
          "path": "straight",
          "source": {
           "x": -1,
@@ -3102,15 +3102,34 @@
        ],
        "connections": [
         {
+         "targetName": "bus:esquire.rr",
+         "path": "straight",
+         "source": {
+          "x": -1,
+          "y": 0.22000000000000003
+         },
+         "target": {
+          "x": 1,
+          "y": -0.46479999999999994
+         },
+         "color": {
+          "fixed": "#C9A0DC"
+         },
+         "size": {
+          "fixed": 2
+         },
+         "direction": "both"
+        },
+        {
          "targetName": "bus:esquire.claims",
          "path": "straight",
          "source": {
           "x": -1,
-          "y": -0.0
+          "y": -0.21999999999999997
          },
          "target": {
           "x": 1,
-          "y": -0.5
+          "y": -0.5352
          },
          "color": {
           "fixed": "#7FC4BE"
@@ -3415,7 +3434,7 @@
        ],
        "connections": [
         {
-         "targetName": "bus:esquire.biz",
+         "targetName": "bus:esquire.rr",
          "path": "straight",
          "source": {
           "x": -1,
@@ -6525,7 +6544,7 @@
        "connections": []
       },
       {
-       "name": "bus:esquire.biz",
+       "name": "bus:esquire.rr",
        "type": "rectangle",
        "background": {
         "color": {
@@ -6564,7 +6583,7 @@
        "connections": []
       },
       {
-       "name": "buslabel:esquire.biz",
+       "name": "buslabel:esquire.rr",
        "type": "text",
        "background": {
         "color": {
@@ -6585,7 +6604,7 @@
         },
         "size": 12,
         "text": {
-         "fixed": "Biz Request-Response Bus    (esquire.biz)",
+         "fixed": "Request-Response Bus    (esquire.rr)",
          "mode": "fixed"
         }
        },
@@ -7526,8 +7545,8 @@
       "type": "prometheus",
       "uid": "esq-prometheus"
      },
-     "expr": "sum by (bus_id) (rate(messaging_send_total[1m]))",
-     "legendFormat": "sent -> {{bus_id}}"
+     "expr": "sum by (bus_id, slot) (rate(messaging_send_total[1m]))",
+     "legendFormat": "sent -> {{bus_id}}/{{slot}}"
     },
     {
      "refId": "B",
@@ -7535,11 +7554,11 @@
       "type": "prometheus",
       "uid": "esq-prometheus"
      },
-     "expr": "sum by (bus_id) (rate(messaging_receive_total[1m]))",
-     "legendFormat": "recv <- {{bus_id}}"
+     "expr": "sum by (bus_id, slot) (rate(messaging_receive_total[1m]))",
+     "legendFormat": "recv <- {{bus_id}}/{{slot}}"
     }
    ],
-   "description": "The four lanes above, as traffic. esquire.biz, esquire.claims, esquire.kc and esquire.entity are SEPARATE MEDIA with different participants -- which is what the four lanes in the picture say, and what a single bar (or a mesh of arrows) would hide."
+   "description": "The four lanes above, as traffic. esquire.rr, esquire.claims, esquire.kc and esquire.entity are SEPARATE MEDIA with different participants -- which is what the four lanes in the picture say, and what a single bar (or a mesh of arrows) would hide."
   },
   {
    "type": "timeseries",

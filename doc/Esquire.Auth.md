@@ -63,10 +63,11 @@ The token names the caller; `esq2025` says what the caller is. Four values make 
 | root path | `esq_entity_path.ep_path` | the caller's **visibility root** -- the path of the subtree they belong to (Section 4). |
 | roles | the access profile | what the caller may do (Section 5). |
 
-**The gateway asks keySmith by login id.** The call is `GET /esq-claims?loginId=<login id>`, and the answer is
-`EsqUserClaims(loginId, uid, rootPath, roles, changeNo)`. The endpoint is open on the service side and no gateway
-route exposes it, so only a caller inside the cluster network can reach it. A failed lookup fails the
-authentication: a login id with no access profile is refused, and a keySmith that does not answer gives a 503.
+**The gateway asks keySmith by login id.** The request goes on the request-response bus, `esquire.rr`, in the
+`claims` slot, and carries the login id. keySmith answers with `EsqUserClaims(loginId, uid, rootPath, roles,
+changeNo)`, and the answer comes back to the gateway replica that asked. keySmith has no HTTP endpoint for the
+claims; the lookup exists only on the bus. A failed lookup fails the authentication: a login id with no access
+profile is refused, and a keySmith that does not answer gives a 503.
 
 **The cache keeps an answer while it is used.** An entry not read for a minute (`esq.gateway.oauth.cache-idle-ms`,
 default 60000) is dropped. A change to the user's claims drops it at once (Section 3.2), so the next request reads
@@ -298,12 +299,11 @@ by id.
 
 ### 4.2 The parent-only rule — `isPathParentOnly()`
 
-Whether an entity appends its own PK is one predicate on the kind:
+Whether an entity appends its own PK is one flag on the kind, `pathParentOnly`, set in the kinds file
+(`esq-object-kinds.xml`) for SYS_ADMIN (30), ADMIN (32), and the account kinds (50 to 55):
 
-```java
-public boolean isPathParentOnly() {
-    return id == 30 || id == 32;   // SYS_ADMIN and ADMIN
-}
+```xml
+<pathParentOnly>true</pathParentOnly>
 ```
 
 `true` means the entity's `ep_path` equals its parent's (no own PK). It drives both forming a path —
@@ -345,7 +345,7 @@ scopes by the new path.
 | `enyMan / UsrService.moveUsr()` | admin: `moveAdminPath` by pk; regular: `moveUsrPaths` by equality |
 | `enyMan / MoveQueueManager.evictClaims()` | after the move of a user, sends its claims eviction on the Claim Broadcast Bus |
 | `bizTree / BizTreeCacheRepository.moveUsrNode()` | org PK extracted via `isPathParentOnly()` |
-| `enyMan / AcctService.createAcct()` | account path fetched from the parent user's `ep_path` (`EsqAcctRepository.acctPath`) — account CREATE lives in enyMan; pacMan works only with existing accounts (read / update / delete + transactions) |
+| `enyMan / BizService.createBiz()` | the path of a domain's entity (an account) fetched from the parent user's `ep_path` (`EsqBizPathRepository.bizPath`). Account CREATE lives in enyMan; pacMan works only with existing accounts (read / update / delete + transactions) |
 
 ---
 
@@ -378,8 +378,8 @@ does. Four role / permission kinds exist; three are live, one is reserved for do
 | **Reports** | 986 | reserved | (future) per-report access as the domain grows |
 
 **Admin roles (980).** An admin role carries, **for each entity kind**, a small permission record — a flag per
-admin command: `CREATE`, `UPDATE`, `DELETE`, `AUTH` (credential / connection operations), `ACCT` (account
-operations). `"Y"` at a command's position permits it. So an admin role reads as a *function-per-kind* matrix —
+admin command: `CREATE`, `UPDATE`, `DELETE`, `AUTH` (credential / connection operations), then the domain's own,
+`ACCT` (account operations, its position stated in pacMan.lib). `"Y"` at a command's position permits it. So an admin role reads as a *function-per-kind* matrix —
 e.g. *"for a MERCHANT (kind 36) this role may CREATE and UPDATE but not DELETE."* Esquire ships a **preset set of
 admin roles**; `isAdminCmdPermitted` (5.1) is the gate that reads them. In storage this is
 `Map<roleName, Map<entityKind, EsqPermission>>` — role, then entity kind, then the command flags.
@@ -474,9 +474,8 @@ puts the claims from keySmith on the request, and strips any `X-Esq-*` header th
 does not check the token again: it reads the subject from the bearer and the claims from the headers, and trusts
 both because only the gateway can have set them.
 
-That trust has a cost. A request that reaches a service without passing the gateway is believed as sent -- the
-network is that boundary, the same one that guards `/esq-claims`. Exposing a service port outside the cluster
-removes the check.
+That trust has a cost. A request that reaches a service without passing the gateway is believed as sent. The
+network is that boundary. Exposing a service port outside the cluster removes the check.
 
 How a browser holds its session (the BFF keeps the token on the server; the browser gets a cookie), what a direct
 client does with its own token, and why the token carries the login id only, are the subject of
@@ -491,12 +490,19 @@ gateway's checks, once per socket, on the upgrade request:
    `esq-socket`, a service account with its client id and secret.
 2. The postern validates the token against KeyCloak's cached keys and takes the login id from it.
 3. It asks keySmith for the claims, as the gateway does, and keeps them in the same kind of cache.
-4. It lets the socket stay open only when the claims hold the application role **BLINKY** (5.2). Otherwise it
-   closes the socket with code 1008.
+4. It upgrades the connection only when the claims hold the application role **BLINKY** (5.2). Otherwise it
+   answers the upgrade request with 401 or 403, and no socket opens.
 
 Each money command on the socket then carries the claims from the cache, so a role taken away shows on the next
-command as a 403. The postern hears the same claims evictions as the gateway (3.2). Only the token is checked
-just once: a socket stays open after its token expires.
+command as a 403. The postern hears the same claims evictions as the gateway (3.2). A socket lives as long as
+its token: the postern closes it with code 1008 when the token expires, unless the client sends a fresh token for
+the same login id on the open socket first.
+
+Where the postern serves TLS itself, a client certificate is a second way in. The TLS handshake checks the
+certificate against a known client CA, the subject CN is the login id, and the postern goes on from step 3: the
+claims from keySmith, the role **BLINKY**. KeyCloak takes no part in it. The certificate's end date plays the
+token's expiry, and a token frame cannot move it. There is no revocation check; the claims refuse a removed user
+or a lost role on the next command.
 
 The postern never sees a password, and it sends commands only on the bus, never to a service port. How the
 socket works end to end is in [`Esquire.WebSocket.md`](Esquire.WebSocket.md).

@@ -20,7 +20,7 @@ import pro.mir0n.esquire.backend.storage.EsqEntityDictionaryStorage;
 import pro.mir0n.esquire.backend.error.MissingRequestIdException;
 import pro.mir0n.esquire.backend.error.PermissionDeniedException;
 import pro.mir0n.esquire.backend.error.ResourceNotFoundException;
-import pro.mir0n.esquire.backend.jpa.entity.EsqAcctJpa;
+import pro.mir0n.esquire.pacMan.jpa.entity.EsqAcctJpa;
 import pro.mir0n.esquire.backend.jpa.access.EsqPermissionJpa;
 import pro.mir0n.esquire.backend.jpa.access.EsqRoleJpa;
 import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
@@ -35,7 +35,6 @@ import pro.mir0n.esquire.pacMan.jpa.EsqAcctRepository;
 import pro.mir0n.esquire.pacMan.messaging.EntityBusAdapter;
 import pro.mir0n.esquire.pacMan.service.impl.PacManService;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -74,7 +73,7 @@ class PacManServiceTest {
     static void initStorage() {
         EsqObjectKindStorage.getInstance().init(
             new EsqObjectKind(50, "clAcct", "Client Account", "clAccts", "Client account",
-                false, false, true, "", false, false, "", null, null, null, false)
+                false, false, "", false, false, "", null, null, null, false, true, "acct")
         );
 
         EsqRoleJpa roleJpa = new EsqRoleJpa();
@@ -125,7 +124,7 @@ class PacManServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new PacManService(entityRepository, transactionTemplate, em, broadcastPublisher, acctTrxRepo, Mockito.mock(pro.mir0n.esquire.audit.AuditBusBridge.class));
+        service = new PacManService(entityRepository, transactionTemplate, em, broadcastPublisher, acctTrxRepo, Mockito.mock(pro.mir0n.messaging.bridge.ICommitBridge.class));
         // uid / rootPath now come from the unified per-request context; default to the rootPath the
         // mocks are stubbed against (the Test-House test overrides to "1.14.").
         EsqContextHolder.set(new EsqRequestContext(null, "req-test", "99", "1.2.3", List.of(ROLE_ADMIN)));

@@ -23,6 +23,12 @@
  *                   is stamped with 1, the column default, for its CREATE event
  * 10/19/2026 mir0n  v2.0.1 -- esquireCommandSave / esquireCommandNew / esquireCommandDelete / esquireCommandMove:
  *                   the roles parameter removed
+ * 12/10/2026 mir0n  v2.0.5 -- userChildren(id, rootPath): a user's child nodes as List<EsqEntityJpa>; EsqAcctJpa from
+ *                   pacMan.lib
+ * 12/13/2026 mir0n  v2.0.5 -- renamed from AcctService: the CREATE of any biz entity; the empty row and its insert
+ *                   come from the biz module, a kind the module does not own is a ResourceNotFoundException;
+ *                   userChildren() removed
+ * 12/13/2026 mir0n  v2.0.5 -- ICommitBridge (herald-messaging) in place of AuditBusBridge
  */
 
 package pro.mir0n.esquire.enyMan.service.impl;
@@ -33,63 +39,65 @@ import java.util.*;
 
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.LoggerFactory;
+import pro.mir0n.esquire.backend.biz.BizLogic;
 import pro.mir0n.esquire.backend.dto.*;
 import pro.mir0n.esquire.backend.jpa.*;
-import pro.mir0n.esquire.backend.jpa.entity.EsqAcctJpa;
 import pro.mir0n.esquire.backend.service.EntityFieldUtils;
 import pro.mir0n.esquire.backend.service.RequestContextUtils;
 import pro.mir0n.esquire.backend.storage.EsqEntityDictionaryStorage;
+import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 import pro.mir0n.esquire.backend.error.ResourceNotFoundException;
 import pro.mir0n.esquire.common.EsqConstants;
 import pro.mir0n.messaging.RodEvent;
-import pro.mir0n.esquire.audit.AuditBusBridge;
-import pro.mir0n.esquire.enyMan.jpa.EsqAcctRepository;
+import pro.mir0n.messaging.bridge.ICommitBridge;
+import pro.mir0n.esquire.enyMan.jpa.EsqBizPathRepository;
 import pro.mir0n.esquire.enyMan.service.EntityIdGenerator;
 import pro.mir0n.esquire.enyMan.jpa.EsqEntityDictionaryRepository;
 import pro.mir0n.esquire.enyMan.jpa.EsqMoveRecord;
 import org.springframework.transaction.support.TransactionTemplate;
 
+/** The CREATE of a biz module's entity: the general part is here, the entity's own row is the module's. */
 @Slf4j
-public class AcctService extends AEnyManService {
+public class BizService extends AEnyManService {
 
-    private static final org.slf4j.Logger devLog = LoggerFactory.getLogger("develop." + AcctService.class.getName());
+    private static final org.slf4j.Logger devLog = LoggerFactory.getLogger("develop." + BizService.class.getName());
 
-    private final EsqAcctRepository acctRepository;
+    private final EsqBizPathRepository pathRepository;
     private final TransactionTemplate transactionTemplate;
     private final EntityManager em;
-    private final AuditBusBridge audit;
+    private final ICommitBridge audit;
 
-    public AcctService(EsqEntityDictionaryRepository entityDictionaryRepository,
-                       EsqAcctRepository acctRepository,
-                       TransactionTemplate transactionTemplate,
-                       EntityManager em,
-                       AuditBusBridge audit) {
+    public BizService(EsqEntityDictionaryRepository entityDictionaryRepository,
+                      EsqBizPathRepository pathRepository,
+                      TransactionTemplate transactionTemplate,
+                      EntityManager em,
+                      ICommitBridge audit) {
         super(entityDictionaryRepository);
-        this.acctRepository = acctRepository;
+        this.pathRepository = pathRepository;
         this.transactionTemplate = transactionTemplate;
         this.em = em;
         this.audit = audit;
     }
 
-    // Account READ/UPDATE/DELETE stay in pacMan; AcctService owns CREATE only.
+    // READ/UPDATE/DELETE stay in the domain's own service; enyMan owns CREATE only.
     @Override
     public EsqEntity esquireCommand(int kind, String id, String cmd) {
-        throw new UnsupportedOperationException("esquireCommand(acct) is owned by pacMan");
+        throw new UnsupportedOperationException("esquireCommand(biz) is owned by the domain service");
     }
 
     @Override
     public EsqEntity esquireCommandSave(int kind, String id, String cmd, Map<String, Object> fields) {
-        throw new UnsupportedOperationException("esquireCommandSave(acct) is owned by pacMan");
+        throw new UnsupportedOperationException("esquireCommandSave(biz) is owned by the domain service");
     }
 
     @Override
     public Long esquireCommandDelete(int kind, String id, String cmd) {
-        throw new UnsupportedOperationException("esquireCommandDelete(acct) is owned by pacMan");
+        throw new UnsupportedOperationException("esquireCommandDelete(biz) is owned by the domain service");
     }
 
     @Override
     public List<EsqMoveRecord> esquireCommandMove(int kind, String id, String distId) {
-        throw new UnsupportedOperationException("esquireCommandMove(acct) not supported");
+        throw new UnsupportedOperationException("esquireCommandMove(biz) not supported");
     }
 
     @Override
@@ -99,33 +107,34 @@ public class AcctService extends AEnyManService {
         String requestId = RequestContextUtils.getRequestId();
         String uid = RequestContextUtils.getUid();
         String rootPath = RequestContextUtils.getRootPath();
-        devLog.debug("srvc: esquireCommandNew(acct): kind:{}, parentId:{}, cmd:{}, rootPath:{}, uid:{}", kind, parentId, cmd, rootPath, uid);
+        devLog.debug("srvc: esquireCommandNew(biz): kind:{}, parentId:{}, cmd:{}, rootPath:{}, uid:{}", kind, parentId, cmd, rootPath, uid);
 
-        EsqEntityJpa[] created = {null};
+        EsqEntityJpa entity = BizLogic.getInstance().getBiz().createEntityJpa(kind);
+        if (entity == null) {
+            throw new ResourceNotFoundException("esquireCommandNew", "kind", String.valueOf(kind));
+        }
 
         transactionTemplate.execute(status -> {
             em.setFlushMode(FlushModeType.COMMIT);
-            createAcct(kind, parentId, fields, rootPath, uid, correlationId, requestId, created);
+            createBiz(entity, kind, parentId, fields, rootPath, uid, correlationId, requestId);
             return null;
         });
 
-        ret = EsqEntityFactory.getInstance().createEntity(created[0], null, null);
-        devLog.debug("srvc: esquireCommandNew(acct)(2): entity:{}", ret);
+        ret = EsqEntityFactory.getInstance().createEntity(entity, null, null);
+        devLog.debug("srvc: esquireCommandNew(biz)(2): entity:{}", ret);
         return ret;
     }
 
-    // Account is a leaf: ep_path of the new account equals the parent's path
-    // (no own-pk segment appended). Mirrors EsqObjectKind.isPathParentOnly() for acct.
-    private void createAcct(int kind, String parentId, Map<String, Object> fields,
-                            String rootPath, String uid, String correlationId, String requestId,
-                            EsqEntityJpa[] created) {
-        String parentPath = acctRepository.acctPath(parentId, rootPath);
-        if (parentPath == null) {
-            throw new ResourceNotFoundException("createAcct", "parentId", parentId);
+    // A biz entity is a leaf: its ep_path equals the parent's path
+    // (no own-pk segment appended). Mirrors EsqObjectKind.isPathParentOnly().
+    private void createBiz(EsqEntityJpa entity, int kind, String parentId, Map<String, Object> fields,
+                           String rootPath, String uid, String correlationId, String requestId) {
+        String path = pathRepository.bizPath(parentId, rootPath);
+        if (path == null) {
+            throw new ResourceNotFoundException("createBiz", "parentId", parentId);
         }
         long   newId  = EntityIdGenerator.generateEntityId();
-        String path   = parentPath;
-        String prefix = pro.mir0n.esquire.backend.storage.EsqObjectKindStorage.getInstance().get(kind).getName().substring(0, 1).toUpperCase();
+        String prefix = EsqObjectKindStorage.getInstance().get(kind).getName().substring(0, 1).toUpperCase();
         String name   = prefix + newId;
 
         fields.put(EsqConstants.TEXT_NAME, name);
@@ -138,29 +147,24 @@ public class AcctService extends AEnyManService {
             }
         }
 
-        EsqAcctJpa acct = new EsqAcctJpa();
-        acct.setKind(kind);
-        EntityFieldUtils.applyFields(acct, fields);
+        EntityFieldUtils.applyFields(entity, fields);
         if (dict != null) {
             for (EsqEntityLayer layer : dict.getLayers()) {
-                EntityFieldUtils.enforceDefaults(layer, acct);
+                EntityFieldUtils.enforceDefaults(layer, entity);
             }
         }
 
-        acct.setId(String.valueOf(newId));
-        acct.setName(name);
-        acct.setPath(path);
-        acct.setParentId(parentId);
+        entity.setId(String.valueOf(newId));
+        entity.setName(name);
+        entity.setParentId(parentId);
 
-        acctRepository.insertAcctPath(newId, kind, path);
-        acctRepository.insertAcct(newId, kind, name, acct.getDesc(), acct.getCcy(), acct.getStatus(), acct.getNegativeAllowed(), parentId, uid, correlationId, requestId);
+        pathRepository.insertBizPath(newId, kind, path);
+        BizLogic.getInstance().getBiz().insert(entity, uid, correlationId, requestId);
         // The INSERT left the row at 1 (column default) and no create-time UPDATE follows. The object still
         // has to carry it -- the CREATE audit event below is built from this object.
-        acct.setChangeNo(1L);
+        entity.setChangeNo(1L);
 
-        created[0] = acct;
-
-        // x-Rod audit: account CREATE (enyMan owns CREATE; UPDATE/DELETE/balance are pacMan's domain).
-        audit.post(RodEvent.Op.CREATE, acct.getKind(), acct.getId(), null, acct);
+        // x-Rod audit: the CREATE (enyMan owns it; the other operations are the domain service's).
+        audit.post(RodEvent.Op.CREATE, entity.getKind(), entity.getId(), null, entity);
     }
 }

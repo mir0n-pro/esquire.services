@@ -22,6 +22,7 @@
  * 08/11/2026 mir0n  v1.2.12 -- the three change-number statements resolved from the properties into the SQL
  *                   set
  * 08/26/2026 mir0n  reads biztree.cache.sql.repo.find-path-scoped into the SQL set
+ * 12/13/2026 mir0n  v2.0.5 -- reads biztree.cache.sql.repo.move-biz-link in place of move-acct-link
  */
 package pro.mir0n.esquire.bizTree.h2;
 
@@ -94,7 +95,7 @@ public class BizTreeH2Config {
                         env.getRequiredProperty("biztree.cache.sql.repo.update-node"),
                         env.getRequiredProperty("biztree.cache.sql.repo.delete-node"),
                         env.getRequiredProperty("biztree.cache.sql.repo.move-node"),
-                        env.getRequiredProperty("biztree.cache.sql.repo.move-acct-link"),
+                        env.getRequiredProperty("biztree.cache.sql.repo.move-biz-link"),
                         env.getRequiredProperty("biztree.cache.sql.repo.find-folder-pks"),
                         env.getRequiredProperty("biztree.cache.sql.repo.find-subtree"),
                         env.getRequiredProperty("biztree.cache.sql.repo.clear-all"),

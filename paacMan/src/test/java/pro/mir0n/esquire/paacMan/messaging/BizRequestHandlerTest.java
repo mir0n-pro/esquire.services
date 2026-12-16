@@ -8,6 +8,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 import pro.mir0n.esquire.backend.error.PermissionDeniedException;
+import pro.mir0n.esquire.pacMan.PacManConstants;
 import pro.mir0n.esquire.backend.service.EsqContextHolder;
 import pro.mir0n.esquire.backend.service.EsqRequestContext;
 import pro.mir0n.esquire.backend.service.PerformanceHolder;
@@ -64,7 +65,7 @@ class BizRequestHandlerTest {
                     return new AcctTransactionSingle();
                 });
 
-        handler.serve(request(EsqConstants.BIZ_OP_ACCT, true, true));
+        handler.serve(request(PacManConstants.BIZ_OP_ACCT, true, true));
 
         assertEquals(1, answers.size());
         RodEvent a = answers.get(0);
@@ -82,7 +83,7 @@ class BizRequestHandlerTest {
     @Test
     @DisplayName("a message missing a required claim is answered URR 401 and no command runs")
     void missingClaimRejected() {
-        handler.serve(request(EsqConstants.BIZ_OP_ACCT, false, false));
+        handler.serve(request(PacManConstants.BIZ_OP_ACCT, false, false));
 
         RodEvent a = answers.get(0);
         assertEquals(BusConstants.MSG_TYPE_REJECT, a.msgType());
@@ -97,7 +98,7 @@ class BizRequestHandlerTest {
         when(commands.esquireCommandAcct(anyInt(), any(), any(), anyMap()))
                 .thenThrow(new PermissionDeniedException("acct", "acct"));
 
-        handler.serve(request(EsqConstants.BIZ_OP_ACCT, false, true));
+        handler.serve(request(PacManConstants.BIZ_OP_ACCT, false, true));
 
         RodEvent a = answers.get(0);
         assertEquals(BusConstants.MSG_TYPE_REJECT, a.msgType());

@@ -291,6 +291,10 @@ Use case: non-browser clients that need **maximum claim-hiding and bearer-replay
 
 **mTLS variant (strongest form):** replace HTTP Basic with mutual TLS. Client presents a certificate during the TLS handshake; gateway maps the cert's subject (or SAN) to a configured `client_id` and looks up a server-held secret to perform the `client_credentials` grant. The wire then carries **neither bearer token nor shared-secret credential** -- only the client's **public certificate** is exposed during the handshake; the matching private key never leaves the client. All other components (cache, KC call, forward) are identical. Operational cost: cert lifecycle management on the client side.
 
+The postern has a certificate sign-in of its own, on the socket and not through the gateway: the
+certificate's subject CN is the Esquire login id, the claims come from keySmith, and KeyCloak takes no part.
+See [`Esquire.Auth.md`](Esquire.Auth.md) 6.1 and [`Esquire.WebSocket.md`](Esquire.WebSocket.md).
+
 **Threat-model contrast vs JWT with claims:** a stolen bearer with claims grants the attacker the user's full identity (claims base64-readable) until natural expiry. In Vanilla Token Relay, there is no bearer to steal at the client side -- only credentials, which the gateway can additionally protect with IP allowlists, rate limits, or mTLS. The full JWT exists only between gateway and service, never crosses the cluster boundary.
 
 > **Anti-pattern note: Credential Over-Exposure.** Sending the client secret on every request -- even over TLS -- is classified in formal OAuth 2.0 security reviews as *Credential Over-Exposure*. Standard OAuth practice uses the secret once to obtain a token and then carries only the token; this pattern accepts that regression to get *no bearer at the client* in exchange. The mTLS variant above removes the regression entirely (no shared secret on the wire). For HTTP Basic deployments, mitigations are TLS-only transport, IP allowlists or rate limits at the gateway, and short cache TTLs to bound the blast radius of any leaked credential.
@@ -371,9 +375,9 @@ A request, step by step:
    on both sides.
 2. The gateway validates the signature and the expiry against the cached JWKS, as for any signed JWT.
    `EsqClaimsValidator` requires `sub` and `preferred_username`.
-3. The gateway finds the claims in its own cache by the login id. On a miss it asks keySmith,
-   `GET /esq-claims?loginId=`, which reads the access profile and its roles from Esq2025. No gateway route
-   exposes that endpoint.
+3. The gateway finds the claims in its own cache by the login id. On a miss it asks keySmith on the
+   request-response bus (`esquire.rr`, slot `claims`). keySmith reads the access profile and its roles from
+   Esq2025. The lookup has no HTTP endpoint.
 4. The gateway authorizes the route by those roles. It removes any inbound `X-Esq-UID`, `X-Esq-Root-Path`
    and `X-Esq-Roles` headers, for every caller, and sets its own. On the bus path it puts the same values
    into the command body.
@@ -407,9 +411,11 @@ no path, no roles, and no user id, and the realm defines no Esquire roles.
   on every miss, so it needs the gateway's availability; a lost eviction leaves an active user's old
   claims in place until the entry goes idle; and a claim header that the services accept without a
   signature, so they must be reachable only through the gateway
-- **Where it runs:** the gateway's `oauth` package (`ClaimsCache`, `AuthenticationConverter`, `HeaderFilter`,
-  `EvictionListener`, `WebClientUserClaimsClient`), wired in `config.SecurityConfig`; `/esq-claims` in keySmith;
-  the evictions sent by keySmith after a save and by enyMan's `MoveQueueManager` after a move
+- **Where it runs:** the common library, `backend.security.claims` (`ClaimsCache`, `EvictionListener`,
+  `BusUserClaimsClient`, `ClaimsBusServer`) and `backend.storage.claims` (the read); the gateway's `oauth`
+  package (`AuthenticationConverter`, `HeaderFilter`), wired in `config.SecurityConfig`; the claims server on
+  keySmith's bus (`KeySmithConfig`); the evictions sent by keySmith after a save and by enyMan's
+  `MoveQueueManager` after a move
 
 #### What the lookup costs
 
@@ -428,6 +434,9 @@ The lookup costs about 5.5 ms on a cold call. Hot, the two clients are equal. Th
 16.8 ms (2.6%) slower, and the lookup explains only a third of that. Under load (8 virtual users, two
 gateway replicas) the throughput is level on both reads, -0.8% and 0.0%. The p99 of the pure reads is
 7-12 ms higher, and that is not explained either.
+
+These numbers were taken with the lookup over HTTP. The lookup now goes on the bus, and it has not been
+measured again.
 
 ## Measured performance
 

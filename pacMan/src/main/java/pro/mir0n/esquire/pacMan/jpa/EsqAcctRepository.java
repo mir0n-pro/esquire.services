@@ -24,6 +24,7 @@
  * 06/01/2026 mir0n  insertAcct() and insertAcctPath() removed (CREATE moved to enyMan).
  *                   acctPath() stays -- still used by deleteAcct() Test House branch.
  * 08/11/2026 mir0n  v1.2.12 -- updateAcct and updateAcctBalance take a changeNo @Param
+ * 12/10/2026 mir0n  v2.0.5 -- EsqAcctJpa from pacMan.lib
  */
 
 package pro.mir0n.esquire.pacMan.jpa;
@@ -34,7 +35,7 @@ import org.springframework.data.jpa.repository.NativeQuery;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
-import pro.mir0n.esquire.backend.jpa.entity.EsqAcctJpa;
+import pro.mir0n.esquire.pacMan.jpa.entity.EsqAcctJpa;
 
 @Repository
 public interface EsqAcctRepository extends JpaRepository<EsqAcctJpa, String> {

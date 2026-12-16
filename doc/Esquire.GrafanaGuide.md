@@ -100,7 +100,7 @@ Every box tells you three separate things, and it is worth knowing which is whic
 
 ### The lines -- three kinds, told apart by colour and shape
 
-- **The vertical bus lanes** (coloured bars). The classic board has five: **Audit Broadcast**, **Biz Request-Response**, **Claim Broadcast**, **IAM Request-Response** and **Entity Broadcast**. The compact board has four, because the IAM bus is gone there: kcMaster runs inside Mesnie, so identity is a method call, not a message. Async messaging is drawn as buses you *tap*, not as service-to-service arrows -- because a service publishes to a bus and walks away; who is listening is not its business. Several lanes, not one bar, because the whole point is **which services share a medium and which never meet**: bizTree and keySmith never touch; auKeep hears everyone and answers no one; the gate (the gateway, or gateWard on compact) and blinkyPostern are the two that reach paacMan over the biz lane.
+- **The vertical bus lanes** (coloured bars). The classic board has five: **Audit Broadcast**, **Request-Response**, **Claim Broadcast**, **IAM Request-Response** and **Entity Broadcast**. The compact board has four, because the IAM bus is gone there: kcMaster runs inside Mesnie, so identity is a method call, not a message. Async messaging is drawn as buses you *tap*, not as service-to-service arrows -- because a service publishes to a bus and walks away; who is listening is not its business. Several lanes, not one bar, because the whole point is **which services share a medium and which never meet**: bizTree and keySmith never touch; auKeep hears everyone and answers no one; the gate (the gateway, or gateWard on compact) and blinkyPostern are the two that reach paacMan over the request-response lane, and keySmith (Mesnie on compact) answers their claims lookups on the same lane.
   - **Arrow heads say direction.** Head **on the lane** = the service *publishes* into it. Head **on the service** = the service *consumes* from it. **Double-headed** = request/reply, it does both (the biz and IAM buses are like this). The **broker has no head** -- it *is* the medium.
 - **Red line = a database call.** A REST/DB call is point-to-point -- something called and *waited* for an answer -- so it gets an arrow. Red is the database specifically.
 - **Black line = a REST/HTTP call.** The busiest kind of line on the board, so it is drawn in the ink of the drawing, not a faint grey.
@@ -120,13 +120,13 @@ The two copies are **active-active** -- both serve, neither is a spare. So if on
 
 ### The socket face -- blinkyPostern
 
-blinkyPostern is the second front door onto the biz lane: money commands over a WebSocket, beside the gateway's REST. Its card follows the same three rules as every other box. The numbers are different, because its work is commands on sockets, not HTTP requests:
+blinkyPostern is the second front door onto the request-response lane: money commands over a WebSocket, beside the gateway's REST. Its card follows the same three rules as every other box. The numbers are different, because its work is commands on sockets, not HTTP requests:
 
 - **cmd/s** -- the commands answered per second.
 - **sockets** -- the signed-in sockets it holds now.
 - **cpu** -- as on the other cards.
 
-The border lights on a 5xx answer to a command, an error in its log, or a bus error. Its lines: double-headed to the biz lane, from the claims lane (a save or a move evicts the caller's claims), straight up to KeyCloak (every token is checked on its keys), and to keySmith for the caller's claims (to Mesnie on the compact board).
+The border lights on a 5xx answer to a command, an error in its log, or a bus error. Its lines: double-headed to the request-response lane (the commands, and the claims lookup), from the claims lane (a save or a move evicts the caller's claims), and straight up to KeyCloak (every token is checked on its keys).
 
 On k8s it is a pair, like the gateway. A socket stays on the replica it opened on for its whole life, so an uneven pair shows the order the sockets opened in, not how busy each socket is.
 

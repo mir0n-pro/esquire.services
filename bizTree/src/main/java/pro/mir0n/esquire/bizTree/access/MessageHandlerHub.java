@@ -26,6 +26,10 @@
  * 08/26/2026 mir0n  dispatch reads pathChangeNo from the body: an X is guarded on the PATH number and stamps BOTH
  *                   columns, every other event on the entity number; the stamp follows the handler, and the
  *                   dispatch outcome starts at error so only a completed apply counts as handled
+ * 12/10/2026 mir0n  v2.0.5 -- HandlerKey(eventType, family) in place of (eventType, kindBits): FAMILY_ORG,
+ *                   FAMILY_USR, PacKinds.ACCT; the dispatch reads EsqObjectKind.getFamily()
+ * 12/13/2026 mir0n  v2.0.5 -- the biz handlers are registered for each declared family the biz module owns, in
+ *                   place of PacKinds.ACCT
  */
 package pro.mir0n.esquire.bizTree.access;
 
@@ -34,16 +38,18 @@ import com.fasterxml.jackson.databind.JsonNode;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import pro.mir0n.esquire.backend.biz.BizLogic;
+import pro.mir0n.esquire.backend.biz.IEsqBiz;
 import pro.mir0n.esquire.backend.dto.EsqObjectKind;
 import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 import pro.mir0n.esquire.common.EsqConstants;
 import pro.mir0n.esquire.bizTree.cache.IBizTreeCacheRepository;
 import pro.mir0n.esquire.bizTree.messaging.IBizTreeEventHandler;
-import pro.mir0n.esquire.bizTree.messaging.handler.CreateAcctHandler;
+import pro.mir0n.esquire.bizTree.messaging.handler.CreateBizHandler;
 import pro.mir0n.esquire.bizTree.messaging.handler.CreateOrgHandler;
 import pro.mir0n.esquire.bizTree.messaging.handler.CreateUsrHandler;
 import pro.mir0n.esquire.bizTree.messaging.handler.DeleteEntityHandler;
-import pro.mir0n.esquire.bizTree.messaging.handler.MoveAcctHandler;
+import pro.mir0n.esquire.bizTree.messaging.handler.MoveBizHandler;
 import pro.mir0n.esquire.bizTree.messaging.handler.MoveOrgHandler;
 import pro.mir0n.esquire.bizTree.messaging.handler.MoveUsrHandler;
 import pro.mir0n.esquire.bizTree.messaging.handler.UpdateEntityHandler;
@@ -54,7 +60,7 @@ import java.util.Map;
 
 /**
  * Per-cache-instance dispatch hub for entity-broadcast events. Holds one
- * IBizTreeEventHandler per (eventType, kindBits) key and routes the parsed
+ * IBizTreeEventHandler per (eventType, family) key and routes the parsed
  * event to the right handler.
  *
  * In Step 1 (Taijitu migration), a single hub instance lives inside
@@ -68,8 +74,8 @@ public final class MessageHandlerHub {
 
     private static final Logger devLog = LoggerFactory.getLogger("develop." + MessageHandlerHub.class.getName());
 
-    /** Map key: event type + kindBits (ORG=1, USR=2, ACCT=4). */
-    private record HandlerKey(String eventType, int kindBits) {}
+    /** Map key: event type + the kind's family (org, usr or a biz family). */
+    private record HandlerKey(String eventType, String family) {}
 
     private final Map<HandlerKey, IBizTreeEventHandler> handlers;
     /** Needed by the freshness guard (v1.2.12): reads the node's stored change numbers, stamps the applied one. */
@@ -81,18 +87,23 @@ public final class MessageHandlerHub {
         DeleteEntityHandler deleteHandler = new DeleteEntityHandler(cacheRepository);
 
         Map<HandlerKey, IBizTreeEventHandler> m = new HashMap<>();
-        m.put(new HandlerKey(BusConstants.EVENT_UPDATE,      1), updateHandler);                       // ORG
-        m.put(new HandlerKey(BusConstants.EVENT_UPDATE,      2), updateHandler);                       // USR
-        m.put(new HandlerKey(BusConstants.EVENT_UPDATE,      4), updateHandler);                       // ACCT
-        m.put(new HandlerKey(BusConstants.EVENT_CREATE,      1), new CreateOrgHandler(cacheRepository));
-        m.put(new HandlerKey(BusConstants.EVENT_CREATE,      2), new CreateUsrHandler(cacheRepository));
-        m.put(new HandlerKey(BusConstants.EVENT_CREATE,      4), new CreateAcctHandler(cacheRepository));
-        m.put(new HandlerKey(BusConstants.EVENT_DELETE,      1), deleteHandler);                       // ORG
-        m.put(new HandlerKey(BusConstants.EVENT_DELETE,      2), deleteHandler);                       // USR
-        m.put(new HandlerKey(BusConstants.EVENT_DELETE,      4), deleteHandler);                       // ACCT
-        m.put(new HandlerKey(BusConstants.EVENT_UPDATE_PATH, 1), new MoveOrgHandler(cacheRepository));
-        m.put(new HandlerKey(BusConstants.EVENT_UPDATE_PATH, 2), new MoveUsrHandler(cacheRepository));
-        m.put(new HandlerKey(BusConstants.EVENT_UPDATE_PATH, 4), new MoveAcctHandler(cacheRepository));
+        m.put(new HandlerKey(BusConstants.EVENT_UPDATE,      EsqConstants.FAMILY_ORG), updateHandler);
+        m.put(new HandlerKey(BusConstants.EVENT_UPDATE,      EsqConstants.FAMILY_USR), updateHandler);
+        m.put(new HandlerKey(BusConstants.EVENT_CREATE,      EsqConstants.FAMILY_ORG), new CreateOrgHandler(cacheRepository));
+        m.put(new HandlerKey(BusConstants.EVENT_CREATE,      EsqConstants.FAMILY_USR), new CreateUsrHandler(cacheRepository));
+        m.put(new HandlerKey(BusConstants.EVENT_DELETE,      EsqConstants.FAMILY_ORG), deleteHandler);
+        m.put(new HandlerKey(BusConstants.EVENT_DELETE,      EsqConstants.FAMILY_USR), deleteHandler);
+        m.put(new HandlerKey(BusConstants.EVENT_UPDATE_PATH, EsqConstants.FAMILY_ORG), new MoveOrgHandler(cacheRepository));
+        m.put(new HandlerKey(BusConstants.EVENT_UPDATE_PATH, EsqConstants.FAMILY_USR), new MoveUsrHandler(cacheRepository));
+        IEsqBiz biz = BizLogic.getInstance().getBiz();
+        for (String family : EsqObjectKind.getDeclaredBizFamilies()) {
+            if (biz.ownsFamily(family)) {
+                m.put(new HandlerKey(BusConstants.EVENT_UPDATE,      family), updateHandler);
+                m.put(new HandlerKey(BusConstants.EVENT_CREATE,      family), new CreateBizHandler(cacheRepository));
+                m.put(new HandlerKey(BusConstants.EVENT_DELETE,      family), deleteHandler);
+                m.put(new HandlerKey(BusConstants.EVENT_UPDATE_PATH, family), new MoveBizHandler(cacheRepository));
+            }
+        }
         this.handlers = Map.copyOf(m);
     }
 
@@ -119,16 +130,13 @@ public final class MessageHandlerHub {
         String outcome = "error";
         try {
             EsqObjectKind eek = EsqObjectKindStorage.getInstance().get(entityKind);
-            int kindBits = 0;
-            if (eek.isAcct()) kindBits += 4;
-            if (eek.isUsr())  kindBits += 2;
-            if (eek.isOrg())  kindBits += 1;
+            String family = eek.getFamily();
 
-            IBizTreeEventHandler handler = handlers.get(new HandlerKey(eventType, kindBits));
+            IBizTreeEventHandler handler = handlers.get(new HandlerKey(eventType, family));
             if (handler == null) {
                 outcome = "no-handler";
-                devLog.warn("MessageHandlerHub: SKIP no handler for eventType={} entityKind={} (kindBits={}) entityId={}",
-                        eventType, entityKind, kindBits, entityId);
+                devLog.warn("MessageHandlerHub: SKIP no handler for eventType={} entityKind={} (family={}) entityId={}",
+                        eventType, entityKind, family, entityId);
                 return;
             }
             if (textNode == null) {

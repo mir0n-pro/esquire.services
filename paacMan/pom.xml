@@ -26,6 +26,11 @@
             <artifactId>esquire-common</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency>
+            <groupId>pro.mir0n.esquire</groupId>
+            <artifactId>esquire-pacman-lib</artifactId>
+            <version>${pacman.version}</version>
+        </dependency>
         <!-- pacMan's code: paacMan is pacMan served over the biz bus, and keeps only what is its own -->
         <dependency>
             <groupId>pro.mir0n.esquire</groupId>
@@ -39,9 +44,9 @@
             <version>${herald.version}</version>
         </dependency>
         <dependency>
-            <groupId>pro.mir0n.esquire</groupId>
-            <artifactId>esquire-audit</artifactId>
-            <version>${project.version}</version>
+            <groupId>pro.mir0n</groupId>
+            <artifactId>herald-datakeep</artifactId>
+            <version>${herald.version}</version>
         </dependency>
 
         <!-- transport providers (tp) for the x-Rod audit publish seam. Each tp module brings its transport

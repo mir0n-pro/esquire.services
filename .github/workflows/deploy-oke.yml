@@ -79,6 +79,7 @@ jobs:
       image_tag: ${{ steps.stamp.outputs.tag }}
       explorer_ref: ${{ steps.refs.outputs.explorer }}
       dbseed_ref: ${{ steps.refs.outputs.dbseed }}
+      pacman_ref: ${{ steps.refs.outputs.pacman }}
     steps:
       # The 2.0 line: this repo is checked out as services2, the explorer as explorer2 -- the folder
       # names the build scripts of this line reach.
@@ -94,7 +95,7 @@ jobs:
       # so a workflow_dispatch against pending-* picks the sprint work up, while a merged PR (whose ref_name
       # is the PR merge ref, not a branch name) matches nothing and lands on the fallback, which is correct:
       # by then both repos have merged in lockstep. The fallback is develop2, the 2.0 line of each.
-      - name: Resolve the explorer / db.seed refs
+      - name: Resolve the explorer / db.seed / pacman refs
         id: refs
         run: |
           ref="${{ github.ref_name }}"
@@ -119,10 +120,14 @@ jobs:
 
           explorer="$(pick mir0n-pro/esquire.explorer develop2)"
           dbseed="$(pick mir0n-pro/esquire.db.seed develop2)"
+          #xxx: develop, not develop2: this repository has the 2.0 line only
+          pacman="$(pick mir0n-pro/esquire.pacman develop)"
           echo "explorer=$explorer" >> "$GITHUB_OUTPUT"
           echo "dbseed=$dbseed"     >> "$GITHUB_OUTPUT"
+          echo "pacman=$pacman"     >> "$GITHUB_OUTPUT"
           echo "explorer -> $explorer"
           echo "db.seed  -> $dbseed"
+          echo "pacman   -> $pacman"
 
       - name: Checkout explorer (backend / BFF image + e2e + load)
         uses: actions/checkout@v5
@@ -137,6 +142,13 @@ jobs:
           repository: mir0n-pro/esquire.db.seed
           ref: ${{ steps.refs.outputs.dbseed }}
           path: db.seed2
+
+      - name: Checkout pacman (the demonstration domain's library)
+        uses: actions/checkout@v5
+        with:
+          repository: mir0n-pro/esquire.pacman
+          ref: ${{ steps.refs.outputs.pacman }}
+          path: pacman
 
       - name: Set up JDK 24
         uses: actions/setup-java@v4
@@ -274,6 +286,14 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.merge_commit_sha || github.ref }}
           path: services2
+
+      #xxx: the services2 pom lists pacman as a module, so Maven needs the folder even to build hauberk alone
+      - name: Checkout pacman (the demonstration domain's library)
+        uses: actions/checkout@v5
+        with:
+          repository: mir0n-pro/esquire.pacman
+          ref: ${{ needs.build-push.outputs.pacman_ref }}
+          path: pacman
 
       - name: Set up Node 22
         uses: actions/setup-node@v4

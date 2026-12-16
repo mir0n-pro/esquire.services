@@ -14,6 +14,7 @@
  * 06/12/2026 mir0n  systemFlg field added (system-entity anti-delete flag); not emitted by fillMap()
  * 08/11/2026 mir0n  v1.2.12 -- changeNo and pathChangeNo fields added (two separate counters) plus
  *                   bumpChangeNo(), the one place a change number moves; neither is emitted by fillMap()
+ * 12/13/2026 mir0n  v2.0.5 -- IMappable from herald-messaging
  */
 
 package pro.mir0n.esquire.backend.jpa;
@@ -22,6 +23,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.util.Map;
+import pro.mir0n.messaging.bridge.IMappable;
 
 @MappedSuperclass
 @Getter @Setter @ToString //@AllArgsConstructor @NoArgsConstructor

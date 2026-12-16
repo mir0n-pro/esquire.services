@@ -106,7 +106,7 @@ class BizBusRoutingFilterTest {
         assertEquals("c1", c.correlationId());
         assertEquals("r1", c.requestId());
         assertEquals(BusConstants.MSG_TYPE_REQUEST, c.msgType());
-        assertEquals(EsqConstants.BIZ_OP_ACCT, c.body().get(EsqConstants.BIZ_KEY_OPERATION));
+        assertEquals("esq-acct", c.body().get(EsqConstants.BIZ_KEY_OPERATION));
         assertEquals("1.2.", c.body().get(EsqConstants.BIZ_KEY_ROOT_PATH));
         assertEquals(List.of("teller"), c.body().get(EsqConstants.BIZ_KEY_ROLES));
         assertEquals(Boolean.TRUE, c.body().get(EsqConstants.BIZ_KEY_CAPTURE));

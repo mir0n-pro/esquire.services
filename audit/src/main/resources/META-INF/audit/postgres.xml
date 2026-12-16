@@ -75,18 +75,6 @@
  ON CONFLICT DO NOTHING
     ]]></statement>
 
-    <statement key="account"><![CDATA[
- INSERT INTO esq_account_log
-   (accl_action, accl_pk, accl_et_pk, accl_id, accl_balance, accl_ccy, accl_status, accl_usr_pk,
-    accl_desc, accl_funded_dt, accl_neg_allowed_flg,
-    accl_change_no, accl_crl_id, accl_req_id, accl_uid, accl_action_ts)
- VALUES
-   (:action, CAST(:entityId AS bigint), :kind, :name, :balance, :ccy, :status, CAST(:parentId AS bigint),
-    :desc, CAST(NULLIF(:fundedDate,'') AS date), :negativeAllowed,
-    :changeNo, :crl, :req, :uid, :actionTs)
- ON CONFLICT DO NOTHING
-    ]]></statement>
-
     <statement key="auth"><![CDATA[
  INSERT INTO esq_auth_log
    (aul_action, aul_usr_pk, aul_connect_flg, aul_login_id, aul_email, aul_tfa_method,

@@ -202,6 +202,26 @@ The realm side has the same shape: a corrected realm value and the removal of `e
 calls against a running KeyCloak, with the import file staying the truth for a fresh install. Where the data
 is disposable, wiping remains the shortcut.
 
+### CD-37: Two saves of one user close together can leave Keycloak with the older state
+
+**With two replicas, the older save can reach Keycloak last.** kcMaster has more than one copy, and each copy
+takes the next save from the queue. Two saves of one user, a few milliseconds apart, run side by side. Nothing
+orders their calls to Keycloak, so the one that finishes last wins.
+
+The e2e spec `21-credential-state-sync` caught it once, on local k8s compact (Mesnie runs keySmith and kcMaster
+together). In the two pods' logs for one sign-in, replica 1 took "force a password change" at 23:13:24.526 and
+finished at .754. Replica 0 took the later "withdraw" at .642 and finished at .672. Keycloak kept
+`UPDATE_PASSWORD`. So the user would be asked for a new password after the request was taken back. The test
+waited 15 seconds, and the state did not correct itself. The next full run passed 60 of 60.
+
+**Not checked yet:** the classic shape, where kcMaster runs on its own behind the bus, and whether the messages
+carry a change number that the Keycloak side could compare before it writes.
+
+**The cost of leaving it.** The window is a few milliseconds, and only one user's own sign-in state is wrong.
+But it stays wrong until the next save of that user. The test is right as it is; the fix is not designed.
+
+**Raised:** 2026-12-12, during v2.0.5.
+
 ## Documentation / diagrams
 
 ### CD-3 -- Detailed collaboration / sequence diagrams for every async workflow
@@ -283,6 +303,13 @@ right order -- `AXRod` the feed before the pool, so the transport is still open 
 **What it also settles.** `MessagingBus.close()` says *"in-flight work drains"* in its javadoc; that is true of
 the pool and false of the feed. The contract and the sentence would agree again.
 
+**Where the code lives now.** The queue classes left this repository in v2.0.0. `BoundedQueueRig` and
+`WorkerPool` are in Armoury ([Armoury.Utils.md](https://github.com/mir0n-pro/armoury/blob/develop/doc/Armoury.Utils.md)), `AMonadY` in Armoury's Taijitu, and `AXRod` in
+Herald. So the drain lands in Armoury and Herald first, as releases of their own; `MoveQueueManager` (enyMan)
+and `KcIdentityGateway` (kcMaster) then use it here. Herald's backlog asks the same question for the transmit
+feed, whether "stopped at shutdown" is a drain rather than a drop: item 5 of
+[Herald.MessagingBus.ContinuingDev.md](https://github.com/mir0n-pro/herald/blob/main/doc/Herald.MessagingBus.ContinuingDev.md).
+
 **Raised by:** fresh-mind audit round 4, M3, generalised on 2026-08-26 -- the finding is about how a
 QUEUE is shut down, not about a transport, and it is the same question in every queue the system owns.
 
@@ -325,6 +352,9 @@ move, which is ordinary traffic.
   with the subclass naming the event types that count.
 - The three defaults: burst threshold, quiet window, cooldown.
 
+**Where the code lives now.** `ATaijituRig` is in Armoury's Taijitu ([Armoury.Taijitu.md](https://github.com/mir0n-pro/armoury/blob/develop/doc/Armoury.Taijitu.md)); bizTree
+keeps `BizTreeDirectorTaijitu`. A generic burst trigger would be an Armoury change; a bizTree policy stays here.
+
 **Raised:** 2026-08-26 -- and recorded with the verdict on it: this is a windmill. No move has
 been shown to leave the cache wrong since the path broadcast started carrying both change numbers, so the item
 defends a class of error that has not been observed. It is written down because it costs the design nothing to
@@ -361,6 +391,10 @@ position the CHECKSUM occupies, and there is no scan left to time out.
   the digest is never half-applied against the rows it describes.
 - **`LOAD` builds it and `CLEAR` resets it.** A freshly loaded shadow has to arrive with the total already
   summed over the rows the loader inserted, or its first sweep compares a value against a scan.
+
+**Where the code lives now.** The CHECKSUM command and `checksumExec` are in Armoury's Taijitu (`AMonad`,
+[Armoury.Taijitu.md](https://github.com/mir0n-pro/armoury/blob/develop/doc/Armoury.Taijitu.md)); the digest SQL is bizTree's. The kept digest changes both: the monad
+contract in Armoury and the cache SQL here.
 
 **Raised by:** fresh-mind audit round 4, N7 (2026-08-26). The finding as written does not hold -- the
 CHECKSUM rides the same single-threaded queue as the events, so the order of the two submits cannot skew
@@ -503,7 +537,7 @@ stronger claim true.
 filter, no auto-configuration, explicit wiring. The shape that fits is a **build-time test**: every repository
 method that reads entity rows takes the caller's position as a parameter, and its SQL uses it. Methods that
 legitimately do not -- a lookup inside an already-scoped operation, such as `findPath` during insert and move,
-or `EsqAcctRepository.acctPath` -- are named in an explicit allow-list: one file, read at review.
+or `EsqBizPathRepository.bizPath` -- are named in an explicit allow-list: one file, read at review.
 
 **To settle before building (TBD):**
 - how the test recognises "a read of entity rows" -- by return type, by the tables in the SQL, or by a marker
@@ -854,11 +888,39 @@ the test fails.
 **The failure snapshot misleads.** Playwright shows the page that `afterAll` signed in, not the page that
 hung. That page reads "Super Vizor", signed in, and looks like a sign-in that skipped Keycloak.
 
+**Seen again in v2.0.5** (Keycloak 26.6.0, docker classic and compact). Spec 25 failed at its sign-in four
+times in two days, each time in a full suite run, never when the spec ran alone. The step varied: the login
+hint, the Keycloak URL, the name bar. The failing runs were the slow ones, most of them the first run after
+a rebuild. Alone, the spec passed 46 times in a row.
+
+**What a network log showed.** Chromium can write its own network log, with no recorder in the page. A
+wrapper of `playwright.config.ts` adds the launch argument `--log-net-log=<file>`, with one file per worker
+process, so a worker that restarts after a failure does not overwrite the failing one. Three full suite runs
+on a freshly rebuilt docker classic, with no retries:
+
+- Spec 25 passed in all three. Its stall was not caught.
+- Spec 01 failed twice, in the first seconds after the rebuild, and the log shows the shape of the stall.
+  The connection to `[::1]:4200` opens at once. The request goes out. No answer comes back. After exactly
+  30.0 seconds the connection is reset (Windows error 10054). The server behind the port logs nothing.
+- `ng serve` printed its address at 05:59:31. A request 33 seconds later still stalled. The next test, 30
+  seconds after that, was served.
+- The other 35,133 requests of the three runs had no reset and no answer slower than 5 seconds.
+
+So a forwarded port can accept a connection and hold it with no answer while the stack is still warming up.
+The same reset hit the CI run on local k8s on 2026-12-11, while the docker stack was starting beside it:
+ingress-nginx logged no request at all in that window. Spec 25's stall fits this shape: no answer, nothing
+logged, a fixed timeout. That is a match in shape, not a proof. Its failing request goes to Keycloak on port
+8081, about two minutes into a run, not to the frontend's first page.
+
+**What to do next time it fails.** Run the full suite with the network log on, and keep the log of the run
+that fails. Find the spec 25 request that waited 30 seconds, and its host and port. If it is a forwarded
+port that held a connection, the cause is in how the stack is reached, not in Keycloak.
+
 **What to do on the next Keycloak update.** Run spec 25 thirty times with no retries, before and after the
 update: `npx playwright test 25-oauth --repeat-each=30 --retries=0`. If the rate changes, the update moved
-it. If it stays, the cause is on our side, and a Chromium network log of a failing run is the next step.
+it. If it stays, the cause is on our side.
 
-**Raised:** 2026-11-27, during v2.0.4.
+**Raised:** 2026-11-27, during v2.0.4. **Network log:** 2026-12-11, during v2.0.5.
 
 ---
 
@@ -916,6 +978,14 @@ The Explorer still sends every money command over REST. The browser could open t
 - explorer `backend` and `frontend`; a TypeScript client with the same interface as blinky's `IBlinkyClient`.
 
 What it would cost: a second path for the same commands in the browser, and a socket held per open Explorer tab.
+Two more costs come from how the postern signs in:
+
+- The browser cannot read a refused sign-in. The postern answers 401 or 403 in place of the upgrade, and a
+  browser sees only that the socket failed, not why.
+- The socket closes with 1008 when its token runs out. The browser holds no token, so it cannot send a token
+  frame. The BFF holds the token, so it would have to put a token frame with a fresh token into the socket's
+  stream before the old one runs out.
+
 What it would give: the money dialogs could send several commands without waiting for each answer.
 
 ### CD-24 -- Biz-domain isolation: the account's fast state kept apart from the account as an entity
@@ -979,6 +1049,9 @@ The accounting engine redesigned around per-account concurrency and an open, mes
 - Replication thread(s) for account-change events (logs, account, transaction); `xyRay -> Kafka (or any fan-out
   stream) -> xxRay -> (esq2025, logs, transactions)`.
 - **Messaging-only access to pacMax**, and a **WebSocket / async-media facade** (open architecture) as its front.
+  The messaging half exists since v2.0.1: paacMan runs pacMan's code and takes the account commands from the
+  gateway over Herald's request/response bus instead of HTTP. It is a messaging front for today's processor; the
+  processor this item redesigns (a thread per account, the ring, the object DB) is not built.
   The WebSocket half exists since v2.0.4, as its own service rather than in the BFF: blinkyPostern takes money
   commands over a socket and sends them on the bus ([Esquire.WebSocket.md](Esquire.WebSocket.md)). The browser
   on that socket is CD-35.
@@ -1002,3 +1075,6 @@ Delivered in v1.2.13, with gateWard alongside it.
 
 Discharged in v2.0.3: KeyCloak holds no Esquire claims, so there is nothing left to guard.
 
+### CD-36: The money dialogs that stayed half drawn (Completed)
+
+Closed in v2.0.5, not solved: neither failure came back in the reruns.

@@ -1,4 +1,7 @@
 <object-kinds>
+  <bizFamilies>
+    <family>acct</family>
+  </bizFamilies>
   <kinds>
 
 <!-- System -->
@@ -87,7 +90,7 @@
       <name>allaccts</name>
       <title>All accounts</title>
       <plural>allaccts</plural>
-      <desc>All accounts virtual folder</desc>
+      <desc>Accounts folder</desc>
       <icon>img/folders/folder.ico</icon>
       <detailed>false</detailed>
       <childrenDetailed>false</childrenDetailed>
@@ -102,6 +105,11 @@
           <header>Description</header>
         </column-header>
       </listHeaders>
+      <childKinds>
+        <kind>51</kind>
+        <kind>53</kind>
+        <kind>55</kind>
+      </childKinds>
     </kind>
 
 <!-- All clients -->
@@ -204,6 +212,7 @@
         <command>key</command>
         <command>delete</command>
       </commands>
+      <pathParentOnly>true</pathParentOnly>
     </kind>
 
 <!-- SysAdmin Link-->
@@ -240,6 +249,7 @@
         <command>key</command>
         <command>delete</command>
       </commands>
+      <pathParentOnly>true</pathParentOnly>
     </kind>
 
 <!-- Admin Link-->
@@ -380,6 +390,7 @@
         <command>acct</command>
         <command>delete</command>
       </commands>
+      <pathParentOnly>true</pathParentOnly>
     </kind>
 
 <!-- Client Account Link-->
@@ -397,6 +408,7 @@
       <commands>
         <command>acct</command>
       </commands>
+      <pathParentOnly>true</pathParentOnly>
     </kind>
 
 <!-- Merchant Account -->
@@ -415,6 +427,7 @@
         <command>acct</command>
         <command>delete</command>
       </commands>
+      <pathParentOnly>true</pathParentOnly>
     </kind>
 
 <!-- Merchant Account Link-->
@@ -432,6 +445,7 @@
       <commands>
         <command>acct</command>
       </commands>
+      <pathParentOnly>true</pathParentOnly>
     </kind>
 
 
@@ -451,6 +465,7 @@
         <command>acct</command>
         <command>delete</command>
       </commands>
+      <pathParentOnly>true</pathParentOnly>
     </kind>
 
 <!-- Paper Client Account Link-->
@@ -468,6 +483,7 @@
       <commands>
         <command>acct</command>
       </commands>
+      <pathParentOnly>true</pathParentOnly>
     </kind>
 
 <!-- Role/Permissions kind: Admin -->

@@ -10,15 +10,20 @@
  *                   named. Excludes BizTreeApplication; leaves the web layer (bizTree.controller) and the
  *                   servlet security (backend.security) to the standalone process
  * 11/29/2026 mir0n  v2.0.4 -- the doc names backend.error in place of backend.exception
+ * 12/10/2026 mir0n  v2.0.5 -- @EntityScan adds pro.mir0n.esquire.pacMan.jpa.entity
+ * 12/13/2026 mir0n  v2.0.5 -- bizTreeFolders() @Bean; pro.mir0n.esquire.pacMan.jpa.entity out of @EntityScan
  */
 
 package pro.mir0n.esquire.bizTree;
 
 import org.springframework.boot.autoconfigure.domain.EntityScan;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.FilterType;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import pro.mir0n.esquire.backend.biz.BizLogic;
+import pro.mir0n.esquire.bizTree.cache.BizTreeFolders;
 
 /**
  * bizTree as an ACTIVE CACHE, as a set of beans: the director and its monads, the H2 cache and its loader,
@@ -64,4 +69,9 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 @EntityScan(basePackages = "pro.mir0n.esquire.backend.jpa")
 @EnableJpaRepositories(basePackages = "pro.mir0n.esquire.bizTree.jpa")
 public class BizTreeCacheConfig {
+
+    @Bean
+    public BizTreeFolders bizTreeFolders() {
+        return new BizTreeFolders(BizLogic.getInstance().getBiz());
+    }
 }

@@ -10,6 +10,8 @@
  *                   (EsqRequestScope), the JPA timing, the INCOMING / OUTGOING lines and the esq.srv.* meters, then
  *                   the PacManCommands operation the request names (esq-acct, esq-cmd, esq-cmd-save, esq-cmd-del);
  *                   the answer is URS on a 2xx, URR with the problem detail otherwise
+ * 12/10/2026 mir0n  v2.0.5 -- BIZ_OP_ACCT, BIZ_OP_CMD, BIZ_OP_CMD_SAVE and BIZ_OP_CMD_DEL from PacManConstants
+ *                   (pacMan.lib)
  */
 
 package pro.mir0n.esquire.paacMan.messaging;
@@ -21,6 +23,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.stereotype.Component;
 import pro.mir0n.esquire.backend.error.GenericExceptionHandler;
+import pro.mir0n.esquire.pacMan.PacManConstants;
 import pro.mir0n.esquire.backend.error.GenericRuntimeException;
 import pro.mir0n.esquire.backend.error.ProblemDetailMill;
 import pro.mir0n.esquire.backend.service.EsqContextHolder;
@@ -129,16 +132,16 @@ public class BizRequestHandler implements IBusServer {
         Object cmdValue = body.get(EsqConstants.BIZ_KEY_CMD);
         String cmd = cmdValue != null ? cmdValue.toString() : null;
         switch (operation) {
-        case EsqConstants.BIZ_OP_ACCT:
+        case PacManConstants.BIZ_OP_ACCT:
             ret = commands.esquireCommandAcct(kind, id, cmd != null ? cmd : "acct", fieldsOf(body));
             break;
-        case EsqConstants.BIZ_OP_CMD:
+        case PacManConstants.BIZ_OP_CMD:
             ret = commands.esquireCommand(kind, id, cmd != null ? cmd : "details");
             break;
-        case EsqConstants.BIZ_OP_CMD_SAVE:
+        case PacManConstants.BIZ_OP_CMD_SAVE:
             ret = commands.esquireCommandSave(kind, id, cmd != null ? cmd : "save", fieldsOf(body));
             break;
-        case EsqConstants.BIZ_OP_CMD_DEL:
+        case PacManConstants.BIZ_OP_CMD_DEL:
             commands.esquireCommandDelete(kind, id, cmd != null ? cmd : "delete");
             break;
         default:

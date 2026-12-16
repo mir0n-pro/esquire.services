@@ -148,4 +148,21 @@ class EsqEntityDictionaryTest {
         assertThat(ret).isNotNull();
         assertThat(ret.getField()).isNull();
     }
+
+    // ---- findChildListField ----
+
+    @Test
+    @DisplayName("findChildListField -> null when no field is a tab-ikn-list")
+    void findChildListField_none() {
+        assertThat(dict.findChildListField()).isNull();
+    }
+
+    @Test
+    @DisplayName("findChildListField -> the name of the tab-ikn-list field")
+    void findChildListField_found() {
+        EsqEntityField list = makeField("accounts", "Account ID");
+        list.setType("tab-ikn-list");
+        dict.getLayers().add(makeLayer(6, "Accounts", List.of(list)));
+        assertThat(dict.findChildListField()).isEqualTo("accounts");
+    }
 }

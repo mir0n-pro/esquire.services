@@ -7,8 +7,11 @@
  */
 package pro.mir0n.esquire.audit;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import pro.mir0n.esquire.backend.biz.BizLogic;
+import pro.mir0n.esquire.backend.biz.EsqBizMock;
 import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 import pro.mir0n.esquire.common.EsqConstants;
 
@@ -21,6 +24,17 @@ class AuditKindsTest {
     @BeforeAll
     static void loadKinds() {
         EsqObjectKindStorage.getInstance().init((String) null);
+        BizLogic.getInstance().start(new EsqBizMock() {
+            @Override
+            public String auditKey(String family) {
+                return "acct".equals(family) ? "account" : null;
+            }
+        });
+    }
+
+    @AfterAll
+    static void stopBiz() {
+        BizLogic.getInstance().stop();
     }
 
     @Test
@@ -31,7 +45,7 @@ class AuditKindsTest {
                 .containsEntry(20, AuditKinds.ORG)                                   // org (isOrg)
                 .containsEntry(30, AuditKinds.USER)                                  // sysadmin (isUsr)
                 .containsEntry(34, AuditKinds.USER)                                  // client   (isUsr)
-                .containsEntry(50, AuditKinds.ACCOUNT)                               // cacct    (isAcct)
+                .containsEntry(50, "account")                                       // cacct    (family acct)
                 .containsEntry(EsqConstants.KIND_ORG_PAR, AuditKinds.ORG_PAR)
                 .containsEntry(EsqConstants.KIND_USR_PAR, AuditKinds.USR_PAR)
                 .containsEntry(EsqConstants.KIND_PERSON_PRIMARY, AuditKinds.PERSON)

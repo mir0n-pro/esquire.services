@@ -296,14 +296,15 @@ a producer leg captures every committed (sub)entity change and relays it to one 
 consumer leg (option c) relays it onward. **Audit is the first sink** — replication, search-index feed,
 webhook, cache-warm are future sinks on the *same* access point, plugged in behind the sink seam without
 touching the write sites. So the bus types carry no "audit" in their names: the access point lives in
-Herald's messaging library (`XRodManager`, the `XRod` and its rod-class impls, the transport SPI), the generic keep
+Herald's messaging library (`XRodManager`, the `XRod` and its rod-class impls, the transport SPI, the
+`CommitBridge`), the generic keep
 engine in **`herald-datakeep`** (the in-process `XRodInProcess`, `RodEventDbWriter`, `KeepSqlStore`,
 `KeepApplier` — none of it audit-aware), and the audit specifics in a thin **`esquire-audit`** module
-(`AuditBusBridge`, the `AuditKeepDirector`, the `*_log` SQL).
+(the `AuditKeepDirector`, the `*_log` SQL).
 
 - **Producer leg** — male/transmitter. One audit access point per asset-updating service (enyMan, pacMan,
-  keySmith), taken from the bus for the audit leg. The transactional buffering lives in **`AuditBusBridge`**
-  (not the access point): it stamps `msgType=UA`, buffers each row-change in the current tx, and **after
+  keySmith), taken from the bus for the audit leg. The transactional buffering lives in Herald's **`CommitBridge`**
+  (not the access point): the service creates it with `msgType=UA`, and it buffers each row-change in the current tx, and **after
   commit** builds each `RodEvent` and hands it to the access point; the access point is a pure relay — its
   feed (sized by `feed-capacity` / `publisher-pool.size`) carries the event onto the leg's transport, off
   the request thread.
@@ -318,12 +319,12 @@ engine in **`herald-datakeep`** (the in-process `XRodInProcess`, `RodEventDbWrit
 > event to that statement (loaded by `KeepSqlStore`). The in-process (b) x-rod (`XRodInProcess`) skips the wire
 > entirely and runs the same applier against its own keep pool.
 
-The **body is built by the entity itself** via `IMappable.fillMap(Map)` (a JPA-layer capability —
+The **body is built by the entity itself** via `IMappable.fillMap(Map)` (an interface of `herald-messaging`;
 `EsqEntityJpa` emits `name`/`desc`/`parentId`, concrete entities override) — so the producer carries **no
 domain field names** and there is no reflection. The keep applier binds that body straight to dialect-keyed
 SQL via `RodEventDbWriter`. There is **no Rod-owned context type**: the audit triple
-(`crl_id`/`req_id`/`uid`) already lives in the `EsqRequestContext`, read via
-`RequestContextUtils.getContext()` — captured once per request and re-established on worker threads.
+(`crl_id`/`req_id`/`uid`) already lives in the `EsqRequestContext`. The bridge
+reads it through `EsqEventContext`. It is captured once per request and re-established on worker threads.
 
 ### 4.2 The Rod event (`RodEvent`)
 
@@ -470,22 +471,29 @@ engine (`herald-datakeep`). What it applies is declared by one **`IKeepDirector`
 declaration of `sqlGroup()` (the classpath SQL group) + `kinds()` (the kind->statement-key map). The generic
 engine does everything else (builds the pool, the `RodEventDbWriter`, and the kind registry). The audit
 director (`AuditKeepDirector`) declares the SQL group `"audit"` + the audit kinds, so the engine writes the
-`*_log`. auKeep **carries all `tp-*` modules** and drains whichever bus the ref names (`audit-c` ActiveMQ,
+`*_log`. A service that writes its own audit names the director in its `application.yml`. enyMan, keySmith, and mesnie
+name `AuditKeepDirector`. pacMan and paacMan name `PacKeepDirector` from `pacMan.lib`, which declares the account's kinds
+only, so these two do not need `esquire-audit`. auKeep **carries all `tp-*` modules** and drains whichever bus the ref names (`audit-c` ActiveMQ,
 `audit-ck` Kafka); the producer-only buses (`audit-d` / `audit-dk`) have **no auKeep** at all. **Adding a
 sink** (replication, doc-DB) is config-selected — drop in a new `IKeepDirector`.
 
 ### 4.8 SQL externalization — the `META-INF/audit/` spec folder
 
 The `*_log` INSERT/MERGE statements are **not in code**. They live in a spec folder named by the director's
-SQL group — `src/main/resources/META-INF/audit/{postgres,oracle}.xml` (CDATA, keyed by sql-key);
+SQL group: `META-INF/audit/{postgres,oracle}.xml` (CDATA, keyed by sql-key);
 `KeepSqlStore` (in `herald-datakeep`) is a **generic, dialect-keyed loader** (no SQL of its own, no audit
-knowledge). The audit `*_log` SQL ships in the `esquire-audit` module; each asset service that produces audit
-carries **only the statements for the tables it writes** (enyMan: org/user/person/address/params/account;
-pacMan: account; keySmith: auth), while the standalone **auKeep** carries the **full set**.
+knowledge). The SQL ships in two libraries, under the same file names. `esquire-audit` has the statements for
+Esquire's own tables. The domain's library has the statements for the domain's tables: `pacMan.lib` has one,
+`account`. The loader reads every file of the group on the classpath as one set. auKeep, enyMan, and mesnie carry both
+libraries. pacMan and paacMan carry `pacMan.lib` only, and keySmith carries `esquire-audit` only.
+
+The statements are read when the keep is created, and a key may be in one file only. If two files have the same key,
+the service that writes the audit does not start, and the error names both files. The price is that one wrong line in
+a domain's file stops the service. Without this check, either statement could win, and nothing would show which.
 
 **Why a spec folder (deploy-time toggle):** the loader tolerates an absent resource (no file → empty map),
 so audit is opt-in at **packaging/deploy time**, not only via the `enabled` flag — a setup that does not
-need audit simply omits the `META-INF/audit/` files (no code change). The same seam swaps dialect or
+need audit omits the `META-INF/audit/` files of both libraries (no code change). The same seam swaps dialect or
 restricts which tables are logged. SQL stays a **deployable spec artifact**, decoupled from the code.
 
 ---
@@ -590,7 +598,7 @@ Everything is external — which audit style runs is decided entirely by config 
 framework code change. Four layers compose the choice: **(1) the bus catalog** (the shared external
 `topology.yml` defining every audit bus, plus the one env var `AUDIT_BUS_ID` selecting which bus the
 audit sink binds — §A.3), **(2) DB deploy** (`db.seed`: the `*_log` tables, triggers, dedup indexes), **(3)
-SQL spec artifacts** (`META-INF/audit/{dialect}.xml`, shipped or omitted at packaging), **(4) infra**
+SQL spec artifacts** (`META-INF/audit/{dialect}.xml` in `esquire-audit` and in the domain's library, shipped or omitted at packaging), **(4) infra**
 (ActiveMQ + auKeep, or Redis, or Kafka — plus the matching `tp-*` module on the deployable). Full recipe per
 option + the env reference: [services.configuring.md](services.configuring.md).
 
@@ -732,7 +740,7 @@ here). (c)'s payoff remains offload — the `*_log` writes leave the business JV
 - **Generic fan-out frontend, audit the first sink** — `messaging.xrod` (the generic `XRodManager` / `XRod`
   / rod-class impls / transport SPI) and the generic keep engine `herald-datakeep` (`XRodInProcess` +
   the applier engine, audit-unaware) split from the thin `esquire-audit` (the sink specifics:
-  `AuditBusBridge`, the `AuditKeepDirector`, the `*_log` SQL); `IMappable` at the JPA layer so entities
+  the `AuditKeepDirector`, the `*_log` SQL); `CommitBridge` and `IMappable` in `herald-messaging`, so entities
   depend downward. Future sinks plug in with a new `IKeepDirector` and no write-site change.
 - **(0) → (c) is one path in two phases** — shared producer; step 3 only adds the consumer + sink.
 - **The code default is (0); each deployment picks a topology for footprint / monitoring, not performance.**
@@ -742,7 +750,8 @@ here). (c)'s payoff remains offload — the `*_log` writes leave the business JV
   consistency. OKE configures **(a) DB triggers** — always-on, zero-extra-pod user-activity monitoring on
   the Always-Free demo. (c) is in fact the heaviest on the request path (§8); its merits — first-class
   pipeline, zero-loss-*capable* — are why it is a *good* option, not why dev defaults to it.
-- **SQL externalized to `META-INF/audit/`** — a deployable spec artifact; audit is opt-in at packaging.
+- **SQL externalized to `META-INF/audit/`**: a deployable spec artifact; audit is opt-in at packaging. The
+  domain's statements are in the domain's library, not in `esquire-audit`.
 - **The generic engine holds only abstract code** — no SQL, no audit knowledge in `herald-datakeep` (the
   audit `*_log` SQL and the kinds live in the thin `esquire-audit` module); the vendor wiring lives in the
   per-vendor `tp-*` transport modules (each behind the `ITransportProvider` SPI), carried only by a

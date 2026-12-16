@@ -1,5 +1,6 @@
 package pro.mir0n.esquire.backend.security.claims;
 
+import io.micrometer.tracing.Span;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -35,7 +36,7 @@ class ClaimsCacheTest {
         }
 
         @Override
-        public Mono<EsqUserClaims> fetch(String loginId) {
+        public Mono<EsqUserClaims> fetch(String loginId, Span span) {
             calls.incrementAndGet();
             askedFor = loginId;
             return answer;
@@ -48,8 +49,8 @@ class ClaimsCacheTest {
         CountingClient client = new CountingClient(Mono.just(ADMIN));
         ClaimsCache cache = new ClaimsCache(client, 60_000L, METER);
 
-        assertThat(cache.claimsOf("mainadmin").block(WAIT)).isEqualTo(ADMIN);
-        assertThat(cache.claimsOf("mainadmin").block(WAIT)).isEqualTo(ADMIN);
+        assertThat(cache.claimsOf("mainadmin", null).block(WAIT)).isEqualTo(ADMIN);
+        assertThat(cache.claimsOf("mainadmin", null).block(WAIT)).isEqualTo(ADMIN);
         assertThat(client.calls.get()).isEqualTo(1);
     }
 
@@ -59,8 +60,8 @@ class ClaimsCacheTest {
         CountingClient client = new CountingClient(Mono.just(ADMIN));
         ClaimsCache cache = new ClaimsCache(client, 60_000L, METER);
 
-        cache.claimsOf("Esq-Hauberk@mir0n.pro").block(WAIT);
-        cache.claimsOf("esq-hauberk@mir0n.pro").block(WAIT);
+        cache.claimsOf("Esq-Hauberk@mir0n.pro", null).block(WAIT);
+        cache.claimsOf("esq-hauberk@mir0n.pro", null).block(WAIT);
         assertThat(client.calls.get()).isEqualTo(1);
         assertThat(client.askedFor).isEqualTo("esq-hauberk@mir0n.pro");
         assertThat(cache.size()).isEqualTo(1);
@@ -72,10 +73,10 @@ class ClaimsCacheTest {
         CountingClient client = new CountingClient(Mono.just(ADMIN));
         ClaimsCache cache = new ClaimsCache(client, 60_000L, METER);
 
-        cache.claimsOf("mainadmin").block(WAIT);
+        cache.claimsOf("mainadmin", null).block(WAIT);
         cache.evict("5");
         assertThat(cache.size()).isZero();
-        cache.claimsOf("mainadmin").block(WAIT);
+        cache.claimsOf("mainadmin", null).block(WAIT);
         assertThat(client.calls.get()).isEqualTo(2);
     }
 
@@ -83,11 +84,11 @@ class ClaimsCacheTest {
     @DisplayName("cache: evict by uid removes the user under every login id it is held by, and no one else")
     void cache_evictByUidScans() {
         EsqUserClaims other = new EsqUserClaims("teller", "9", "1.3.", List.of("BLINKY"), 1L);
-        IUserClaimsClient client = loginId -> Mono.just("teller".equals(loginId) ? other : ADMIN);
+        IUserClaimsClient client = (loginId, span) -> Mono.just("teller".equals(loginId) ? other : ADMIN);
         ClaimsCache cache = new ClaimsCache(client, 60_000L, METER);
-        cache.claimsOf("mainadmin").block(WAIT);
-        cache.claimsOf("main.admin@mir0n.pro").block(WAIT);
-        cache.claimsOf("teller").block(WAIT);
+        cache.claimsOf("mainadmin", null).block(WAIT);
+        cache.claimsOf("main.admin@mir0n.pro", null).block(WAIT);
+        cache.claimsOf("teller", null).block(WAIT);
         assertThat(cache.size()).isEqualTo(3);
 
         cache.evict("5");
@@ -101,9 +102,9 @@ class ClaimsCacheTest {
         CountingClient client = new CountingClient(Mono.error(new BadCredentialsException("none")));
         ClaimsCache cache = new ClaimsCache(client, 60_000L, METER);
 
-        assertThatThrownBy(() -> cache.claimsOf("nobody").block(WAIT)).isInstanceOf(BadCredentialsException.class);
+        assertThatThrownBy(() -> cache.claimsOf("nobody", null).block(WAIT)).isInstanceOf(BadCredentialsException.class);
         assertThat(cache.size()).isZero();
-        assertThatThrownBy(() -> cache.claimsOf("nobody").block(WAIT)).isInstanceOf(BadCredentialsException.class);
+        assertThatThrownBy(() -> cache.claimsOf("nobody", null).block(WAIT)).isInstanceOf(BadCredentialsException.class);
         assertThat(client.calls.get()).isEqualTo(2);
     }
 
@@ -113,7 +114,7 @@ class ClaimsCacheTest {
         EsqUserClaims moved = new EsqUserClaims("mainadmin", "5", "1.2.", List.of("SUPERVIZOR", "BLINKY"), 1L);
         AtomicInteger calls = new AtomicInteger();
         AtomicReference<ClaimsCache> holder = new AtomicReference<>();
-        IUserClaimsClient client = loginId -> Mono.fromCallable(() -> {
+        IUserClaimsClient client = (loginId, span) -> Mono.fromCallable(() -> {
             EsqUserClaims ret = moved;
             if (calls.incrementAndGet() == 1) {
                 holder.get().evict("5");
@@ -124,9 +125,9 @@ class ClaimsCacheTest {
         ClaimsCache cache = new ClaimsCache(client, 60_000L, METER);
         holder.set(cache);
 
-        assertThat(cache.claimsOf("mainadmin").block(WAIT)).isEqualTo(moved);
+        assertThat(cache.claimsOf("mainadmin", null).block(WAIT)).isEqualTo(moved);
         assertThat(calls.get()).isEqualTo(2);
-        assertThat(cache.claimsOf("mainadmin").block(WAIT)).isEqualTo(moved);
+        assertThat(cache.claimsOf("mainadmin", null).block(WAIT)).isEqualTo(moved);
         assertThat(calls.get()).isEqualTo(2);
     }
 
@@ -136,7 +137,7 @@ class ClaimsCacheTest {
         CountingClient client = new CountingClient(Mono.just(ADMIN));
         ClaimsCache cache = new ClaimsCache(client, 60_000L, METER);
         EvictionListener listener = new EvictionListener(cache);
-        cache.claimsOf("mainadmin").block(WAIT);
+        cache.claimsOf("mainadmin", null).block(WAIT);
 
         listener.onEvent(new RodEvent(RodEvent.Op.UPDATE, EsqConstants.KIND_ACCESS_PROFILE, "5", null, null,
                 0L, null, null, null, null, BusConstants.MSG_TYPE_ENTITY_BROADCASTS, Map.of()));

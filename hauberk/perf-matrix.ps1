@@ -343,7 +343,7 @@ function Build-K8s($cfg) {
         $gwSet = @()
         if ($GatewayTag) { $gwSet += @("--set", "image.tag=$GatewayTag") }
         if ($cfg.bus) {
-            $gwSet += @("--set", "backends.pacmanService=paacman")
+            $gwSet += @("--set", "backends.bizService=paacman")
             Log "  account routes -> paacMan over the biz bus (gateway $GatewayTag)"
         } else {
             Log "  account routes -> pacMan over HTTP (gateway $GatewayTag)"

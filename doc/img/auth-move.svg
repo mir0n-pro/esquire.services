@@ -61,8 +61,8 @@
   <text class="mt" x="342" y="335" text-anchor="middle">a request through the BFF</text>
   <text class="mt" x="342" y="350" text-anchor="middle" font-size="11">(the BFF adds the token: login id)</text>
   <line class="msg" x1="590" y1="409" x2="751" y2="409"/>
-  <text class="mt" x="672" y="387" text-anchor="middle">GET /esq-claims?loginId=...</text>
-  <text class="mt" x="672" y="402" text-anchor="middle" font-size="11">(cache miss)</text>
+  <text class="mt" x="672" y="387" text-anchor="middle">claims by login id</text>
+  <text class="mt" x="672" y="402" text-anchor="middle" font-size="11">(cache miss, on the bus)</text>
   <line class="msg" x1="755" y1="461" x2="429" y2="461"/>
   <text class="mt" x="590" y="454" text-anchor="middle" font-size="11.5">read the access profile and ep_path</text>
   <line class="ret" x1="755" y1="513" x2="594" y2="513"/>

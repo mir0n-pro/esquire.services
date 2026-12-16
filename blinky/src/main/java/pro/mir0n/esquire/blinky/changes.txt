@@ -1,5 +1,27 @@
 Esquire blinky -- the socket client and its command line
 
+12/11/2026 mir0n  v2.0.5 -- T7: the socket sign-in before the upgrade, the token frame, the client certificate sign-in
+Blinky
+  - v2.0.5 -- --cert / --key: the client certificate sign-in (BlinkyClient.openWithCertificate); --key goes with
+    --cert only; a refused sign-in (BlinkyRefusedException) prints 'refused <status> <reason>' and exits 1; the wait
+    for a close after the upgrade out
+BlinkyCertificate  (new)
+  - v2.0.5 -- created: an SSLContext from a client certificate and its unencrypted PKCS#8 PEM key -- sslContextOf(),
+    keyManagersOf()
+BlinkyClient
+  - v2.0.5 -- connect() renews the token on the open socket: 60 s before its exp, or halfway through what is left when
+    that is later; a renewal that fails on the way is tried again every 10 s while the token lasts, a refused one is
+    not; renew(token) sends the token frame; openWithCertificate(): a wss:// socket with a client certificate and no
+    token; a refused upgrade throws BlinkyRefusedException with the status and the reason
+BlinkyFrames
+  - v2.0.5 -- tokenFrame(): the op token frame; expiryOf(): the token's exp claim, read with no signature check, -1
+    when none
+BlinkyRefusedException  (new)
+  - v2.0.5 -- created: a sign-in refused before the upgrade -- the HTTP status and the reason
+IBlinkyClient
+  - v2.0.5 -- renew(token): a fresh token for the open socket, answered 200 with the new expiry or the refusal's
+    status; a refused sign-in fails the connect with a BlinkyRefusedException
+
 11/29/2026 mir0n  v2.0.4 -- T6: code review -- the shared code in common, the per-socket limit
 BlinkyClient
   - v2.0.4 -- send(): the command waits in the map before the closed check; the deadline is orTimeout(), and its

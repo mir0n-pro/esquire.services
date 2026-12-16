@@ -27,6 +27,12 @@
             <version>${project.version}</version>
         </dependency>
         <dependency>
+            <groupId>pro.mir0n.esquire</groupId>
+            <artifactId>esquire-pacman-lib</artifactId>
+            <version>${pacman.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
             <groupId>pro.mir0n</groupId>
             <artifactId>herald-datakeep</artifactId>
             <version>${herald.version}</version>

@@ -25,6 +25,8 @@
  *                   applied to each monad rig via setBulkThreshold
  * 06/29/2026 mir0n  inject the JPA PlatformTransactionManager + biztree.cache-load.tx-timeout-s @Value and pass
  *                   them to BizTreeCacheLoader so the whole-tree load opts out of the request-path cap (R6)
+ * 12/13/2026 mir0n  v2.0.5 -- BizTreeFolders handed to the cache repository and the loader; EsqAcctRepository
+ *                   removed
  */
 package pro.mir0n.esquire.bizTree.access;
 
@@ -39,10 +41,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import pro.mir0n.esquire.bizTree.access.legacy.BizTreeDirectorLegacy;
 import pro.mir0n.esquire.bizTree.cache.BizTreeCacheLoader;
 import pro.mir0n.esquire.bizTree.cache.BizTreeCacheSql;
+import pro.mir0n.esquire.bizTree.cache.BizTreeFolders;
 import pro.mir0n.esquire.bizTree.cache.CacheSqlSet;
 import pro.mir0n.esquire.bizTree.cache.IBizTreeCacheRepository;
 import pro.mir0n.esquire.bizTree.cache.impl.BizTreeCacheRepository;
-import pro.mir0n.esquire.bizTree.jpa.EsqAcctRepository;
 import pro.mir0n.esquire.bizTree.jpa.EsqOrgRepository;
 import pro.mir0n.esquire.bizTree.jpa.EsqUsrRepository;
 import pro.mir0n.esquire.bizTree.service.IBizTreeService;
@@ -110,7 +112,6 @@ public class BizTreeDirectorConfig {
     @Autowired private BizTreeCacheSql   cacheSqlTemplates;
     @Autowired private EsqOrgRepository  orgRepo;
     @Autowired private EsqUsrRepository  usrRepo;
-    @Autowired private EsqAcctRepository acctRepo;
     // the JPA tx manager (entity reads) -- the loader builds its uncapped read-only template over it.
     @Autowired private org.springframework.transaction.PlatformTransactionManager txManager;
 
@@ -118,6 +119,7 @@ public class BizTreeDirectorConfig {
     public IBizTreeDirector bizTreeDirector(IBizTreeService         bizTreeService,
                                             IBizTreeCacheRepository cacheRepository,
                                             BizTreeCacheLoader      cacheLoader,
+                                            BizTreeFolders          bizFolders,
                                             ObjectMapper            objectMapper) {
 
         String kind = directorKind == null ? "legacy" : directorKind.trim().toLowerCase();
@@ -126,8 +128,8 @@ public class BizTreeDirectorConfig {
             case "legacy" -> new BizTreeDirectorLegacy(bizTreeService, cacheLoader, cacheRepository, objectMapper);
 
             case "taijitu" -> {
-                MonadCache yang = buildCache(tableFor("monad"));   // serving -- own table
-                MonadCache yin  = buildCache(tableFor("danom"));   // shadow  -- own table
+                MonadCache yang = buildCache(tableFor("monad"), bizFolders);   // serving -- own table
+                MonadCache yin  = buildCache(tableFor("danom"), bizFolders);   // shadow  -- own table
                 Monad yangMonad = new Monad("monad", queueCapacity, yang.loader(), yang.repo(),
                         new MessageHandlerHub(yang.repo())::dispatch, yang.read(), objectMapper, cacheTransactionTemplate);
                 Monad yinMonad  = new Monad("danom", queueCapacity, yin.loader(), yin.repo(),
@@ -161,13 +163,13 @@ public class BizTreeDirectorConfig {
      * what makes the night-watch possible: the shadow loads/clears its OWN table without colliding
      * with the serving monad's.
      */
-    private MonadCache buildCache(String table) {
+    private MonadCache buildCache(String table, BizTreeFolders bizFolders) {
         CacheSqlSet sql = CacheSqlSet.forTable(cacheSqlTemplates, table);
         cacheJdbcTemplate.execute(sql.createTable());
         cacheJdbcTemplate.execute(sql.createIndexParent());
         cacheJdbcTemplate.execute(sql.createIndexEntityPk());
-        BizTreeCacheRepository repo   = new BizTreeCacheRepository(cacheJdbcTemplate, sql);
-        BizTreeCacheLoader     loader = new BizTreeCacheLoader(orgRepo, usrRepo, acctRepo, cacheJdbcTemplate, sql, txManager, cacheLoadTimeoutS);
+        BizTreeCacheRepository repo   = new BizTreeCacheRepository(cacheJdbcTemplate, sql, bizFolders);
+        BizTreeCacheLoader     loader = new BizTreeCacheLoader(orgRepo, usrRepo, cacheJdbcTemplate, sql, bizFolders, txManager, cacheLoadTimeoutS);
         return new MonadCache(loader, repo, new BizTreeService(repo));
     }
 

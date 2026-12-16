@@ -8,6 +8,7 @@
  *  History:
  * 05/14/2026 mir0n  created: native-query repository for the recursive CTE behind /esq-cmd-tree;
  *                   FK-walk of esq_org / esq_user / esq_account; leaves-first ordering; rootPath-scoped
+ * 12/13/2026 mir0n  v2.0.5 -- subtreeFromAcct() renamed to subtreeFromBiz()
  */
 package pro.mir0n.esquire.enyMan.jpa;
 
@@ -38,6 +39,6 @@ public interface EsqSubtreeRepository extends JpaRepository<EsqSubtreeRow, Strin
                                       @Param("rootPath") String rootPath);
 
     @NativeQuery
-    List<EsqSubtreeRow> subtreeFromAcct(@Param("seedId") String seedId,
+    List<EsqSubtreeRow> subtreeFromBiz(@Param("seedId") String seedId,
                                        @Param("rootPath") String rootPath);
 }

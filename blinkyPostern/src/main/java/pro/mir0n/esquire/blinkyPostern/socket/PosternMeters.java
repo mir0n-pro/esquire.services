@@ -13,6 +13,7 @@
  *                   esq.status and ends it. No registry or no tracer -> no-ops
  * 11/29/2026 mir0n  v2.0.4 -- cancelled(span): a command its socket closed under tags esq.status=cancelled and ends
  *                   its span, nothing counted; openSockets() out; SocketCommand from blinkyPostern.dto
+ * 12/11/2026 mir0n  v2.0.5 -- tokenSpan(): the span of a token frame, 'postern token', tag esq.op=token
  */
 
 package pro.mir0n.esquire.blinkyPostern.socket;
@@ -62,6 +63,16 @@ public class PosternMeters {
             ret = tracer.nextSpan().name("postern " + command.op())
                     .tag("esq.op", command.op())
                     .tag("esq.kind", String.valueOf(command.kind()))
+                    .start();
+        }
+        return ret;
+    }
+
+    public Span tokenSpan() {
+        Span ret = null;
+        if (tracer != null) {
+            ret = tracer.nextSpan().name("postern " + PosternFrames.OP_TOKEN)
+                    .tag("esq.op", PosternFrames.OP_TOKEN)
                     .start();
         }
         return ret;

@@ -153,7 +153,7 @@ infra esquire-infra-redis "${CHARTS}/infra/redis" \
 #     /etc/esquire/topology.yml). Must exist BEFORE the services -- their pods mount
 #     it as a volume and won't start without it. OKE feeds its own topology
 #     (k8s-oci-compact/esquire-topology.yml) into the chart via --set-file: THREE buses, because
-#     super-compact references exactly three -- esquire.entity, esquire.biz, and audit-off for the audit ref.
+#     super-compact references exactly three -- esquire.entity, esquire.rr, and audit-off for the audit ref.
 #     No esquire.kc (Mesnie serves identity in process) and no audit-c/ck/d/dk (no auKeep). ---
 echo "--- topology"
 helm upgrade --install esquire-topology "${CHARTS}/esquire-topology" --force-conflicts \

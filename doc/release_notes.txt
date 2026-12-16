@@ -1,6 +1,161 @@
 Esquire Frameworks(tm) 2.0
 Esquire services
 
+v2.0.5-2612.1522  v2.0.5 -- finalization: the docs describe the domain out of the framework
+    :Doc:         Esquire.ContinuingDev.md
+                  Esquire.TestingStack.md
+                  v2.0.x.Goals.md
+                  v2.0.x.Planning.md
+
+v2.0.5-2612.1518  v2.0.5 -- T11: OKE setup
+    :Config:      the OKE gateway values no longer name the biz service; the gateway's default (paacman) applies,
+                  as on the local setups
+    Components:   k8s-oci,
+                  k8s-oci-compact
+
+v2.0.5-2612.1500  v2.0.5 -- T10: /esq-kinds returns the kinds dictionary
+    :Refactoring: /esq-kinds returns the kinds dictionary: the declared biz families, then the kinds
+    Components:   common,
+                  enyMan
+
+v2.0.5-2612.1400  v2.0.5 -- T9: the domain's queries in the domain's library; the audit bridge in Herald
+    :Refactoring: the queries that read the accounts moved from enyMan and bizTree to pacMan.lib; the account's
+                  audit statement moved there too
+    :Feature:     the mock has its own queries, with organizations and users only
+    :Feature:     a service with the wrong queries for its domain does not start; the same audit statement in two
+                  libraries stops the start too
+    :Refactoring: pacMan.lib moved to its own repository, esquire.pacman; the services build it from the sibling
+                  folder pacman
+    :Refactoring: the audit bridge moved from the audit library to Herald (CommitBridge)
+    :Refactoring: pacMan and paacMan no longer use the audit library; the account's audit is described in pacMan.lib
+    :Config:      the GitHub workflows check out esquire.pacman next to this repository
+    :Config:      esquire.biz.queries names the folder with the domain's queries (enyMan, mesnie, bizTree, gateWard)
+    :Config:      the in-process audit of pacMan and paacMan names PacKeepDirector
+    :Fix:         compose.oracle.yaml puts paacMan and the audit on Oracle too
+    :Doc:         Esquire.AuditLoggingStack.md
+                  Esquire.DevSetup.md
+                  Esquire.DomainCustomization.md (draft)
+                  Esquire.GitHubActions.md
+                  Esquire.TestingStack.md
+                  services.configuring.md
+    Components:   common,
+                  audit,
+                  bizTree,
+                  enyMan,
+                  gateWard,
+                  keySmith,
+                  mesnie,
+                  pacMan,
+                  paacMan
+
+v2.0.5-2612.1317  v2.0.5 -- T8: the domain behind one biz interface, the folder by kind
+    :Refactoring: the framework services reach the account domain through one interface (IEsqBiz) and one class
+                  that answers for the domain (PacBiz in pacMan.lib)
+    :Feature:     a service names its domain's class in its configuration; a missing or wrong class stops the
+                  service at start, and a mock class runs the service with no domain
+    :Feature:     the kinds file says which folder lists the shortcuts of a domain's entities
+    :Refactoring: the gateway and gateWard routes, and their circuit breakers, carry general names (biz-*) in
+                  place of pacman-*
+    :Config:      esquire.biz.module names the domain's class; esquire.audit.biz-families is gone
+    :Config:      GW_BIZ_SERVICE in place of PACMAN_SERVICE; in the gateway and gateWard charts, backends.bizService
+                  in place of backends.pacmanService
+    :Doc:         Esquire.DomainCustomization.md (draft)
+                  EntityDictionary.md
+                  Esquire.Auth.md
+                  Esquire.ContinuingDev.md
+                  Esquire.HighAvailability.md
+                  Esquire.Messaging.md
+                  services.configuring.md
+    Components:   common,
+                  pacMan.lib,
+                  audit,
+                  auKeep,
+                  bizTree,
+                  enyMan,
+                  gateway,
+                  gateWard,
+                  mesnie,
+                  pacMan,
+                  paacMan,
+                  hauberk,
+
+v2.0.5-2612.1121  v2.0.5 -- T7: the socket sign-in before the upgrade, the token frame, the client certificate sign-in
+    :Feature:     the blinky server endpoint checks the sign-in before it opens the socket; a refused
+                  sign-in is answered 401 or 403, and no socket opens
+    :Feature:     a socket closes when its token runs out; a fresh token sent on the open socket keeps it
+    :Feature:     on the postern's own TLS a client certificate signs in, with no Keycloak token
+    :Feature:     blinky renews its token by itself and signs in with a client certificate (--cert, --key)
+    :Feature:     hauberk socket-tx-load renews the token on the open socket, and signs in with a client
+                  certificate when postern.keystore is set
+    :Fix:         a server fault on the socket answers with a plain text and the socket or request id; the
+                  cause stays in the log
+    :Fix:         keySmith not answering a command's claims lookup answers 503
+    :Config:      the postern asks for a client certificate on its own TLS and trusts the test client CA
+                  (BLINKY_POSTERN_TLS_CLIENT_CA); compose.postern-tls.yaml turns its TLS on in docker;
+                  postern-certs.bat makes the test certificates, and k8s-tls.bat puts the client CA in the
+                  Secret
+    :Doc:         Esquire.WebSocket.md
+                  Esquire.Auth.md
+                  Esquire.Auth.TokenPatterns.md
+                  Esquire.ContinuingDev.md
+    Components:   blinkyPostern,
+                  blinky,
+                  hauberk
+v2.0.5-2612.1023  v2.0.5 -- pacMan.lib: the account domain out of the framework
+    :Refactoring: a new library, pacMan.lib, holds the account domain: the account entity, its operations,
+                  its kinds and its permission; the common library names no account
+    :Refactoring: a kind's family (org, user, or a domain's own) is declared in the kinds file; the tree
+                  cache, the audit and the gateway routes go by the family, not by the account
+    :Refactoring: enyMan reads a user's accounts through its account service
+    :Config:      the audit keep maps a domain's family to its statement (esquire.audit.biz-families); the
+                  gateway and gateWard routes name the family (EntityKind=acct)
+    :Doc:         EntityDictionary.md
+                  Esquire.Auth.md
+                  services.configuring.md
+    Components:   common,
+                  pacMan.lib,
+                  audit,
+                  auKeep,
+                  bizTree,
+                  blinkyPostern,
+                  enyMan,
+                  gateway,
+                  gateWard,
+                  mesnie,
+                  pacMan,
+                  paacMan
+v2.0.5-2612.0919  v2.0.5 -- the claims lookup on the request-response bus
+    :Feature:     the gateway, gateWard and blinkyPostern ask keySmith (Mesnie on compact) for a user's
+                  claims on the message bus; the claims REST call is gone
+    :Refactoring: the money command bus is a request-response bus for any request, esquire.rr, with two
+                  slots: the money commands and the claims lookup
+    :Refactoring: the claims read and its answer on the bus are one shared copy in the common library
+    :Feature:     the claims lookup shows in the request's trace; the bus panels and the topology boards
+                  show each slot of a bus apart
+    :Doc:         Esquire.Auth.md
+                  Esquire.Auth.TokenPatterns.md
+                  Esquire.GrafanaGuide.md
+                  Esquire.Messaging.md
+                  Esquire.ObservabilityStack.md
+                  Esquire.Q&A.md
+                  Esquire.TestingStack.md
+                  Esquire.WebSocket.md
+                  services.configuring.md
+    Components:   doc,
+                  common,
+                  gateway,
+                  gateWard,
+                  blinkyPostern,
+                  keySmith,
+                  mesnie,
+                  paacMan,
+                  compose,
+                  compose-compact,
+                  k8s,
+                  k8s-compact,
+                  k8s-oci,
+                  k8s-oci-compact,
+                  o11y
 v2.0.4-2612.0813  v2.0.4 -- finalization: the docs describe the WebSocket face
     :Doc:         Esquire.Auth.md
                   Esquire.ContinuingDev.md

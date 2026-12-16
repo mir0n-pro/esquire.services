@@ -11,6 +11,8 @@
  *                   store, the RodEvent->DB writer, the registry and the relay): the audit director says only its
  *                   SQL group ("audit") + the kinds it handles. The single audit-specific implementation of
  *                   IKeepDirector, used by BOTH an in-process producer keep (b) and the auKeep consumer (c).
+ * 12/10/2026 mir0n  v2.0.5 -- AuditKeepDirector(bizFamilyKeys); kinds() hands the biz family keys to AuditKinds.all()
+ * 12/13/2026 mir0n  v2.0.5 -- no constructor argument (bizFamilyKeys removed)
  */
 package pro.mir0n.esquire.audit;
 

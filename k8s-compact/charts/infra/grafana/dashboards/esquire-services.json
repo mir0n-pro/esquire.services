@@ -1239,8 +1239,8 @@
       "type": "prometheus",
       "uid": "esq-prometheus"
      },
-     "expr": "sum by (service, bus_id) (rate(messaging_send_total{service=~\"$service\"}[1m]))",
-     "legendFormat": "{{service}} -> {{bus_id}}"
+     "expr": "sum by (service, bus_id, slot) (rate(messaging_send_total{service=~\"$service\"}[1m]))",
+     "legendFormat": "{{service}} -> {{bus_id}}/{{slot}}"
     }
    ]
   },
@@ -1275,8 +1275,8 @@
       "type": "prometheus",
       "uid": "esq-prometheus"
      },
-     "expr": "sum by (service, bus_id) (rate(messaging_receive_total{service=~\"$service\"}[1m]))",
-     "legendFormat": "{{service}} <- {{bus_id}}"
+     "expr": "sum by (service, bus_id, slot) (rate(messaging_receive_total{service=~\"$service\"}[1m]))",
+     "legendFormat": "{{service}} <- {{bus_id}}/{{slot}}"
     }
    ]
   },
@@ -1311,8 +1311,8 @@
       "type": "prometheus",
       "uid": "esq-prometheus"
      },
-     "expr": "(sum by (service, bus_id, leg) (rate(messaging_error_total{service=~\"$service\"}[5m]))) or label_replace(vector(0), \"leg\", \"send\", \"\", \"\")",
-     "legendFormat": "{{service}} {{bus_id}} {{leg}}"
+     "expr": "(sum by (service, bus_id, slot, leg) (rate(messaging_error_total{service=~\"$service\"}[5m]))) or label_replace(vector(0), \"leg\", \"send\", \"\", \"\")",
+     "legendFormat": "{{service}} {{bus_id}}/{{slot}} {{leg}}"
     }
    ],
    "description": "A healthy bus has NO error series, which reads as 'No data' -- indistinguishable from a broken meter. The zero-line draws a flat 0 until a real error lands (I20, same fix as I9 for the business failure panels)."
@@ -1348,8 +1348,8 @@
       "type": "prometheus",
       "uid": "esq-prometheus"
      },
-     "expr": "1000 * (sum by (service, bus_id) (rate(messaging_send_duration_seconds_sum{service=~\"$service\"}[5m])) / sum by (service, bus_id) (rate(messaging_send_duration_seconds_count{service=~\"$service\"}[5m])))",
-     "legendFormat": "avg {{service}} -> {{bus_id}}"
+     "expr": "1000 * (sum by (service, bus_id, slot) (rate(messaging_send_duration_seconds_sum{service=~\"$service\"}[5m])) / sum by (service, bus_id, slot) (rate(messaging_send_duration_seconds_count{service=~\"$service\"}[5m])))",
+     "legendFormat": "avg {{service}} -> {{bus_id}}/{{slot}}"
     },
     {
      "refId": "B",
@@ -1357,8 +1357,8 @@
       "type": "prometheus",
       "uid": "esq-prometheus"
      },
-     "expr": "1000 * histogram_quantile(0.95, sum by (le, service, bus_id) (rate(messaging_send_duration_seconds_bucket{service=~\"$service\"}[5m])))",
-     "legendFormat": "p95 {{service}} -> {{bus_id}}",
+     "expr": "1000 * histogram_quantile(0.95, sum by (le, service, bus_id, slot) (rate(messaging_send_duration_seconds_bucket{service=~\"$service\"}[5m])))",
+     "legendFormat": "p95 {{service}} -> {{bus_id}}/{{slot}}",
      "exemplar": true
     }
    ],
@@ -1396,7 +1396,7 @@
       "uid": "esq-prometheus"
      },
      "expr": "messaging_feed_depth{service=~\"$service\"}",
-     "legendFormat": "{{service}} {{bus_id}}"
+     "legendFormat": "{{service}} {{bus_id}}/{{slot}}"
     }
    ]
   },
@@ -1431,8 +1431,8 @@
       "type": "prometheus",
       "uid": "esq-prometheus"
      },
-     "expr": "sum by (service, bus_id)(messaging_retry_held{service=~\"$service\"})",
-     "legendFormat": "held {{service}} {{bus_id}}"
+     "expr": "sum by (service, bus_id, slot)(messaging_retry_held{service=~\"$service\"})",
+     "legendFormat": "held {{service}} {{bus_id}}/{{slot}}"
     },
     {
      "refId": "B",
@@ -1440,8 +1440,8 @@
       "type": "prometheus",
       "uid": "esq-prometheus"
      },
-     "expr": "(sum by (service, bus_id)(increase(messaging_retry_dropped_total{service=~\"$service\"}[5m]))) or vector(0)",
-     "legendFormat": "dropped/5m {{service}} {{bus_id}}"
+     "expr": "(sum by (service, bus_id, slot)(increase(messaging_retry_dropped_total{service=~\"$service\"}[5m]))) or vector(0)",
+     "legendFormat": "dropped/5m {{service}} {{bus_id}}/{{slot}}"
     }
    ],
    "description": "The send-retry sublayer. FLAT AT ZERO is the healthy state -- these only move when the transport is failing sends: held = messages parked awaiting re-dispatch, dropped = given up after max attempts. Both are COUNTS, so they share an axis honestly; the backoff duration is milliseconds and lives on its own panel to the right."
@@ -1477,8 +1477,8 @@
       "type": "prometheus",
       "uid": "esq-prometheus"
      },
-     "expr": "(sum by (service, bus_id) (rate(messaging_retry_backoff_sum{service=~\"$service\"}[5m])) / sum by (service, bus_id) (rate(messaging_retry_backoff_count{service=~\"$service\"}[5m])))",
-     "legendFormat": "{{service}} {{bus_id}}"
+     "expr": "(sum by (service, bus_id, slot) (rate(messaging_retry_backoff_sum{service=~\"$service\"}[5m])) / sum by (service, bus_id, slot) (rate(messaging_retry_backoff_count{service=~\"$service\"}[5m])))",
+     "legendFormat": "{{service}} {{bus_id}}/{{slot}}"
     }
    ],
    "description": "The backoff ladder step being waited out. A GAP here is the healthy state -- no retries, nothing to average. It was previously drawn on the same axis as the held/dropped COUNTS, which put milliseconds and message counts on one scale."

@@ -1,6 +1,7 @@
 package pro.mir0n.esquire.blinkyPostern.socket;
 
 import pro.mir0n.esquire.blinkyPostern.dto.SocketCommand;
+import pro.mir0n.esquire.pacMan.PacManConstants;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,7 +23,7 @@ class PosternFramesTest {
         SocketCommand command = frames.commandOf(
                 "{\"correlationId\":\"c-1\",\"op\":\"esq-acct\",\"kind\":52,\"id\":\"11\",\"cmd\":\"x\"}");
         assertEquals("c-1", command.correlationId());
-        assertEquals(EsqConstants.BIZ_OP_ACCT, command.op());
+        assertEquals(PacManConstants.BIZ_OP_ACCT, command.op());
         assertEquals(52, command.kind());
         assertEquals("11", command.id());
         assertEquals("x", command.cmd());

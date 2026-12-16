@@ -14,6 +14,8 @@
  *                   hauberk.properties and every target overlay read exactly as they did.
  * 11/24/2026 mir0n  v2.0.3 -- javadoc: the root path is the access profile's, not a token claim
  * 11/28/2026 mir0n  v2.0.4 -- POSTERN_SOCKET (postern.socket, optional)
+ * 12/11/2026 mir0n  v2.0.5 -- KEY_POSTERN_KEYSTORE, KEY_POSTERN_KEYSTORE_PASSWORD; POSTERN_KEYSTORE (postern.keystore,
+ *                   optional)
  */
 package pro.mir0n.esquire.hauberk.config;
 
@@ -39,6 +41,14 @@ public final class EsqHauberkConfig {
     /** The blinkyPostern socket (ws:// or wss://). Optional -- only the socket Simulations open it, so a target
      *  without a postern needs no value. */
     public static final String POSTERN_SOCKET = HauberkConfig.optional("postern.socket", "");
+
+    /** The keys of the certificate settings; EsqRunCommand reads them before the run. */
+    public static final String KEY_POSTERN_KEYSTORE = "postern.keystore";
+    public static final String KEY_POSTERN_KEYSTORE_PASSWORD = "postern.keystore.password";
+
+    /** The client certificate keystore (PKCS12) for the socket's certificate sign-in. Optional -- set, Gatling
+     *  presents it (EsqRunCommand hands it over) and the socket sims connect with no token, on wss://. */
+    public static final String POSTERN_KEYSTORE = HauberkConfig.optional(KEY_POSTERN_KEYSTORE, "");
 
     /** enyMan reached DIRECTLY (not via the gateway) -- the R6 HA timeout smoke hits the flag-gated /test hook. */
     public static final String ENYMAN_BASE = HauberkConfig.require("enyman.base");

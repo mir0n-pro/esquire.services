@@ -46,7 +46,7 @@ jobs:
       #
       # Both spellings are tried because the branch is named pending-1.2.13 here and may be pending-v1.2.13
       # there. When neither exists: develop2, the 2.0 line of each.
-      - name: Resolve the explorer / db.seed refs
+      - name: Resolve the explorer / db.seed / pacman refs
         id: refs
         shell: bash
         run: |
@@ -72,10 +72,14 @@ jobs:
 
           explorer="$(pick mir0n-pro/esquire.explorer develop2)"
           dbseed="$(pick mir0n-pro/esquire.db.seed develop2)"
+          #xxx: develop, not develop2: this repository has the 2.0 line only
+          pacman="$(pick mir0n-pro/esquire.pacman develop)"
           echo "explorer=$explorer" >> "$GITHUB_OUTPUT"
           echo "dbseed=$dbseed"     >> "$GITHUB_OUTPUT"
+          echo "pacman=$pacman"     >> "$GITHUB_OUTPUT"
           echo "explorer -> $explorer"
           echo "db.seed  -> $dbseed"
+          echo "pacman   -> $pacman"
 
       - name: Checkout explorer
         uses: actions/checkout@v5
@@ -91,11 +95,18 @@ jobs:
           ref: ${{ steps.refs.outputs.dbseed }}
           path: db.seed2
 
+      - name: Checkout pacman (the demonstration domain's library)
+        uses: actions/checkout@v5
+        with:
+          repository: mir0n-pro/esquire.pacman
+          ref: ${{ steps.refs.outputs.pacman }}
+          path: pacman
+
       # Say what was actually checked out. A deploy that silently substitutes develop is the failure this guards.
       - name: Report the refs used
         shell: bash
         run: |
-          for d in explorer2 db.seed2; do
+          for d in explorer2 db.seed2 pacman; do
             cd "$d"
             echo "$d built from: $(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo detached) @ $(git rev-parse --short HEAD)"
             cd ..

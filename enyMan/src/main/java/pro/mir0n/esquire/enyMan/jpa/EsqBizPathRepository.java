@@ -10,6 +10,10 @@
  *                   acctPath, insertAcctPath, insertAcct native queries (mirrors pacMan acct.xml,
  *                   CREATE subset). READ/UPDATE/DELETE stay on pacMan.
  * 07/23/2026 mir0n  v1.2.11 -- acctPath() gains a rootPath @Param (tenant scope, matching orgPath/usrPath)
+ * 12/10/2026 mir0n  v2.0.5 -- userChildren(id, rootPath) added (in place of EsqUsrRepository.userAccts()); EsqAcctJpa
+ *                   from pacMan.lib
+ * 12/13/2026 mir0n  v2.0.5 -- renamed from EsqAcctRepository, on EsqOrgJpa: acctPath() and insertAcctPath() renamed
+ *                   to bizPath() and insertBizPath(); userChildren() and insertAcct() removed (PacBiz)
  */
 
 package pro.mir0n.esquire.enyMan.jpa;
@@ -20,32 +24,17 @@ import org.springframework.data.jpa.repository.NativeQuery;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
-import pro.mir0n.esquire.backend.jpa.entity.EsqAcctJpa;
+import pro.mir0n.esquire.backend.jpa.entity.EsqOrgJpa;
 
+/** The path rows of a biz module's entities; the entity rows are the module's. */
 @Repository
-public interface EsqAcctRepository extends JpaRepository<EsqAcctJpa, String> {
+public interface EsqBizPathRepository extends JpaRepository<EsqOrgJpa, String> {
 
     @NativeQuery
-    String acctPath(@Param("parentId") String parentId, @Param("rootPath") String rootPath);
-
-    @Modifying(clearAutomatically = true, flushAutomatically = false)
-    @Transactional
-    @NativeQuery
-    int insertAcctPath(@Param("pk") long pk, @Param("kind") int kind, @Param("path") String path);
+    String bizPath(@Param("parentId") String parentId, @Param("rootPath") String rootPath);
 
     @Modifying(clearAutomatically = true, flushAutomatically = false)
     @Transactional
     @NativeQuery
-    int insertAcct(@Param("id") long id,
-        @Param("kind") int kind,
-        @Param("name") String name,
-        @Param("desc") String desc,
-        @Param("ccy") String ccy,
-        @Param("status") String status,
-        @Param("negativeAllowed") String negativeAllowed,
-        @Param("parentId") String parentId,
-        @Param("uid") String uid,
-        @Param("correlationId") String correlationId,
-        @Param("requestId") String requestId
-    );
+    int insertBizPath(@Param("pk") long pk, @Param("kind") int kind, @Param("path") String path);
 }

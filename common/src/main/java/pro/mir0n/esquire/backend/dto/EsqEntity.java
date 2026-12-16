@@ -18,6 +18,8 @@
  * 03/26/2026 mir0n  parentId field added
  * 08/11/2026 mir0n  v1.2.12 -- changeNo field added, carried from the JPA row; @JsonIgnore +
  *                   @Schema(hidden) keep it out of the REST contract
+ * 12/10/2026 mir0n  v2.0.5 -- @Schema description: EsqOrg, EsqUsr and a domain's own entities (EsqAcct no longer
+ *                   named)
  */
 
 package pro.mir0n.esquire.backend.dto;
@@ -35,7 +37,7 @@ import java.util.List;
 @Schema(
         name = "EsqEntity",
         description = "Holds generic entity information; abstract object, actual entity implementations: " +
-                "EsqAcct, EsqOrg, EsqUsr have their specific fields including custom ones"
+                "EsqOrg, EsqUsr and a domain's own entities have their specific fields including custom ones"
 )
 @SuperBuilder
 @EqualsAndHashCode(callSuper = true)

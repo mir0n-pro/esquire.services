@@ -12,6 +12,7 @@
  * 03/10/2026 mir0n  fillKindFieldLayer() renamed: the leading K of the name had been a Cyrillic letter, now ASCII K
  * 06/27/2026 mir0n  completed field made volatile -- AEnyManService double-checks it OUTSIDE the lock, so the warm
  *                   fast-path read must see the completing thread's merged layers (happens-before)
+ * 12/10/2026 mir0n  v2.0.5 -- findChildListField(): the name of the first tab-ikn-list field, null when none
  */
 
 package pro.mir0n.esquire.backend.dto;
@@ -77,6 +78,25 @@ public class EsqEntityDictionary {
                 for (EsqEntityField f : layer.getFields()) {
                     if (name.equals(f.getName())) {
                         ret = f;
+                        break;
+                    }
+                }
+            }
+            if (ret != null) {
+                break;
+            }
+        }
+        return ret;
+    }
+
+    //xxx: a kind's child nodes are shown under its first tab-ikn-list field: the dictionary names that field
+    public String findChildListField() {
+        String ret = null;
+        for (EsqEntityLayer layer : getLayers()) {
+            if (layer.getFields() != null) {
+                for (EsqEntityField f : layer.getFields()) {
+                    if ("tab-ikn-list".equals(f.getType())) {
+                        ret = f.getName();
                         break;
                     }
                 }

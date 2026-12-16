@@ -20,6 +20,7 @@ import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import pro.mir0n.esquire.backend.biz.BizLogic;
 import pro.mir0n.esquire.common.EsqConstants;
 import pro.mir0n.messaging.MessagingBus;
 import org.testcontainers.containers.GenericContainer;
@@ -76,9 +77,11 @@ class RodBusIntegrationTest {
         static BeanFactoryPostProcessor busInit() {
             // The environment is a registered singleton by the time a BFPP runs, so take it from the factory
             // rather than as a method parameter -- a static @Bean method is invoked without its config class.
-            return beanFactory -> MessagingBus.getInstance()
-                    .init(beanFactory.getBean(ConfigurableEnvironment.class),
-                          new String[]{EsqConstants.BUS_KEY_AUDIT});
+            return beanFactory -> {
+                ConfigurableEnvironment env = beanFactory.getBean(ConfigurableEnvironment.class);
+                BizLogic.getInstance().start(env);
+                MessagingBus.getInstance().init(env, new String[]{EsqConstants.BUS_KEY_AUDIT});
+            };
         }
 
         /** Rods are built PAUSED; nothing flows until start(). main() does this on ApplicationReadyEvent. */

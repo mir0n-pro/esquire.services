@@ -34,16 +34,16 @@ backends:
   enymanPort: 3003
   pacmanHost: esquire-pacman-pacman
   pacmanPort: 3003
-  # the service of the pacMan family the pacMan routes go to (PACMAN_SERVICE): empty = the gateway's default
+  # the service the biz routes go to (GW_BIZ_SERVICE): empty = the gateway's default
   # (paacman, over the biz bus); pacman = over HTTP
-  pacmanService: ""
+  bizService: ""
   keysmithHost: esquire-keysmith-keysmith
   keysmithPort: 3002
 
 # the biz bus (CLIENT); the shared topology is the esquire-topology ConfigMap, mounted at /etc/esquire-topology
 topologyImport: optional:file:/etc/esquire-topology/topology.yml
 biz:
-  busId: esquire.biz
+  busId: esquire.rr
   slotId: biz
 
 cors:
@@ -51,10 +51,13 @@ cors:
   # https://api.esquire.mir0n.pro.
   allowedOrigins: http://esquire.localhost,http://api.esquire.localhost
 
-# OAuth: the token carries the login id only; the gateway asks keySmith (KEYSMITH_HOST/KEYSMITH_PORT
-# above) and keeps the claims while they are asked for.
+# OAuth: the token carries the login id only; the gateway asks keySmith on the request-response bus and keeps
+# the claims while they are asked for.
 oauth:
   cacheIdleMs: "60000"
+  claimsTimeoutSeconds: "5"
+  claimsMaxPending: "10000"
+  claimsSweepMs: "500"
 
 # R1 outbound HTTP client connection pool (Spring Cloud Gateway -> backend services).
 # Defaults here = the Reactor Netty pool behavior we ran before HA work. The tuned

@@ -26,6 +26,12 @@
             <artifactId>esquire-common</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency>
+            <groupId>pro.mir0n.esquire</groupId>
+            <artifactId>esquire-pacman-lib</artifactId>
+            <version>${pacman.version}</version>
+            <scope>runtime</scope>
+        </dependency>
         <!-- the taijitu cache rig the bizTree director runs on -->
         <dependency>
             <groupId>pro.mir0n</groupId>

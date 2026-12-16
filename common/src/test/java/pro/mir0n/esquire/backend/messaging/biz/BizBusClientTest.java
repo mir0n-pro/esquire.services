@@ -32,14 +32,14 @@ class BizBusClientTest {
     }
 
     private BizBusClient client(long timeoutSeconds, int maxPending) {
-        BizBusClient ret = new BizBusClient(timeoutSeconds, maxPending, 500, mock(ObjectProvider.class));
+        BizBusClient ret = new BizBusClient("biz-bus", timeoutSeconds, maxPending, 500, mock(ObjectProvider.class));
         ret.attach(rod);
         return ret;
     }
 
     private static RodEvent command(String correlationId) {
         Map<String, Object> body = new HashMap<>();
-        body.put(EsqConstants.BIZ_KEY_OPERATION, EsqConstants.BIZ_OP_ACCT);
+        body.put(EsqConstants.BIZ_KEY_OPERATION, "esq-acct");
         return new RodEvent(null, 52, "a1", null, null, 0L, correlationId, "r1", "u1", null,
                 BusConstants.MSG_TYPE_REQUEST, body);
     }

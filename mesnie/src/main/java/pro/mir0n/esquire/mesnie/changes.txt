@@ -1,5 +1,22 @@
 Esquire Mesnie Microservice
 
+12/14/2026 mir0n  v2.0.5 -- T9: the domain's queries in the domain's library; the audit bridge in Herald
+MesnieApplication
+  - v2.0.5 -- the audit @Bean is an ICommitBridge: a CommitBridge (herald-messaging) with the audit message type and
+    EsqEventContext, in place of AuditBusBridge
+
+12/13/2026 mir0n  v2.0.5 -- T8: the domain behind one biz interface, the folder by kind
+MesnieApplication
+  - v2.0.5 -- BizLogicLifecycleRegistrar added to the listeners; PacManLib.install() removed
+
+12/10/2026 mir0n  v2.0.5 -- pacMan.lib: the account domain out of the framework
+MesnieApplication
+  - v2.0.5 -- PacManLib.install() after the kinds load
+
+12/09/2026 mir0n  v2.0.5 -- the claims lookup on the request-response bus
+MesnieApplication
+  - v2.0.5 -- the bus keys add rr-claims
+
 11/23/2026 mir0n  v2.0.3 -- pure OAuth only: Mesnie
 MesnieApplication
   - v2.0.3 -- the ClaimsBusPublisher bean out; the claims bus is always built beside the entity and audit

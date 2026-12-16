@@ -40,7 +40,7 @@
     "x": 0,
     "y": 1
    },
-   "description": "Every component of the system, live. Each box carries a LIVE NUMBER, not just a colour -- a traffic light tells you a thing is RUNNING, not that it has stopped doing any WORK, which is the failure that actually happens. CLICK A BOX for its detail. GREEN = reporting, RED = down, GREY = no data (which here almost always means observability is OFF -- ESQ_OBSERVABILITY_ENABLED, off by default -- not that the component is broken). THE SHAPE IS AN ASSERTION ABOUT THE ARCHITECTURE. An ARROW is a point-to-point call (REST / DB): something called and WAITED for an answer. A DROP onto a BAR is the async bus -- a shared medium, where a service publishes to a destination and walks away, and who is listening is not its business. THERE ARE FOUR BARS, not one, because there are FOUR BUSES -- and which services share a medium (and which never meet) is the whole thing this picture is for: auKeep hears everyone and answers no one; gateWard hears the entity and claims lanes and asks on the biz lane. The IAM request-response bus is GONE: kcMaster runs inside Mesnie, so identity is a method call, not a message. The observability stack is deliberately NOT on this board: the viewer is not the system, and six boxes of tooling watching the tooling would drown the question this board exists to answer.",
+   "description": "Every component of the system, live. Each box carries a LIVE NUMBER, not just a colour -- a traffic light tells you a thing is RUNNING, not that it has stopped doing any WORK, which is the failure that actually happens. CLICK A BOX for its detail. GREEN = reporting, RED = down, GREY = no data (which here almost always means observability is OFF -- ESQ_OBSERVABILITY_ENABLED, off by default -- not that the component is broken). THE SHAPE IS AN ASSERTION ABOUT THE ARCHITECTURE. An ARROW is a point-to-point call (REST / DB): something called and WAITED for an answer. A DROP onto a BAR is the async bus -- a shared medium, where a service publishes to a destination and walks away, and who is listening is not its business. THERE ARE FOUR BARS, not one, because there are FOUR BUSES -- and which services share a medium (and which never meet) is the whole thing this picture is for: auKeep hears everyone and answers no one; gateWard hears the entity and claims lanes and asks on the request-response lane. The IAM request-response bus is GONE: kcMaster runs inside Mesnie, so identity is a method call, not a message. The observability stack is deliberately NOT on this board: the viewer is not the system, and six boxes of tooling watching the tooling would drown the question this board exists to answer.",
    "targets": [
     {
      "refId": "h0",
@@ -268,7 +268,7 @@
       "type": "prometheus",
       "uid": "esq-prometheus"
      },
-     "expr": "(sum(rate(messaging_receive_total{application=\"paacman\", bus_id=\"esquire.biz\"}[5m]))) or vector(0)",
+     "expr": "(sum(rate(messaging_receive_total{application=\"paacman\", bus_id=\"esquire.rr\", slot=\"biz\"}[5m]))) or vector(0)",
      "legendFormat": "paacman req/s",
      "instant": true
     },
@@ -318,7 +318,7 @@
       "type": "prometheus",
       "uid": "esq-prometheus"
      },
-     "expr": "(sum(rate(http_server_requests_seconds_count{application=\"mesnie\"}[5m]))) or vector(0)",
+     "expr": "((sum(rate(http_server_requests_seconds_count{application=\"mesnie\"}[5m])) or vector(0)) + (sum(rate(messaging_receive_total{application=\"mesnie\", bus_id=\"esquire.rr\", slot=\"claims\"}[5m])) or vector(0))) or vector(0)",
      "legendFormat": "mesnie req/s",
      "instant": true
     },
@@ -1520,7 +1520,7 @@
          "direction": "none"
         },
         {
-         "targetName": "bus:esquire.biz",
+         "targetName": "bus:esquire.rr",
          "path": "straight",
          "source": {
           "x": -0.13333333333333336,
@@ -1705,7 +1705,7 @@
          "direction": "forward"
         },
         {
-         "targetName": "bus:esquire.biz",
+         "targetName": "bus:esquire.rr",
          "path": "straight",
          "source": {
           "x": -1,
@@ -1821,11 +1821,11 @@
          "path": "straight",
          "source": {
           "x": -1,
-          "y": 0.22000000000000003
+          "y": 0.33
          },
          "target": {
           "x": 1,
-          "y": -0.17631250000000004
+          "y": -0.14571874999999998
          },
          "color": {
           "fixed": "#8FA8C8"
@@ -1836,15 +1836,34 @@
          "direction": "forward"
         },
         {
+         "targetName": "bus:esquire.rr",
+         "path": "straight",
+         "source": {
+          "x": -1,
+          "y": -0.0
+         },
+         "target": {
+          "x": 1,
+          "y": -0.2375
+         },
+         "color": {
+          "fixed": "#C9A0DC"
+         },
+         "size": {
+          "fixed": 2
+         },
+         "direction": "both"
+        },
+        {
          "targetName": "bus:esquire.claims",
          "path": "straight",
          "source": {
           "x": -1,
-          "y": -0.21999999999999997
+          "y": -0.32999999999999996
          },
          "target": {
           "x": 1,
-          "y": -0.29868749999999994
+          "y": -0.32928125
          },
          "color": {
           "fixed": "#7FC4BE"
@@ -1967,7 +1986,7 @@
        ],
        "connections": [
         {
-         "targetName": "bus:esquire.biz",
+         "targetName": "bus:esquire.rr",
          "path": "straight",
          "source": {
           "x": -1,
@@ -2190,15 +2209,15 @@
        ],
        "connections": [
         {
-         "targetName": "bus:esquire.biz",
+         "targetName": "bus:esquire.rr",
          "path": "straight",
          "source": {
           "x": -1,
-          "y": -0.0
+          "y": 0.66
          },
          "target": {
           "x": 1,
-          "y": -0.703125
+          "y": -0.6206250000000001
          },
          "color": {
           "fixed": "#C9A0DC"
@@ -2237,25 +2256,6 @@
          "target": {
           "x": 0.0,
           "y": -1
-         },
-         "color": {
-          "fixed": "#000000"
-         },
-         "size": {
-          "fixed": 1.25
-         },
-         "direction": "forward"
-        },
-        {
-         "targetName": "mesnie",
-         "path": "angled",
-         "source": {
-          "x": -1,
-          "y": 0.66
-         },
-         "target": {
-          "x": 1,
-          "y": -0.66
          },
          "color": {
           "fixed": "#000000"
@@ -4533,7 +4533,7 @@
        "connections": []
       },
       {
-       "name": "bus:esquire.biz",
+       "name": "bus:esquire.rr",
        "type": "rectangle",
        "background": {
         "color": {
@@ -4572,7 +4572,7 @@
        "connections": []
       },
       {
-       "name": "buslabel:esquire.biz",
+       "name": "buslabel:esquire.rr",
        "type": "text",
        "background": {
         "color": {
@@ -4593,7 +4593,7 @@
         },
         "size": 12,
         "text": {
-         "fixed": "Biz Request-Response Bus    (esquire.biz)",
+         "fixed": "Request-Response Bus    (esquire.rr)",
          "mode": "fixed"
         }
        },
@@ -5261,8 +5261,8 @@
       "type": "prometheus",
       "uid": "esq-prometheus"
      },
-     "expr": "sum by (bus_id) (rate(messaging_send_total[1m]))",
-     "legendFormat": "sent -> {{bus_id}}"
+     "expr": "sum by (bus_id, slot) (rate(messaging_send_total[1m]))",
+     "legendFormat": "sent -> {{bus_id}}/{{slot}}"
     },
     {
      "refId": "B",
@@ -5270,11 +5270,11 @@
       "type": "prometheus",
       "uid": "esq-prometheus"
      },
-     "expr": "sum by (bus_id) (rate(messaging_receive_total[1m]))",
-     "legendFormat": "recv <- {{bus_id}}"
+     "expr": "sum by (bus_id, slot) (rate(messaging_receive_total[1m]))",
+     "legendFormat": "recv <- {{bus_id}}/{{slot}}"
     }
    ],
-   "description": "The lanes above, as traffic. audit-c, esquire.biz, esquire.claims and esquire.entity are SEPARATE MEDIA with different participants -- which is what the lanes in the picture say, and what a single bar (or a mesh of arrows) would hide. There is no esquire.kc lane on this profile: identity is served inside Mesnie, so it never reaches the wire."
+   "description": "The lanes above, as traffic. audit-c, esquire.rr, esquire.claims and esquire.entity are SEPARATE MEDIA with different participants -- which is what the lanes in the picture say, and what a single bar (or a mesh of arrows) would hide. There is no esquire.kc lane on this profile: identity is served inside Mesnie, so it never reaches the wire."
   },
   {
    "type": "timeseries",

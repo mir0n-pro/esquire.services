@@ -760,35 +760,35 @@ def build_panels():
     # ---- Messaging bus (x-rod meters emitted by the engine, O1/T5) ----
     p.append(row("Messaging bus", 103))
     p.append(ts("Bus send rate (msg/s)", 0, 104, 8, "ops",
-                [tgt("sum by (service, bus_id) (rate(messaging_send_total{%s}[1m]))" % SVC,
-                     "{{service}} -> {{bus_id}}")]))
+                [tgt("sum by (service, bus_id, slot) (rate(messaging_send_total{%s}[1m]))" % SVC,
+                     "{{service}} -> {{bus_id}}/{{slot}}")]))
     p.append(ts("Bus receive rate (msg/s)", 8, 104, 8, "ops",
-                [tgt("sum by (service, bus_id) (rate(messaging_receive_total{%s}[1m]))" % SVC,
-                     "{{service}} <- {{bus_id}}")]))
+                [tgt("sum by (service, bus_id, slot) (rate(messaging_receive_total{%s}[1m]))" % SVC,
+                     "{{service}} <- {{bus_id}}/{{slot}}")]))
     p.append(ts("Bus error rate (msg/s)", 16, 104, 8, "ops",
-                [tgt(zero_line("sum by (service, bus_id, leg) (rate(messaging_error_total{%s}[5m]))" % SVC,
+                [tgt(zero_line("sum by (service, bus_id, slot, leg) (rate(messaging_error_total{%s}[5m]))" % SVC,
                                "leg", "send"),
-                     "{{service}} {{bus_id}} {{leg}}")],
+                     "{{service}} {{bus_id}}/{{slot}} {{leg}}")],
                 desc="A healthy bus has NO error series, which reads as 'No data' -- indistinguishable from a "
                      "broken meter. The zero-line draws a flat 0 until a real error lands (I20, same fix as I9 for "
                      "the business failure panels)."))
     p.append(ts("Bus send latency (avg + p95 ms)", 0, 112, 8, "ms",
                 [tgt(avg_ms("messaging_send_duration_seconds_sum{%s}" % SVC,
-                            "messaging_send_duration_seconds_count{%s}" % SVC, by="service, bus_id"),
-                     "avg {{service}} -> {{bus_id}}"),
-                 tgt("1000 * histogram_quantile(0.95, sum by (le, service, bus_id) "
+                            "messaging_send_duration_seconds_count{%s}" % SVC, by="service, bus_id, slot"),
+                     "avg {{service}} -> {{bus_id}}/{{slot}}"),
+                 tgt("1000 * histogram_quantile(0.95, sum by (le, service, bus_id, slot) "
                      "(rate(messaging_send_duration_seconds_bucket{%s}[5m])))" % SVC,
-                     "p95 {{service}} -> {{bus_id}}", exemplar=True)],
+                     "p95 {{service}} -> {{bus_id}}/{{slot}}", exemplar=True)],
                 desc="avg is always available. p95 needs the percentile buckets -- turn on the sub-switch "
                      "esquire.observability.metrics.histograms-enabled (ESQ_METRICS_HISTOGRAMS); with it off the "
                      "p95 series are simply absent and the avg still plots."))
     p.append(ts("Feed depth (tx queue)", 8, 112, 8, "short",
-                [tgt("messaging_feed_depth{%s}" % SVC, "{{service}} {{bus_id}}")]))
+                [tgt("messaging_feed_depth{%s}" % SVC, "{{service}} {{bus_id}}/{{slot}}")]))
     p.append(ts("Send-retry: held + dropped (counts)", 16, 112, 4, "short",
-                [tgt("sum by (service, bus_id)(messaging_retry_held{%s})" % SVC,
-                     "held {{service}} {{bus_id}}"),
-                 tgt("(sum by (service, bus_id)(increase(messaging_retry_dropped_total{%s}[5m]))) or vector(0)"
-                     % SVC, "dropped/5m {{service}} {{bus_id}}")],
+                [tgt("sum by (service, bus_id, slot)(messaging_retry_held{%s})" % SVC,
+                     "held {{service}} {{bus_id}}/{{slot}}"),
+                 tgt("(sum by (service, bus_id, slot)(increase(messaging_retry_dropped_total{%s}[5m]))) or vector(0)"
+                     % SVC, "dropped/5m {{service}} {{bus_id}}/{{slot}}")],
                 minv=0,
                 desc="The send-retry sublayer. FLAT AT ZERO is the healthy state -- these only move when the "
                      "transport is failing sends: held = messages parked awaiting re-dispatch, dropped = given up "
@@ -796,8 +796,8 @@ def build_panels():
                      "is milliseconds and lives on its own panel to the right."))
     p.append(ts("Send-retry: backoff (avg ms)", 20, 112, 4, "ms",
                 [tgt(avg_raw("messaging_retry_backoff_sum{%s}" % SVC,
-                             "messaging_retry_backoff_count{%s}" % SVC, by="service, bus_id"),
-                     "{{service}} {{bus_id}}")],
+                             "messaging_retry_backoff_count{%s}" % SVC, by="service, bus_id, slot"),
+                     "{{service}} {{bus_id}}/{{slot}}")],
                 desc="The backoff ladder step being waited out. A GAP here is the healthy state -- no retries, "
                      "nothing to average. It was previously drawn on the same axis as the held/dropped COUNTS, "
                      "which put milliseconds and message counts on one scale."))

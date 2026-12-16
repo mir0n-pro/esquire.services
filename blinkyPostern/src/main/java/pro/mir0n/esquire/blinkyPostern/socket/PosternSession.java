@@ -11,13 +11,18 @@
  * 11/29/2026 mir0n  v2.0.4 -- the per-socket limit: maxInFlight in the constructor (0 = no limit); admit(), hold(),
  *                   unhold(), heldCount(), release() -- a command over the limit is held, and each command leaving
  *                   the bus starts the oldest held one; close() drops the held ones
+ * 12/11/2026 mir0n  v2.0.5 -- expireWith(at, timer): one expiry timer per socket, only a later expiry replaces it,
+ *                   returns the expiry that holds; getExpiresAt(); close() disposes the timer
  */
 
 package pro.mir0n.esquire.blinkyPostern.socket;
 
 import reactor.core.Disposable;
+import reactor.core.Disposables;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
+
+import java.time.Instant;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -30,6 +35,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * One signed-in socket: the caller's login id, the frames waiting to go out, and the commands in flight.
  * Answers come back on bus threads in any order; the frames leave one at a time. At most {@code maxInFlight}
  * commands are on the bus at once (0 = no limit); the ones over it are held, and each answer starts the next.
+ * One timer ends the socket when its sign-in expires; a renewed token with a later expiry replaces it.
  */
 public class PosternSession {
 
@@ -39,6 +45,8 @@ public class PosternSession {
     private final Map<String, Disposable> inFlight = new ConcurrentHashMap<>();
     private final int maxInFlight;
     private final Deque<Runnable> held = new ArrayDeque<>();
+    private final Disposable.Swap expiry = Disposables.swap();
+    private Instant expiresAt;
     private int onBus;
     private boolean closed;
 
@@ -118,11 +126,28 @@ public class PosternSession {
         }
     }
 
+    //xxx: only a later expiry replaces the timer (the old one is disposed) -- two renewals checked out of order
+    // must not pull it back; an earlier one, or any on a closed socket, is disposed at once
+    public synchronized Instant expireWith(Instant at, Disposable timer) {
+        if (closed || (expiresAt != null && !at.isAfter(expiresAt))) {
+            timer.dispose();
+        } else {
+            expiresAt = at;
+            expiry.update(timer);
+        }
+        return expiresAt;
+    }
+
+    public synchronized Instant getExpiresAt() {
+        return expiresAt;
+    }
+
     //xxx: a closed socket drops its commands: the waits are cancelled, which frees their place in the bus client
     public void close() {
         List<Disposable> commands;
         synchronized (this) {
             closed = true;
+            expiry.dispose();
             held.clear();
             outbound.tryEmitComplete();
             commands = new ArrayList<>(inFlight.values());

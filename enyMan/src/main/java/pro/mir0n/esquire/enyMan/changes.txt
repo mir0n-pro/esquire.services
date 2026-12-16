@@ -1,5 +1,109 @@
 Esquire enyMan Microservice
 
+12/15/2026 mir0n  v2.0.5 -- T10: /esq-kinds returns the kinds dictionary
+controller.EnyManController
+  - v2.0.5 -- /esq-kinds returns EsqObjectKinds (EsqObjectKindStorage.getObjectKinds()) in place of a list of
+    EsqObjectKind
+
+12/14/2026 mir0n  v2.0.5 -- T9: the domain's queries in the domain's library; the audit bridge in Herald
+audit.AuditConfig
+  - v2.0.5 -- the audit @Bean is an ICommitBridge: a CommitBridge (herald-messaging) with the audit message type and
+    EsqEventContext, in place of AuditBusBridge
+queue.MoveQueueManager
+  - v2.0.5 -- ICommitBridge (herald-messaging) in place of AuditBusBridge
+service.impl.BizService
+  - v2.0.5 -- ICommitBridge (herald-messaging) in place of AuditBusBridge
+service.impl.EnyManService
+  - v2.0.5 -- ICommitBridge (herald-messaging) in place of AuditBusBridge
+service.impl.OrgService
+  - v2.0.5 -- ICommitBridge (herald-messaging) in place of AuditBusBridge
+service.impl.UsrService
+  - v2.0.5 -- ICommitBridge (herald-messaging) in place of AuditBusBridge
+resources/META-INF/postgres-acct.xml  (removed)
+  - v2.0.5 -- removed: its queries moved to pacMan.lib, META-INF/biz/postgres-enyman.xml
+resources/META-INF/postgres-entity.xml
+  - v2.0.5 -- EsqUsrJpa.listMovedPaths, EsqOrgJpa.listMovedPaths, EsqUsrJpa.listAdminMovedPath,
+    EsqSubtreeRow.subtreeFromOrg, EsqSubtreeRow.subtreeFromUsr, EsqSubtreeRow.subtreeFromBiz and
+    EsqOrgJpa.entityChangeNoFor moved to pacMan.lib, META-INF/biz/postgres-enyman.xml
+resources/META-INF/biz/mock/postgres-enyman.xml  (new)
+  - v2.0.5 -- created: the same seven queries over the organizations and the users only; subtreeFromBiz returns no
+    row
+resources/META-INF/oracle-acct.xml  (removed)
+  - v2.0.5 -- removed: its queries moved to pacMan.lib, META-INF/biz/oracle-enyman.xml
+resources/META-INF/oracle-entity.xml
+  - v2.0.5 -- EsqUsrJpa.listMovedPaths, EsqOrgJpa.listMovedPaths, EsqUsrJpa.listAdminMovedPath,
+    EsqSubtreeRow.subtreeFromOrg, EsqSubtreeRow.subtreeFromUsr, EsqSubtreeRow.subtreeFromBiz and
+    EsqOrgJpa.entityChangeNoFor moved to pacMan.lib, META-INF/biz/oracle-enyman.xml
+resources/META-INF/biz/mock/oracle-enyman.xml  (new)
+  - v2.0.5 -- created: the same seven queries over the organizations and the users only; subtreeFromBiz returns no
+    row
+
+12/13/2026 mir0n  v2.0.5 -- T8: the domain behind one biz interface, the folder by kind
+EnyManApplication
+  - v2.0.5 -- BizLogicLifecycleRegistrar added to the listeners; PacManLib.install() removed
+EnyManConfig
+  - v2.0.5 -- pro.mir0n.esquire.pacMan.jpa.entity out of @EntityScan
+jpa.EsqBizPathRepository
+  - v2.0.5 -- renamed from EsqAcctRepository, on EsqOrgJpa: acctPath() and insertAcctPath() renamed to bizPath() and
+    insertBizPath(); userChildren() and insertAcct() removed (PacBiz)
+jpa.EsqSubtreeRepository
+  - v2.0.5 -- subtreeFromAcct() renamed to subtreeFromBiz()
+queue.MoveQueueManager
+  - v2.0.5 -- EsqAcctRepository out of the constructor; the UsrService is built without an AcctService
+service.impl.BizService
+  - v2.0.5 -- renamed from AcctService: the CREATE of any biz entity; the empty row and its insert come from the biz
+    module, a kind the module does not own is a ResourceNotFoundException; userChildren() removed
+service.impl.EnyManService
+  - v2.0.5 -- BizService in place of AcctService; any entity kind that is not org or usr goes to it
+service.impl.UsrService
+  - v2.0.5 -- AcctService out of the constructor; the child nodes come from the biz module's children()
+resources/META-INF/postgres-acct.xml
+  - v2.0.5 -- EsqAcctJpa.acctPath and insertAcctPath moved to postgres-entity.xml; EsqAcctJpa declared as an entity
+resources/META-INF/oracle-acct.xml
+  - v2.0.5 -- EsqAcctJpa.acctPath and insertAcctPath moved to oracle-entity.xml; EsqAcctJpa declared as an entity
+resources/META-INF/postgres-entity.xml
+  - v2.0.5 -- EsqOrgJpa.bizPath and insertBizPath (from postgres-acct.xml); EsqSubtreeRow.subtreeFromAcct renamed to
+    subtreeFromBiz
+resources/META-INF/oracle-entity.xml
+  - v2.0.5 -- EsqOrgJpa.bizPath and insertBizPath (from oracle-acct.xml); EsqSubtreeRow.subtreeFromAcct renamed to
+    subtreeFromBiz
+
+12/10/2026 mir0n  v2.0.5 -- pacMan.lib: the account domain out of the framework
+EnyManApplication
+  - v2.0.5 -- PacManLib.install() after the kinds load
+EnyManConfig
+  - v2.0.5 -- @EntityScan adds pro.mir0n.esquire.pacMan.jpa.entity
+controller.EnyManController
+  - v2.0.5 -- /esq-dict 200 documented as an array of EsqEntityLayer (the oneOf list out)
+jpa.EntityPathLookup
+  - v2.0.5 -- JpaRepository<EsqOrgJpa, String> in place of EsqAcctJpa
+jpa.EsqAcctRepository
+  - v2.0.5 -- userChildren(id, rootPath) added (in place of EsqUsrRepository.userAccts()); EsqAcctJpa from
+    pacMan.lib
+jpa.EsqUsrRepository
+  - v2.0.5 -- userAccts() removed
+queue.MoveQueueManager
+  - v2.0.5 -- the constructor takes EsqAcctRepository; the UsrService is built with an AcctService
+service.impl.AcctService
+  - v2.0.5 -- userChildren(id, rootPath): a user's child nodes as List<EsqEntityJpa>; EsqAcctJpa from pacMan.lib
+service.impl.EnyManService
+  - v2.0.5 -- the AcctService handed to UsrService; isEntity() in place of isOrg / isUsr / isAcct in
+    esquireCommandNew() and esquireCommandTree(); PacKinds.isAcct() routes the account create
+service.impl.UsrService
+  - v2.0.5 -- the constructor takes AcctService; the child nodes come from acctService.userChildren()
+resources/META-INF/postgres-entity.xml
+  - v2.0.5 -- EsqUsrJpa.userAccts and EsqAcctJpaMapping removed; EsqOrgJpa.pathFor, updatePath, pathChangeNoFor
+    and entityChangeNoFor (from postgres-acct.xml)
+resources/META-INF/oracle-entity.xml
+  - v2.0.5 -- EsqUsrJpa.userAccts and EsqAcctJpaMapping removed; EsqOrgJpa.pathFor, updatePath, pathChangeNoFor
+    and entityChangeNoFor (from oracle-acct.xml)
+resources/META-INF/postgres-acct.xml
+  - v2.0.5 -- EsqAcctJpa.userChildren (the SQL of EsqUsrJpa.userAccts) and EsqAcctNodeMapping; pathFor,
+    updatePath, pathChangeNoFor and entityChangeNoFor moved to postgres-entity.xml
+resources/META-INF/oracle-acct.xml
+  - v2.0.5 -- EsqAcctJpa.userChildren (the SQL of EsqUsrJpa.userAccts) and EsqAcctNodeMapping; pathFor,
+    updatePath, pathChangeNoFor and entityChangeNoFor moved to oracle-entity.xml
+
 11/29/2026 mir0n  v2.0.4 -- T6: code review -- the shared code in common, the per-socket limit
 EnyManConfig
   - v2.0.4 -- the scan names backend.error in place of backend.exception (GlobalExceptionHandler moved)

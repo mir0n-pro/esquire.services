@@ -10,15 +10,28 @@
  *                   packages are named; excludes KeySmithApplication and AuditConfig from the scan
  * 11/29/2026 mir0n  v2.0.4 -- the scan names backend.error in place of backend.exception (GlobalExceptionHandler
  *                   moved)
+ * 12/09/2026 mir0n  v2.0.5 -- the JPA scan adds backend.storage.claims; claimsService() @Bean (JpaClaimsService);
+ *                   claimsBus() @Bean: a BusServerAdapter on rr-claims over
+ *                   ClaimsBusServer(keySmithService::esquireClaims)
  */
 
 package pro.mir0n.esquire.keySmith;
 
 import org.springframework.boot.autoconfigure.domain.EntityScan;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.FilterType;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import pro.mir0n.esquire.backend.messaging.BusServerAdapter;
+import pro.mir0n.esquire.backend.security.claims.ClaimsBusServer;
+import pro.mir0n.esquire.backend.service.EsqRequestScope;
+import pro.mir0n.esquire.backend.storage.claims.IClaimsService;
+import pro.mir0n.esquire.common.EsqConstants;
+import pro.mir0n.esquire.keySmith.service.IKeySmithService;
+import pro.mir0n.esquire.backend.storage.claims.JpaClaimsRepository;
+import pro.mir0n.esquire.backend.storage.claims.JpaClaimsService;
 import pro.mir0n.esquire.keySmith.audit.AuditConfig;
 
 /**
@@ -49,6 +62,19 @@ import pro.mir0n.esquire.keySmith.audit.AuditConfig;
                 type = FilterType.ASSIGNABLE_TYPE,
                 classes = {KeySmithApplication.class, AuditConfig.class}))
 @EntityScan(basePackages = "pro.mir0n.esquire.backend.jpa")
-@EnableJpaRepositories(basePackages = "pro.mir0n.esquire.keySmith.jpa")
+@EnableJpaRepositories(basePackages = {"pro.mir0n.esquire.keySmith.jpa", "pro.mir0n.esquire.backend.storage.claims"})
 public class KeySmithConfig {
+
+    @Bean
+    public IClaimsService claimsService(JpaClaimsRepository claimsRepository) {
+        return new JpaClaimsService(claimsRepository);
+    }
+
+    //xxx: served through esquireClaims, so the claims lookup keeps keySmith's own trace and op meter
+    @Bean(initMethod = "start")
+    public BusServerAdapter claimsBus(IKeySmithService keySmithService, EsqRequestScope scope,
+                                      ObjectMapper objectMapper) {
+        return new BusServerAdapter(EsqConstants.BUS_KEY_RR_CLAIMS,
+                new ClaimsBusServer(keySmithService::esquireClaims, scope, objectMapper));
+    }
 }

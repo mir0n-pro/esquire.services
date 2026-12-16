@@ -30,6 +30,12 @@
         </dependency>
         <dependency>
             <groupId>pro.mir0n.esquire</groupId>
+            <artifactId>esquire-pacman-lib</artifactId>
+            <version>${pacman.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>pro.mir0n.esquire</groupId>
             <artifactId>esquire-key-smith</artifactId>
             <version>${project.version}</version>
             <classifier>classes</classifier>

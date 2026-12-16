@@ -23,6 +23,10 @@
  *                   log lines to the audited message (I10)
  * 08/26/2026 mir0n  a disabled audit bus names the property that disabled it (AUDIT_BUS_ID) in the refusal
  * 10/19/2026 mir0n  v2.0.1 -- AUDIT_BUS_ID is built from BusConstants.CONFIG_ROOT
+ * 12/10/2026 mir0n  v2.0.5 -- esquire.audit.biz-families (biz family -> statement key) bound and handed to
+ *                   AuditKeepDirector; a family the kinds file does not declare fails the start
+ * 12/13/2026 mir0n  v2.0.5 -- esquire.audit.biz-families and its check removed; AuditKeepDirector built with no
+ *                   argument
  */
 package pro.mir0n.esquire.auKeep.messaging;
 

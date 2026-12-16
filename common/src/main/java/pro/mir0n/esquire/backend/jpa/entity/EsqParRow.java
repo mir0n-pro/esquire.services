@@ -12,6 +12,7 @@
  *                   sub_id, carried in the x-Rod header). Shared across enyMan org_par / usr_par (+ future).
  * 08/11/2026 mir0n  v1.2.12 -- changeNo field and bumpChangeNo() added, its own copy: the class is outside
  *                   the EsqEntityJpa hierarchy
+ * 12/13/2026 mir0n  v2.0.5 -- IMappable from herald-messaging
  */
 package pro.mir0n.esquire.backend.jpa.entity;
 
@@ -22,7 +23,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
-import pro.mir0n.esquire.backend.jpa.IMappable;
+import pro.mir0n.messaging.bridge.IMappable;
 
 import java.util.Map;
 

@@ -14,6 +14,8 @@
  *                   AdminCmd enum, result = allow|deny): the authorization decision itself, at the one gate every
  *                   service goes through. The gate sees allow and deny ONLY -- a self-update BYPASSES it entirely
  *                   (id.equals(uid) short-circuits at the caller), which is why there is no third tag value
+ * 12/10/2026 mir0n  v2.0.5 -- AdminCmd.ACCT removed; isFlagPermitted(permission, flag, cmdName) reads a flag by
+ *                   position, isAdminCmdPermitted() calls it
  */
 
 package pro.mir0n.esquire.backend.storage;
@@ -45,8 +47,7 @@ public class EsqRolesStorage {
         CREATE,
         UPDATE,
         DELETE,
-        AUTH,
-        ACCT
+        AUTH
     }
 
     private static EsqRolesStorage itSelf = new EsqRolesStorage();
@@ -121,20 +122,25 @@ devLog.debug("EsqRolesStorage.findAdminPermissions found role {} with permnissio
     }
 
     public static boolean isAdminCmdPermitted(EsqPermission permission, AdminCmd cmd) {
+        return isFlagPermitted(permission, cmd.ordinal(), cmd.name());
+    }
+
+    //xxx: a permission's flags are read by position: the framework's are AdminCmd's, a domain names its own
+    // positions after them
+    public static boolean isFlagPermitted(EsqPermission permission, int flag, String cmdName) {
         boolean ret = false;
         if (permission != null) {
             List<String> flags = permission.getFlags();
-            int idx = cmd.ordinal();
-            if (flags.size() > idx) {
-                ret = "Y".equals(flags.get(idx));
+            if (flags.size() > flag) {
+                ret = "Y".equals(flags.get(flag));
             }
         }
-devLog.debug("EsqRolesStorage.isAdminCmdPermitted found role {} = {}.", cmd.ordinal(),  ret);
+        devLog.debug("EsqRolesStorage.isFlagPermitted found role {} = {}.", flag,  ret);
         // The authorization decision itself, counted once at the gate every service goes through (O1/T8 phase A).
-        // Both tag values are bounded: cmd is the AdminCmd enum (5 values), result is allow|deny. NOTE the gate
-        // sees ALLOW and DENY only -- the self-update bypass never reaches here, it short-circuits at the caller
-        // (id.equals(uid) -> permitted), which is not an authorization decision to begin with.
-        BizMeters.count("esq.biz.perm.check.total", "cmd", cmd.name(), "result", ret ? "allow" : "deny");
+        // Both tag values are bounded: cmd is a command name (AdminCmd's, or a domain's own), result is allow|deny.
+        // NOTE the gate sees ALLOW and DENY only -- the self-update bypass never reaches here, it short-circuits at
+        // the caller (id.equals(uid) -> permitted), which is not an authorization decision to begin with.
+        BizMeters.count("esq.biz.perm.check.total", "cmd", cmdName, "result", ret ? "allow" : "deny");
         return ret;
     }
 

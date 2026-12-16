@@ -176,7 +176,7 @@ rem     service names (esquire-infra-amq-activemq), the same on OKE. It also def
 rem     audit-off DISABLED bus this profile points its audit ref at. ===
 rem
 rem This folder supplies its OWN topology: TWO buses, because super-compact references exactly two --
-rem esquire.entity, esquire.biz, and audit-off for the audit ref. No esquire.kc (Mesnie serves identity in process)
+rem esquire.entity, esquire.rr, and audit-off for the audit ref. No esquire.kc (Mesnie serves identity in process)
 rem and no audit-c/ck/d/dk (no auKeep, audit is in the database). --set-file overrides the chart's file.
 echo --- Installing topology (super-compact: entity + biz + audit-off)...
 call helm upgrade --install esquire-topology %CHARTS%\esquire-topology --force-conflicts ^

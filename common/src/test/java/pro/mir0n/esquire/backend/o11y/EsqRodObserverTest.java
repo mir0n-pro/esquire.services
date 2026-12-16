@@ -241,15 +241,15 @@ class EsqRodObserverTest {
 
     @Test
     void retryBackoffAndDropped_areRecorded() {
-        rodTracer.retryBackoff("audit-c", 1000L);
-        rodTracer.retryBackoff("audit-c", 2000L);
-        rodTracer.retryDropped("audit-c", "UA");
+        rodTracer.retryBackoff("audit-c", "audit", 1000L);
+        rodTracer.retryBackoff("audit-c", "audit", 2000L);
+        rodTracer.retryDropped("audit-c", "audit", "UA");
 
-        assertThat(registry.get("messaging.retry.backoff").tags("bus-id", "audit-c").summary().count()).isEqualTo(2L);
+        assertThat(registry.get("messaging.retry.backoff").tags("bus-id", "audit-c", "slot", "audit").summary().count()).isEqualTo(2L);
         assertThat(registry.get("messaging.retry.backoff").tags("bus-id", "audit-c").summary().totalAmount())
                 .isEqualTo(3000.0);
         assertThat(registry.get("messaging.retry.dropped")
-                .tags("bus-id", "audit-c", "msgType", "UA").counter().count()).isEqualTo(1.0);
+                .tags("bus-id", "audit-c", "slot", "audit", "msgType", "UA").counter().count()).isEqualTo(1.0);
     }
 
     @Test

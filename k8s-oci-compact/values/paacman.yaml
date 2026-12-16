@@ -1,5 +1,5 @@
 # Prod (OKE super-compact) overrides for k8s-compact/charts/esquire-paacman. paacMan answers the account
-# commands over the biz bus (esquire.biz); the chart's biz settings hold, so nothing for it here.
+# commands over the request-response bus (esquire.rr, slot biz); the chart's biz settings hold, so nothing for it here.
 image:
   repository: ghcr.io/mir0n-pro/esquire.paacman
   # tag injected by oke-up.bat (--set image.tag=%image_tag%) -- single release tag for the whole stack.

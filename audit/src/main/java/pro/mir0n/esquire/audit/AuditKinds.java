@@ -12,11 +12,17 @@
  *                   sub-entity / parameter / auth kinds use the named EsqConstants.
  * 06/18/2026 mir0n  self-contained: the statement-key names (the audit *_log data) live here now, not in the
  *                   (now generic) SQL store. This + the *_log SQL resources are the audit director's data.
+ * 12/10/2026 mir0n  v2.0.5 -- ACCOUNT removed; all(storage, bizFamilyKeys): a kind in a biz family maps to that
+ *                   family's statement key
+ * 12/13/2026 mir0n  v2.0.5 -- all(storage): the statement key of a biz family comes from the biz module's
+ *                   auditKey()
  */
 package pro.mir0n.esquire.audit;
 
 import pro.mir0n.esquire.backend.dto.EsqObjectKind;
 import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
+import pro.mir0n.esquire.backend.biz.BizLogic;
+import pro.mir0n.esquire.backend.biz.IEsqBiz;
 import pro.mir0n.esquire.common.EsqConstants;
 
 import java.util.HashMap;
@@ -32,18 +38,22 @@ public final class AuditKinds {
     public static final String PERSON  = "person";
     public static final String ADDRESS = "address";
     public static final String USR_PAR = "usrPar";
-    public static final String ACCOUNT = "account";
     public static final String AUTH    = "auth";
 
     private AuditKinds() {
     }
 
-    /** The complete audit kind -> statement-key map (requires the kind dictionary to be loaded). */
+    /** The complete audit kind -> statement-key map (requires the kind dictionary loaded and the biz module started). */
     public static Map<Integer, String> all(EsqObjectKindStorage storage) {
+        IEsqBiz biz = BizLogic.getInstance().getBiz();
         Map<Integer, String> ret = new HashMap<>();
         for (EsqObjectKind k : storage.getAll()) {
-            if (k.isAcct()) {
-                ret.put(k.getId(), ACCOUNT);
+            String familyKey = null;
+            if (k.getBizFamily() != null) {
+                familyKey = biz.auditKey(k.getBizFamily());
+            }
+            if (familyKey != null) {
+                ret.put(k.getId(), familyKey);
             } else if (k.isUsr()) {
                 ret.put(k.getId(), USER);
             } else if (k.isOrg()) {

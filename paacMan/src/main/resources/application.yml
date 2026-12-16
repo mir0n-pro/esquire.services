@@ -29,7 +29,7 @@ paacman:
         - slot-id: audit
           x-rod:
             rod-class: pro.mir0n.dataKeep.keep.XRodInProcessKeep
-            director: pro.mir0n.esquire.audit.AuditKeepDirector
+            director: pro.mir0n.esquire.pacMan.PacKeepDirector
             receiver-pool:
               size: ${AUDIT_POOL_SIZE:4}
               mode: ${AUDIT_POOL_MODE:platform}   # platform | virtual | virtual-per-task
@@ -44,6 +44,9 @@ paacman:
               hikari:
                 maximum-pool-size: ${DB_DATAKEEP_POOL_SIZE:2}
 esquire:
+  # the domain behind the kinds file's biz families: the class of the one biz module (common's IEsqBiz)
+  biz:
+    module: pro.mir0n.esquire.pacMan.PacBiz
   # Observability umbrella (v1.2.11 O1/O2) via common.ObservabilityConfig: ONE master switch gates BOTH
   # tracing and metrics -- a service never has one without the other. Off by default = zero cost; the
   # collector endpoint + sampling ratio are set per environment (compose / k8s).
@@ -106,7 +109,7 @@ herald:
   # pool runs the requests -- its size and mode bound how many are served at once.
   biz-bus:
     messaging-bus:
-      bus-id: ${BIZ_BUS_ID:esquire.biz}
+      bus-id: ${RR_BUS_ID:esquire.rr}
       slot-id: ${BIZ_SLOT_ID:biz}
       role: SERVER
       x-rod:

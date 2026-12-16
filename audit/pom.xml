@@ -16,7 +16,7 @@
     <url/>
 
     <name>esquire-audit</name>
-    <description>esquire-audit -- the audit specialization of the keep: AuditKeepDirector (kind -> *_log repository), AuditBusBridge (transactional publish), AuditLogWriter / AuditLogSql / AuditKinds, and the in-process XRodLogDb pod. Built on herald-datakeep.</description>
+    <description>esquire-audit -- the audit specialization of the keep: AuditKeepDirector (kind -> *_log repository), AuditLogWriter / AuditLogSql / AuditKinds, and the in-process XRodLogDb pod. Built on herald-datakeep.</description>
 
     <dependencies>
         <dependency>
@@ -29,14 +29,19 @@
             <artifactId>esquire-common</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- common's biz interface names the EntityManager; the audit itself has no JPA -->
+        <dependency>
+            <groupId>jakarta.persistence</groupId>
+            <artifactId>jakarta.persistence-api</artifactId>
+            <version>3.1.0</version>
+        </dependency>
         <dependency>
             <groupId>pro.mir0n</groupId>
             <artifactId>herald-messaging</artifactId>
             <version>${herald.version}</version>
         </dependency>
 
-        <!-- AuditLogWriter uses NamedParameterJdbcTemplate; XRodLogDb opens its OWN HikariDataSource;
-             AuditBusBridge uses Spring TransactionSynchronization. starter-jdbc brings spring-jdbc +
+        <!-- AuditLogWriter uses NamedParameterJdbcTemplate; XRodLogDb opens its OWN HikariDataSource. starter-jdbc brings spring-jdbc +
              spring-tx + HikariCP + (transitively) spring-context + spring-boot-autoconfigure for the
              @ConditionalOnProperty / @Component on AuditKeepDirector. -->
         <dependency>

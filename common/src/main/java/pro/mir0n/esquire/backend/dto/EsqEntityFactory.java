@@ -2,7 +2,7 @@
  *  Esquire frameworks (tm)
  *  common library
  *
- *  Copyright(c) 2001, 2025 mir0n&co www.mir0n.me
+ *  Copyright(c) 2001, 2026 mir0n&co www.mir0n.pro
  *  mailto:mir0n.the.programmer@gmail.com
  *
  *  History:
@@ -13,11 +13,15 @@
  * 02/13/2026 mir0n  use EsqEntityJpa for children
  * 02/28/2026 mir0n  createUser() added with person/address/address2 subentity params
  *                   createEntity() passes null for subentity params
+ * 12/10/2026 mir0n  v2.0.5 -- install(factory), a protected constructor, itSelf volatile; the account branch out of
+ *                   createEntity()
+ * 12/13/2026 mir0n  v2.0.5 -- install() removed, the constructor private, itSelf final; createEntity() takes a kind
+ *                   that is not org or usr from BizLogic's module
  */
 
 package pro.mir0n.esquire.backend.dto;
 
-import pro.mir0n.esquire.backend.dto.entity.EsqAcct;
+import pro.mir0n.esquire.backend.biz.BizLogic;
 import pro.mir0n.esquire.backend.dto.entity.EsqOrg;
 import pro.mir0n.esquire.backend.dto.entity.EsqUsr;
 import pro.mir0n.esquire.backend.jpa.EsqEntityJpa;
@@ -35,16 +39,18 @@ public class EsqEntityFactory {
          return itSelf;
      }
 
+    private EsqEntityFactory() {
+    }
+
     public EsqEntity createEntity (int kind ) {
         EsqObjectKind eek = EsqObjectKindStorage.getInstance().get(kind);
         EsqEntity ret = null;
-        //todo
         if (eek.isOrg()) {
             ret = new EsqOrg();
         } else if (eek.isUsr()) {
             ret = new EsqUsr();
-        } else if (eek.isAcct()) {
-            ret = new EsqAcct();
+        } else {
+            ret = BizLogic.getInstance().getBiz().createEntity(kind);
         }
         return ret;
      }

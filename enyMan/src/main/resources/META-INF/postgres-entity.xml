@@ -46,19 +46,6 @@
         </query>
     </named-native-query>
 
-    <named-native-query name="EsqUsrJpa.userAccts" result-set-mapping="EsqAcctJpaMapping">
-        <query>
- SELECT acc_pk
-    ,acc_id
-    ,acc_et_pk
-    ,acc_desc
- FROM esq_account
- JOIN esq_entity_path ON ep_pk = acc_pk
- WHERE acc_usr_pk = CAST(:id AS bigint)
-   AND ep_path LIKE :rootPath || '%'
-        </query>
-    </named-native-query>
-
     <named-native-query name="EsqOrgJpa.detailOrgForUpdate" result-set-mapping="EsqOrgJpaMapping">
         <query>
  SELECT org_pk AS "pk"
@@ -145,6 +132,20 @@
     ,org_req_id = :requestId
     ,org_uid = :uid
  WHERE org_pk = CAST(:id AS bigint)
+        </query>
+    </named-native-query>
+
+    <!-- The parent of a biz entity CREATE, scoped to the caller's rootPath: a parentId outside it returns null,
+         and BizService.createBiz throws ResourceNotFoundException, as the org and usr creates do. -->
+    <named-native-query name="EsqOrgJpa.bizPath">
+        <query>
+ SELECT ep_path FROM esq_entity_path WHERE ep_pk = CAST(:parentId AS bigint) AND ep_path LIKE :rootPath || '%'
+        </query>
+    </named-native-query>
+
+    <named-native-query name="EsqOrgJpa.insertBizPath">
+        <query>
+ INSERT INTO esq_entity_path (ep_pk, ep_et_pk, ep_path) VALUES (CAST(:pk AS bigint), :kind, :path)
         </query>
     </named-native-query>
 
@@ -405,37 +406,6 @@ VALUES (CAST(:id AS bigint), :kind, CAST(:adPk AS bigint), CAST(:bizAdPk AS bigi
         </query>
     </named-native-query>
 
-    <!-- Parents-first ordering for the EVENT_UPDATE_PATH broadcast, so bizTree applies the user
-         before the accounts that derive their tree_path from it. This is an EQUALITY select (a
-         regular user and all their accounts share the one ep_path value), so every row has the same
-         ep_path - the secondary ep_path key the ORG sibling below uses would order nothing here, so
-         it is omitted. ep_et_pk alone is exact: kinds are numbered in tree order (user 34/36,
-         account 50/52/54), so the user's lower kind sorts ahead of its accounts. Ties among sibling
-         accounts (equal kind) are harmless - an account derives only from its user, never from
-         another account. -->
-    <named-native-query name="EsqUsrJpa.listMovedPaths" result-set-mapping="EsqEntityPathRaw">
-        <query>
- SELECT ep.ep_pk, ep.ep_et_pk, ep.ep_path, ep.ep_change_no, COALESCE(o.org_change_no, u.usr_change_no, a.acc_change_no) AS entity_change_no FROM esq_entity_path ep LEFT JOIN esq_org o ON o.org_pk = ep.ep_pk LEFT JOIN esq_user u ON u.usr_pk = ep.ep_pk LEFT JOIN esq_account a ON a.acc_pk = ep.ep_pk WHERE ep.ep_path = :newPath ORDER BY ep.ep_et_pk
-        </query>
-    </named-native-query>
-
-    <!-- Parents-first ordering for the EVENT_UPDATE_PATH broadcast, so bizTree applies a parent
-         before the children that derive their tree_path from it. Kinds are numbered in tree order
-         (org 20, admin 30/32, user 34/36, account 50/52/54) and a child's kind is always at least
-         its parent's, so ep_et_pk first puts each parent's kind group ahead of its children. That
-         breaks the parent-only tie (an admin shares its org's ep_path, an account its user's).
-         ep_path second orders org-under-org: a parent org's path is a prefix of its descendants',
-         so the prefix sorts a parent ahead of its descendants. Plain columns, no function.
-         Optimization option (DBA / DB developer): if this query ever needs speeding up on very
-         large trees, materialize an EP_TREE_LEVEL column (segment count, i.e. number of dots in
-         ep_path, maintained when ep_path is written) and ORDER BY ep_et_pk, ep_tree_level with a
-         supporting index. Not needed at the current scale (the result set is one moved subtree). -->
-    <named-native-query name="EsqOrgJpa.listMovedPaths" result-set-mapping="EsqEntityPathRaw">
-        <query>
- SELECT ep.ep_pk, ep.ep_et_pk, ep.ep_path, ep.ep_change_no, COALESCE(o.org_change_no, u.usr_change_no, a.acc_change_no) AS entity_change_no FROM esq_entity_path ep LEFT JOIN esq_org o ON o.org_pk = ep.ep_pk LEFT JOIN esq_user u ON u.usr_pk = ep.ep_pk LEFT JOIN esq_account a ON a.acc_pk = ep.ep_pk WHERE ep.ep_path LIKE :newPath || '%' ORDER BY ep.ep_et_pk, ep.ep_path
-        </query>
-    </named-native-query>
-
     <named-native-query name="EsqOrgJpa.moveOrgPaths">
         <query>
  UPDATE esq_entity_path
@@ -469,12 +439,6 @@ VALUES (CAST(:id AS bigint), :kind, CAST(:adPk AS bigint), CAST(:bizAdPk AS bigi
     <named-native-query name="EsqUsrJpa.moveAdminPath">
         <query>
  UPDATE esq_entity_path SET ep_path = :newPath, ep_change_no = ep_change_no + 1 WHERE ep_pk = CAST(:id AS bigint)
-        </query>
-    </named-native-query>
-
-    <named-native-query name="EsqUsrJpa.listAdminMovedPath" result-set-mapping="EsqEntityPathRaw">
-        <query>
- SELECT ep.ep_pk, ep.ep_et_pk, ep.ep_path, ep.ep_change_no, COALESCE(o.org_change_no, u.usr_change_no, a.acc_change_no) AS entity_change_no FROM esq_entity_path ep LEFT JOIN esq_org o ON o.org_pk = ep.ep_pk LEFT JOIN esq_user u ON u.usr_pk = ep.ep_pk LEFT JOIN esq_account a ON a.acc_pk = ep.ep_pk WHERE ep.ep_pk = CAST(:id AS bigint)
         </query>
     </named-native-query>
 
@@ -517,15 +481,6 @@ VALUES (CAST(:id AS bigint), :kind, CAST(:adPk AS bigint), CAST(:bizAdPk AS bigi
             <field-result name="parentId" column="org_org_pk"/>
             <field-result name="systemFlg" column="org_system_flg"/>
             <field-result name="changeNo" column="org_change_no"/>
-        </entity-result>
-    </sql-result-set-mapping>
-
-    <sql-result-set-mapping name="EsqAcctJpaMapping">
-        <entity-result entity-class="pro.mir0n.esquire.backend.jpa.entity.EsqAcctJpa">
-            <field-result name="id" column="acc_pk"/>
-            <field-result name="name" column="acc_id"/>
-            <field-result name="kind" column="acc_et_pk"/>
-            <field-result name="desc" column="acc_desc"/>
         </entity-result>
     </sql-result-set-mapping>
 
@@ -583,130 +538,6 @@ VALUES (CAST(:id AS bigint), :kind, CAST(:adPk AS bigint), CAST(:bizAdPk AS bigi
         </entity-result>
     </sql-result-set-mapping>
 
-    <!--
-        Subtree queries: FK-based traversal of the natural entity tree.
-        Independent from biztree cache; rootPath scoping via JOIN to esq_entity_path
-        only for authorization, not for traversal. Result ordering: leaves-first
-        (accounts, then users, then sub-orgs, then seed) via level DESC, so callers
-        iterating the response can delete bottom-up without reordering.
-    -->
-
-    <named-native-query name="EsqSubtreeRow.subtreeFromOrg" result-set-mapping="EsqSubtreeRowMapping">
-        <query><![CDATA[
- WITH RECURSIVE org_subtree AS (
-     SELECT o.org_pk     AS pk
-          , o.org_et_pk  AS kind
-          , o.org_name   AS name
-          , o.org_desc   AS d
-          , o.org_org_pk AS parent_pk
-          , p.ep_path    AS path_str
-          , 1            AS lvl
-       FROM esq_org o
-       JOIN esq_entity_path p ON p.ep_pk = o.org_pk
-      WHERE o.org_pk = CAST(:seedId AS bigint)
-        AND p.ep_path LIKE :rootPath || '%'
-     UNION ALL
-     SELECT o.org_pk
-          , o.org_et_pk
-          , o.org_name
-          , o.org_desc
-          , o.org_org_pk
-          , p.ep_path
-          , t.lvl + 1
-       FROM esq_org o
-       JOIN esq_entity_path p ON p.ep_pk = o.org_pk
-       JOIN org_subtree t ON o.org_org_pk = t.pk
-      WHERE p.ep_path LIKE :rootPath || '%'
- )
- SELECT CAST(pk AS TEXT)        AS id
-      , pk                      AS entity_id
-      , kind                    AS kind
-      , name                    AS name
-      , d                       AS "desc"
-      , CAST(parent_pk AS TEXT) AS parent_id
-      , lvl                     AS lvl
-      , path_str                AS entity_path
-   FROM org_subtree
- UNION ALL
- SELECT CAST(u.usr_pk AS TEXT)
-      , u.usr_pk
-      , u.usr_et_pk
-      , u.usr_name
-      , u.usr_desc
-      , CAST(u.usr_org_pk AS TEXT)
-      , t.lvl + 1
-      , p.ep_path
-   FROM esq_user u
-   JOIN esq_entity_path p ON p.ep_pk = u.usr_pk
-   JOIN org_subtree t      ON u.usr_org_pk = t.pk
-  WHERE p.ep_path LIKE :rootPath || '%'
-    AND u.usr_deleted_flg = 'N'
- UNION ALL
- SELECT CAST(a.acc_pk AS TEXT)
-      , a.acc_pk
-      , a.acc_et_pk
-      , a.acc_id
-      , a.acc_desc
-      , CAST(a.acc_usr_pk AS TEXT)
-      , t.lvl + 2
-      , p.ep_path
-   FROM esq_account a
-   JOIN esq_user u         ON a.acc_usr_pk = u.usr_pk
-   JOIN esq_entity_path p  ON p.ep_pk = a.acc_pk
-   JOIN org_subtree t      ON u.usr_org_pk = t.pk
-  WHERE p.ep_path LIKE :rootPath || '%'
- ORDER BY lvl DESC, parent_id NULLS LAST
-        ]]></query>
-    </named-native-query>
-
-    <named-native-query name="EsqSubtreeRow.subtreeFromUsr" result-set-mapping="EsqSubtreeRowMapping">
-        <query><![CDATA[
- SELECT CAST(u.usr_pk AS TEXT) AS id
-      , u.usr_pk               AS entity_id
-      , u.usr_et_pk            AS kind
-      , u.usr_name             AS name
-      , u.usr_desc             AS "desc"
-      , CAST(u.usr_org_pk AS TEXT) AS parent_id
-      , 1                      AS lvl
-      , p.ep_path              AS entity_path
-   FROM esq_user u
-   JOIN esq_entity_path p ON p.ep_pk = u.usr_pk
-  WHERE u.usr_pk = CAST(:seedId AS bigint)
-    AND p.ep_path LIKE :rootPath || '%'
- UNION ALL
- SELECT CAST(a.acc_pk AS TEXT)
-      , a.acc_pk
-      , a.acc_et_pk
-      , a.acc_id
-      , a.acc_desc
-      , CAST(a.acc_usr_pk AS TEXT)
-      , 2
-      , p.ep_path
-   FROM esq_account a
-   JOIN esq_entity_path p ON p.ep_pk = a.acc_pk
-  WHERE a.acc_usr_pk = CAST(:seedId AS bigint)
-    AND p.ep_path LIKE :rootPath || '%'
- ORDER BY lvl DESC, parent_id NULLS LAST
-        ]]></query>
-    </named-native-query>
-
-    <named-native-query name="EsqSubtreeRow.subtreeFromAcct" result-set-mapping="EsqSubtreeRowMapping">
-        <query><![CDATA[
- SELECT CAST(a.acc_pk AS TEXT) AS id
-      , a.acc_pk               AS entity_id
-      , a.acc_et_pk            AS kind
-      , a.acc_id               AS name
-      , a.acc_desc             AS "desc"
-      , CAST(a.acc_usr_pk AS TEXT) AS parent_id
-      , 1                      AS lvl
-      , p.ep_path              AS entity_path
-   FROM esq_account a
-   JOIN esq_entity_path p ON p.ep_pk = a.acc_pk
-  WHERE a.acc_pk = CAST(:seedId AS bigint)
-    AND p.ep_path LIKE :rootPath || '%'
-        ]]></query>
-    </named-native-query>
-
     <sql-result-set-mapping name="EsqSubtreeRowMapping">
         <entity-result entity-class="pro.mir0n.esquire.enyMan.jpa.EsqSubtreeRow">
             <field-result name="id" column="id"/>
@@ -719,5 +550,28 @@ VALUES (CAST(:id AS bigint), :kind, CAST(:adPk AS bigint), CAST(:bizAdPk AS bigi
             <field-result name="entityPath" column="entity_path"/>
         </entity-result>
     </sql-result-set-mapping>
+
+    <!-- Move-queue worker (v1.2.6 Goal 3): read and rewrite ep_path on the entity's own
+         row. ep_pk is globally unique across kinds so kind is not required. -->
+    <named-native-query name="EsqOrgJpa.pathFor">
+        <query>
+ SELECT ep_path FROM esq_entity_path WHERE ep_pk = CAST(:id AS bigint)
+        </query>
+    </named-native-query>
+
+    <named-native-query name="EsqOrgJpa.updatePath">
+        <query>
+ UPDATE esq_entity_path SET ep_path = :path, ep_change_no = ep_change_no + 1 WHERE ep_pk = CAST(:id AS bigint)
+        </query>
+    </named-native-query>
+
+    <!-- Read the path change number back after updatePath raised it inline. The path table is not read
+         for update per row (the move takes ONE global lock on the root row), so the number is not known
+         in Java before the write: it is raised in the statement and read back here. -->
+    <named-native-query name="EsqOrgJpa.pathChangeNoFor">
+        <query>
+ SELECT ep_change_no FROM esq_entity_path WHERE ep_pk = CAST(:id AS bigint)
+        </query>
+    </named-native-query>
 
 </entity-mappings>

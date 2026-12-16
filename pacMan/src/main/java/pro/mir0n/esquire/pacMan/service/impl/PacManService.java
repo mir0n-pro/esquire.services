@@ -67,6 +67,8 @@
  * 08/26/2026 mir0n  every esquireCommandSave publishes an UPDATE -- isBroadcastableUpdate removed
  * 10/19/2026 mir0n  v2.0.1 -- esquireCommandSave / esquireCommandDelete: the roles parameter removed; the admin
  *                   permissions come from RequestContextUtils.getRoles()
+ * 12/10/2026 mir0n  v2.0.5 -- PacKinds.isAcct() in place of isAcct(); EsqAcctJpa from pacMan.lib
+ * 12/13/2026 mir0n  v2.0.5 -- ICommitBridge (herald-messaging) in place of AuditBusBridge
  */
 
 package pro.mir0n.esquire.pacMan.service.impl;
@@ -77,15 +79,16 @@ import jakarta.persistence.FlushModeType;
 import java.util.*;
 
 import pro.mir0n.esquire.backend.o11y.EsqTraced;
+import pro.mir0n.esquire.pacMan.PacKinds;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.LoggerFactory;
 import pro.mir0n.esquire.backend.dto.*;
 import pro.mir0n.esquire.backend.dto.access.EsqPermission;
 import pro.mir0n.esquire.backend.error.PermissionDeniedException;
 import pro.mir0n.esquire.backend.jpa.*;
-import pro.mir0n.esquire.backend.jpa.entity.EsqAcctJpa;
+import pro.mir0n.esquire.pacMan.jpa.entity.EsqAcctJpa;
 import pro.mir0n.messaging.RodEvent;
-import pro.mir0n.esquire.audit.AuditBusBridge;
+import pro.mir0n.messaging.bridge.ICommitBridge;
 import pro.mir0n.esquire.backend.service.EntityFieldUtils;
 import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 import pro.mir0n.esquire.backend.storage.EsqRolesStorage;
@@ -115,7 +118,7 @@ public class PacManService  implements IPacManService {
     private final EntityManager em;
     private final EntityBusAdapter broadcastPublisher;
     private final EsqAcctTransactionRepository acctTrxRepo;
-    private final AuditBusBridge audit;   // audit: account UPDATE / DELETE
+    private final ICommitBridge audit;   // audit: account UPDATE / DELETE
 
     // Test House subtree path prefix. Accounts whose ep_path starts with this
     // prefix sit inside the seeded Test House (org_pk=14) and are recognized
@@ -136,7 +139,7 @@ public class PacManService  implements IPacManService {
         devLog.debug("srvc: esquireCommand: kind:{}, id:{}, cmd:{}, rootPath:{}",  kind, id, cmd, rootPath);
 
         EsqObjectKind eek = EsqObjectKindStorage.getInstance().get(kind);
-        if (!eek.isAcct()) {
+        if (!PacKinds.isAcct(eek)) {
             throw new ResourceNotFoundException("esquireCommand", "kind", String.valueOf(kind));
         }
 
@@ -160,7 +163,7 @@ public class PacManService  implements IPacManService {
 //        devLog.debug("srvc: esquireCommandSave: kind:{}, id:{}, cmd:{}, rootPath:{}, uid:{}", kind, id, cmd, rootPath, uid);
         EsqObjectKind eek = EsqObjectKindStorage.getInstance().get(kind);
         int k = eek.getId();
-        if (!eek.isAcct()) {
+        if (!PacKinds.isAcct(eek)) {
             throw new ResourceNotFoundException("esquireCommandSave", "kind", String.valueOf(kind));
         }
 
@@ -246,7 +249,7 @@ public class PacManService  implements IPacManService {
 
         EsqObjectKind eek = EsqObjectKindStorage.getInstance().get(kind);
         int k = eek.getId();
-        if (!eek.isAcct()) {
+        if (!PacKinds.isAcct(eek)) {
             throw new ResourceNotFoundException("esquireCommandDelete", "kind", String.valueOf(kind));
         }
 

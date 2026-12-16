@@ -12,16 +12,19 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.MDC;
 import org.springframework.transaction.support.TransactionTemplate;
+import pro.mir0n.esquire.backend.biz.BizLogic;
 import pro.mir0n.esquire.backend.dto.EsqObjectKind;
 import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 import pro.mir0n.esquire.common.EsqConstants;
 import pro.mir0n.messaging.BusConstants;
-import pro.mir0n.esquire.audit.AuditBusBridge;
+import pro.mir0n.esquire.backend.service.EsqEventContext;
+import pro.mir0n.messaging.bridge.CommitBridge;
 import pro.mir0n.messaging.IXRod;
 import pro.mir0n.messaging.xrod.impl.XRodDisabled;
 import pro.mir0n.esquire.enyMan.jpa.EntityPathLookup;
 import pro.mir0n.esquire.enyMan.jpa.EsqEntityDictionaryRepository;
 import pro.mir0n.esquire.enyMan.jpa.EsqOrgRepository;
+import pro.mir0n.esquire.backend.biz.IEsqBiz;
 import pro.mir0n.esquire.enyMan.jpa.EsqUsrRepository;
 import pro.mir0n.esquire.enyMan.messaging.EntityBusAdapter;
 
@@ -54,7 +57,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class MoveQueueManagerTest {
 
-    /** A disabled x-Rod stand-in: the OFF rod -- AuditBusBridge.post() skips it (isEnabled() is false). */
+    /** A disabled x-Rod stand-in: the OFF rod -- CommitBridge.post() skips it (isEnabled() is false). */
     private static IXRod noopRod() {
         return new XRodDisabled();
     }
@@ -62,6 +65,7 @@ class MoveQueueManagerTest {
     @Mock private EsqEntityDictionaryRepository dictRepo;
     @Mock private EsqOrgRepository orgRepo;
     @Mock private EsqUsrRepository usrRepo;
+    @Mock private IEsqBiz biz;
     @Mock private TransactionTemplate txTemplate;
     @Mock private EntityManager em;
     @Mock private EntityBusAdapter publisher;
@@ -74,16 +78,22 @@ class MoveQueueManagerTest {
         EsqObjectKindStorage oks = EsqObjectKindStorage.getInstance();
         // acct kind (path-parent-only): ep_path equals parent USR path
         oks.init(new EsqObjectKind(50, "clAcct", "Client Account", "clAccts", "Test acct",
-                false, false, true, "", false, false, "", null, null, null, false));
+                false, false, "", false, false, "", null, null, null, false, true, "acct"));
         // org kind (not path-parent-only): ep_path = parent + ownId + "."
         oks.init(new EsqObjectKind(20, "org", "Org", "orgs", "Test org",
-                true, false, false, "", false, false, "", null, null, null, false));
+                true, false, "", false, false, "", null, null, null, false, false, null));
+    }
+
+    @AfterEach
+    void stopBiz() {
+        BizLogic.getInstance().stop();
     }
 
     @BeforeEach
     void setUp() {
+        BizLogic.getInstance().start(biz);
         manager = new MoveQueueManager(dictRepo, orgRepo, usrRepo, txTemplate, em,
-                publisher, pathLookup, new AuditBusBridge(noopRod()), 16, 0, 0);
+                publisher, pathLookup, new CommitBridge(noopRod(), BusConstants.MSG_TYPE_AUDIT, new EsqEventContext()), 16, 0, 0);
         // Do not call manager.start() -- we want to invoke process() directly without
         // racing the daemon worker thread. The rig is constructed but unstarted.
     }
@@ -150,7 +160,7 @@ class MoveQueueManagerTest {
         // A manager with a 500ms grace: after a move drains, inMove() must stay true within the window so a
         // CREATE landing just behind the move is still caught (the grace=0 manager reads false at this same point).
         MoveQueueManager graced = new MoveQueueManager(dictRepo, orgRepo, usrRepo, txTemplate, em,
-                publisher, pathLookup, new AuditBusBridge(noopRod()), 16, 0, 500);
+                publisher, pathLookup, new CommitBridge(noopRod(), BusConstants.MSG_TYPE_AUDIT, new EsqEventContext()), 16, 0, 500);
         graced.start();
         try {
             assertThat(graced.inMove()).as("nothing moved yet -> grace not open").isFalse();

@@ -20,6 +20,7 @@
  * 06/04/2026 mir0n  esquireCommand / Save / Delete: rootPath + uid params removed (read from request context)
  * 08/11/2026 mir0n  v1.2.12 -- esquireCommandDelete returns the delete's change number
  * 10/19/2026 mir0n  v2.0.1 -- esquireCommandSave / esquireCommandDelete: the roles parameter removed
+ * 12/10/2026 mir0n  v2.0.5 -- KIND_CL_ACCT, KIND_MR_ACCT and KIND_P_ACCT removed (PacKinds)
  */
 
 package pro.mir0n.esquire.pacMan.service;
@@ -30,9 +31,6 @@ import java.util.Map;
 import pro.mir0n.esquire.backend.dto.EsqEntity;
 
 public interface IPacManService {
-    public static final int  KIND_CL_ACCT = 50; // client account
-    public static final int  KIND_MR_ACCT = 52; // merchant account
-    public static final int  KIND_P_ACCT  = 54; // paper/demo account
     public static final String  FIELD_STATUS = "status";
     public static final String  FIELD_CCY    = "ccy";
 

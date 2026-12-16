@@ -8,6 +8,7 @@
  *  History:
  * 11/27/2026 mir0n  v2.0.4 -- created: the blinkyPostern process, the side gate of the blinky app; the bus health
  *                   on /actuator/health, kept out of the readiness group
+ * 12/09/2026 mir0n  v2.0.5 -- the bus keys add rr-claims
  */
 package pro.mir0n.esquire.blinkyPostern;
 
@@ -58,7 +59,8 @@ public class BlinkyPosternApplication {
         public void onApplicationEvent(ApplicationEvent event) {
             MessagingBus bus = MessagingBus.getInstance();
             if (event instanceof ApplicationEnvironmentPreparedEvent e) {
-                bus.init(e.getEnvironment(), new String[]{EsqConstants.BUS_KEY_BIZ, EsqConstants.BUS_KEY_CLAIMS});
+                bus.init(e.getEnvironment(), new String[]{EsqConstants.BUS_KEY_BIZ, EsqConstants.BUS_KEY_CLAIMS,
+                        EsqConstants.BUS_KEY_RR_CLAIMS});
                 devLog.debug("MessagingBus initiated (rods built, paused)");
             } else if (event instanceof ApplicationReadyEvent e) {
                 bus.start();

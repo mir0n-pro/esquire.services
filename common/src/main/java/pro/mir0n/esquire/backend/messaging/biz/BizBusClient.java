@@ -13,6 +13,8 @@
  * 11/29/2026 mir0n  v2.0.4 -- moved from gateway.bus to common backend.messaging.biz: a plain class built by each
  *                   service's @Bean -- constructor (timeoutSeconds, maxPending, sweepMs, ObjectProvider<Tracer>),
  *                   start() / stop() in place of @PostConstruct / @PreDestroy
+ * 12/09/2026 mir0n  v2.0.5 -- the constructor takes the bus key (busKey, timeoutSeconds, maxPending, sweepMs,
+ *                   ObjectProvider<Tracer>); the sweep thread and the error texts name the bus key
  */
 
 package pro.mir0n.esquire.backend.messaging.biz;
@@ -42,7 +44,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 /**
- * The CLIENT end of the biz bus: posts a command and hands back a Mono that completes with the answer. No thread waits -- the command's correlation id sits in a map until the
+ * The CLIENT end of a request-response bus, on the bus key it is given: posts a command and hands back a Mono that completes with the answer. No thread waits -- the command's correlation id sits in a map until the
  * answer with that correlation id arrives or its deadline passes.
  */
 public class BizBusClient {
@@ -52,16 +54,19 @@ public class BizBusClient {
 
     private record Pending(Sinks.One<RodEvent> sink, long deadline) {}
 
+    private final String busKey;
     private final long timeoutMs;
     private final int maxPending;
     private final long sweepMs;
     private final Map<String, Pending> pending = new ConcurrentHashMap<>();
-    private final ScheduledExecutorService sweeper = Executors.newSingleThreadScheduledExecutor(
-            r -> new Thread(r, "biz-bus-sweep"));
+    private final ScheduledExecutorService sweeper;
     private final ObjectProvider<Tracer> tracerProvider;
     private IXRod rod;
 
-    public BizBusClient(long timeoutSeconds, int maxPending, long sweepMs, ObjectProvider<Tracer> tracerProvider) {
+    public BizBusClient(String busKey, long timeoutSeconds, int maxPending, long sweepMs,
+                        ObjectProvider<Tracer> tracerProvider) {
+        this.busKey = busKey;
+        this.sweeper = Executors.newSingleThreadScheduledExecutor(r -> new Thread(r, busKey + "-sweep"));
         this.timeoutMs = TimeUnit.SECONDS.toMillis(timeoutSeconds);
         this.maxPending = maxPending;
         this.sweepMs = sweepMs;
@@ -69,7 +74,7 @@ public class BizBusClient {
     }
 
     public void start() {
-        attach(MessagingBus.getInstance().getXRod(EsqConstants.BUS_KEY_BIZ));
+        attach(MessagingBus.getInstance().getXRod(busKey));
         sweeper.scheduleWithFixedDelay(this::sweep, sweepMs, sweepMs, TimeUnit.MILLISECONDS);
     }
 
@@ -87,16 +92,16 @@ public class BizBusClient {
         Mono<RodEvent> ret;
         String key = command.correlationId();
         if (rod.health() == TransportHealth.DOWN) {
-            ret = Mono.error(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "biz bus is down"));
+            ret = Mono.error(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, busKey + " is down"));
         } else if (pending.size() >= maxPending) {
             ret = Mono.error(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "biz bus: too many commands waiting for an answer"));
+                    busKey + ": too many commands waiting for an answer"));
         } else {
             Pending entry = new Pending(Sinks.one(), System.currentTimeMillis() + timeoutMs);
             //xxx: into the map BEFORE the send -- a fast answer must find its correlation id
             if (pending.putIfAbsent(key, entry) != null) {
                 ret = Mono.error(new ResponseStatusException(HttpStatus.CONFLICT,
-                        "biz bus: a command with this correlation id is already waiting: " + key));
+                        busKey + ": a command with this correlation id is already waiting: " + key));
             } else {
                 try {
                     transmit(command, span);
@@ -109,7 +114,7 @@ public class BizBusClient {
                 } catch (Exception e) {
                     pending.remove(key, entry);
                     ret = Mono.error(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                            "biz bus: the command was not sent", e));
+                            busKey + ": the command was not sent", e));
                 }
             }
         }
@@ -148,7 +153,7 @@ public class BizBusClient {
         for (Map.Entry<String, Pending> en : pending.entrySet()) {
             Pending p = en.getValue();
             if (p.deadline() < now && pending.remove(en.getKey(), p)) {
-                p.sink().tryEmitError(new TimeoutException("biz bus: no answer within " + timeoutMs + "ms"));
+                p.sink().tryEmitError(new TimeoutException(busKey + ": no answer within " + timeoutMs + "ms"));
             }
         }
     }

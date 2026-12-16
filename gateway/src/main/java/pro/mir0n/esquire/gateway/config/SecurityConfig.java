@@ -47,15 +47,23 @@
  * 11/25/2026 mir0n  v2.0.3 -- .oauth2Client() out; 
  * 11/29/2026 mir0n  v2.0.4 -- ClaimsCache, EvictionListener and WebClientUserClaimsClient from common
  *                   (backend.security.claims); the cache counts under esq.biz.gw.oauth.total
+ * 12/09/2026 mir0n  v2.0.5 -- claimsCache(Environment, ObjectMapper, ObjectProvider<Tracer>): common's ClaimsCache
+ *                   on the request-response bus, its settings read under esq.gateway.oauth; the cache-idle-ms,
+ *                   claims-uri, claims-timeout-ms and connect-timeout fields, assertOAuthWiring(), the WebClient
+ *                   building and the EvictionListener bean out
  */
 package pro.mir0n.esquire.gateway.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.micrometer.tracing.Tracer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
 import org.springframework.security.config.web.server.SecurityWebFiltersOrder;
@@ -68,46 +76,28 @@ import org.springframework.security.oauth2.jwt.NimbusReactiveJwtDecoder;
 import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder;
 import org.springframework.security.web.server.SecurityWebFilterChain;
 import org.springframework.security.web.server.context.NoOpServerSecurityContextRepository;
-import org.springframework.web.reactive.function.client.WebClient;
 import pro.mir0n.esquire.gateway.security.EsqAccessDeniedHandler;
 import pro.mir0n.esquire.gateway.security.EsqClaimsValidator;
 import pro.mir0n.esquire.backend.security.claims.ClaimsCache;
-import pro.mir0n.esquire.backend.security.claims.EvictionListener;
-import pro.mir0n.esquire.backend.security.claims.WebClientUserClaimsClient;
 import pro.mir0n.esquire.gateway.oauth.AuthenticationConverter;
 import pro.mir0n.esquire.gateway.oauth.HeaderFilter;
-import reactor.netty.http.client.HttpClient;
-import io.netty.channel.ChannelOption;
-import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.reactive.CorsConfigurationSource;
 import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 
-import java.time.Duration;
 import java.util.List;
 
 @Configuration
 @EnableWebFluxSecurity
 public class SecurityConfig {
 
-    private static final Logger log    = LoggerFactory.getLogger(SecurityConfig.class);
     private static final Logger devLog = LoggerFactory.getLogger("develop." + SecurityConfig.class.getName());
+
+    //xxx: kept out of the ClaimsCache call -- the o11y scans take every esq.* literal there for a meter name
+    private static final String CLAIMS_SETTINGS = "esq.gateway.oauth";
 
     @Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri}")
     private String jwkSetUri;
-
-    @Value("${esq.gateway.oauth.cache-idle-ms:60000}")
-    private long claimsCacheIdleMs;
-
-    @Value("${esq.gateway.oauth.claims-uri:}")
-    private String claimsUri;
-
-    @Value("${esq.gateway.oauth.claims-timeout-ms:5000}")
-    private long claimsTimeoutMs;
-
-    //xxx: keySmith is a backend like the routed services -- the claims call connects under the routes' timeout
-    @Value("${spring.cloud.gateway.httpclient.connect-timeout:2000}")
-    private int backendConnectTimeoutMs;
 
     @Bean
     public ReactiveJwtDecoder jwtDecoder() {
@@ -118,32 +108,10 @@ public class SecurityConfig {
         return ret;
     }
 
-    static void assertOAuthWiring(String claimsUri) {
-        if (claimsUri == null || claimsUri.isBlank()) {
-            log.error("OAUTH | esq.gateway.oauth.claims-uri is not set -- there is nowhere to ask for the claims");
-            throw new IllegalStateException("OAuth: esq.gateway.oauth.claims-uri is not set");
-        }
-    }
-
     @Bean(initMethod = "start", destroyMethod = "stop")
-    public ClaimsCache claimsCache() {
-        assertOAuthWiring(claimsUri);
-        HttpClient httpClient = HttpClient.create()
-                .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, backendConnectTimeoutMs)
-                .responseTimeout(Duration.ofMillis(claimsTimeoutMs));
-        WebClient webClient = WebClient.builder()
-                .clientConnector(new ReactorClientHttpConnector(httpClient))
-                .build();
-        ClaimsCache ret = new ClaimsCache(
-                new WebClientUserClaimsClient(webClient, claimsUri), claimsCacheIdleMs, "esq.biz.gw.oauth.total");
-        log.info("OAUTH | claimsUri={} cacheIdleMs={} connectTimeoutMs={} claimsTimeoutMs={}",
-                claimsUri, claimsCacheIdleMs, backendConnectTimeoutMs, claimsTimeoutMs);
-        return ret;
-    }
-
-    @Bean(initMethod = "start")
-    public EvictionListener evictionListener(ClaimsCache claimsCache) {
-        return new EvictionListener(claimsCache);
+    public ClaimsCache claimsCache(Environment environment, ObjectMapper objectMapper,
+                                   ObjectProvider<Tracer> tracerProvider) {
+        return new ClaimsCache(environment, CLAIMS_SETTINGS, objectMapper, tracerProvider, "esq.biz.gw.oauth.total");
     }
 
      //we're going to have custom SecurityWebFilterChain so spring.cloud.gateway.globalcors would not work

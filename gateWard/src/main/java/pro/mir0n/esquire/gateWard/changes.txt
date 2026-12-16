@@ -1,5 +1,13 @@
 Esquire gateWard Microservice
 
+12/13/2026 mir0n  v2.0.5 -- T8: the domain behind one biz interface, the folder by kind
+GateWardApplication
+  - v2.0.5 -- BizLogicLifecycleRegistrar added to the listeners
+
+12/09/2026 mir0n  v2.0.5 -- the claims lookup on the request-response bus
+GateWardApplication
+  - v2.0.5 -- the bus keys add rr-claims
+
 11/29/2026 mir0n  v2.0.4 -- T6: code review -- the shared code in common, the per-socket limit
 BizTreeCacheErrorAdvice
   - v2.0.4 -- the doc names backend.error.GlobalExceptionHandler

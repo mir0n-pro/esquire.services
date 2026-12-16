@@ -28,6 +28,10 @@
  *                   audit), protected so a service built on pacMan adds its own
  * 11/29/2026 mir0n  v2.0.4 -- the scan names backend.error in place of backend.exception (GlobalExceptionHandler
  *                   moved)
+ * 12/10/2026 mir0n  v2.0.5 -- @EntityScan adds pro.mir0n.esquire.pacMan.jpa.entity; PacManLib.install() after the
+ *                   kinds load
+ * 12/13/2026 mir0n  v2.0.5 -- BizLogicLifecycleRegistrar added to the listeners; PacManLib.install() removed;
+ *                   pro.mir0n.esquire.pacMan.jpa.entity out of @EntityScan
  */
 
 package pro.mir0n.esquire.pacMan;
@@ -47,6 +51,7 @@ import org.springframework.core.Ordered;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import pro.mir0n.esquire.backend.o11y.ObservabilityConfig;
+import pro.mir0n.esquire.backend.biz.BizLogicLifecycleRegistrar;
 import pro.mir0n.esquire.backend.storage.EsqEntityDictionaryStorage;
 import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 import pro.mir0n.esquire.backend.storage.EsqRolesStorage;
@@ -79,6 +84,7 @@ public class PacManApplication {
         SpringApplication app = new SpringApplication( PacManApplication.class);
         app.addListeners(new PacManApplicationStartingListener());
         app.addListeners(new PacManApplicationReadyListener());
+        app.addListeners(new BizLogicLifecycleRegistrar());
         // the bus lifecycle (build/start/close) in one call -- registered LAST so start() runs after roles load.
         app.addListeners(new MessagingBusLifecycleRegistrar());
 

@@ -1,5 +1,26 @@
 Esquire audit library
 
+12/14/2026 mir0n  v2.0.5 -- T9: the domain's queries in the domain's library; the audit bridge in Herald
+AuditBusBridge  (removed)
+  - v2.0.5 -- removed: CommitBridge in herald-messaging, messaging.bridge
+resources/META-INF/audit/postgres.xml
+  - v2.0.5 -- the statement account moved to pacMan.lib
+resources/META-INF/audit/oracle.xml
+  - v2.0.5 -- the statement account moved to pacMan.lib
+
+12/13/2026 mir0n  v2.0.5 -- T8: the domain behind one biz interface, the folder by kind
+AuditKeepDirector
+  - v2.0.5 -- no constructor argument (bizFamilyKeys removed)
+AuditKinds
+  - v2.0.5 -- all(storage): the statement key of a biz family comes from the biz module's auditKey()
+
+12/10/2026 mir0n  v2.0.5 -- pacMan.lib: the account domain out of the framework
+AuditKeepDirector
+  - v2.0.5 -- AuditKeepDirector(bizFamilyKeys); kinds() hands the biz family keys to AuditKinds.all()
+AuditKinds
+  - v2.0.5 -- ACCOUNT removed; all(storage, bizFamilyKeys): a kind in a biz family maps to that family's
+    statement key
+
 10/17/2026 mir0n  v2.0.0 -- the 2.0 line: the bus, the keep and the base libraries moved out
 (every file that imported them)
   - pro.mir0n.esquire.messaging -> pro.mir0n.messaging, pro.mir0n.esquire.dataKeep -> pro.mir0n.dataKeep,

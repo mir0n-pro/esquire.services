@@ -36,6 +36,8 @@
  *                   consumer-side via the carried traceparent (I36); alive-trace opt-in key under
  *                   esquire.observability.tracing.*.
  * 08/26/2026 mir0n  registerTransportUp registers messaging.transport.up as an Gauges, tagged bus-id
+ * 12/09/2026 mir0n  v2.0.5 -- retryBackoff(busId, slotId, backoffMs) and retryDropped(busId, slotId, msgType):
+ *                   messaging.retry.backoff and messaging.retry.dropped tagged with slot
  */
 package pro.mir0n.esquire.backend.o11y;
 
@@ -264,13 +266,14 @@ public final class EsqRodObserver implements IRodObserver {
     }
 
     @Override
-    public void retryBackoff(String busId, long backoffMs) {
-        registry.summary("messaging.retry.backoff", "bus-id", nz(busId)).record(backoffMs);
+    public void retryBackoff(String busId, String slotId, long backoffMs) {
+        registry.summary("messaging.retry.backoff", "bus-id", nz(busId), "slot", nz(slotId)).record(backoffMs);
     }
 
     @Override
-    public void retryDropped(String busId, String msgType) {
-        registry.counter("messaging.retry.dropped", "bus-id", nz(busId), "msgType", nz(msgType)).increment();
+    public void retryDropped(String busId, String slotId, String msgType) {
+        registry.counter("messaging.retry.dropped", "bus-id", nz(busId), "slot", nz(slotId), "msgType", nz(msgType))
+                .increment();
     }
 
     @Override

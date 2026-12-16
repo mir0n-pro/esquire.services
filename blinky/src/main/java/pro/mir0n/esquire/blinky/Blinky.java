@@ -12,6 +12,9 @@
  *                   client could not run. The password and the secret come from the environment or a prompt, never
  *                   the command line
  * 11/29/2026 mir0n  v2.0.4 -- the frame types from blinky.dto
+ * 12/11/2026 mir0n  v2.0.5 -- --cert / --key: the client certificate sign-in (BlinkyClient.openWithCertificate); --key
+ *                   goes with --cert only; a refused sign-in (BlinkyRefusedException) prints 'refused <status> <reason>'
+ *                   and exits 1; the wait for a close after the upgrade out
  */
 
 package pro.mir0n.esquire.blinky;
@@ -39,12 +42,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 /**
  * The blinky command line: signs in, opens the socket, sends one command per line (from a file or the input),
  * prints each answer as it comes, and closes once every command has its answer. The exit code is 0 when
- * every answer is a 2xx, 1 when one is not, 2 when the client could not run.
+ * every answer is a 2xx, 1 when one is not or the sign-in is refused, 2 when the client could not run.
  */
 @Command(name = "blinky",
         mixinStandardHelpOptions = true,
@@ -73,10 +76,19 @@ public class Blinky implements Callable<Integer> {
         @Option(names = "--client", paramLabel = "<clientId>", required = true,
                 description = "sign in as a service account: the secret from " + SECRET_ENV)
         String client;
+
+        @Option(names = "--cert", paramLabel = "<pem>", required = true,
+                description = "sign in with a client certificate (its CN is the login id), on a wss:// socket; "
+                        + "the key from --key")
+        Path certificate;
     }
 
     @ArgGroup(exclusive = true, multiplicity = "1")
     SignInOption signInOption;
+
+    @Option(names = "--key", paramLabel = "<pem>",
+            description = "the client certificate's private key, unencrypted PKCS#8 PEM (with --cert)")
+    Path key;
 
     @Option(names = "--socket", paramLabel = "<ws-url>", defaultValue = "ws://localhost:7071/socket",
             description = "the blinkyPostern socket (default: ${DEFAULT-VALUE})")
@@ -106,14 +118,11 @@ public class Blinky implements Callable<Integer> {
         int ret;
         PrintStream out = System.out;
         try {
-            BlinkySignIn signIn;
-            if (signInOption.login != null) {
-                signIn = BlinkySignIn.password(tokenUrl, signInOption.login, passwordOf(signInOption.login));
-            } else {
-                signIn = BlinkySignIn.client(tokenUrl, signInOption.client, secretOf());
-            }
             List<BlinkyCommand> commands = commandsOf(file);
-            ret = send(URI.create(socket), signIn, commands, Duration.ofSeconds(timeoutSeconds), out);
+            ret = send(open(out), commands, out);
+        } catch (BlinkyRefusedException e) {
+            out.println("refused " + e.getStatus() + " " + e.getReason());
+            ret = 1;
         } catch (BlinkyException e) {
             spec.commandLine().getErr().println("blinky: " + e.getMessage());
             ret = 2;
@@ -133,12 +142,37 @@ public class Blinky implements Callable<Integer> {
         }
     }
 
-    private int send(URI socket, BlinkySignIn signIn, List<BlinkyCommand> commands, Duration timeout,
-                     PrintStream out) {
-        int ret = 0;
-        try (BlinkyClient client = BlinkyClient.connect(socket, signIn, timeout,
-                answer -> out.println("unmatched " + answer.text()))) {
+    private BlinkyClient open(PrintStream out) {
+        BlinkyClient ret;
+        URI socketUri = URI.create(socket);
+        Duration timeout = Duration.ofSeconds(timeoutSeconds);
+        Consumer<BlinkyAnswer> unmatched = answer -> out.println("unmatched " + answer.text());
+        if (signInOption.certificate != null) {
+            if (key == null) {
+                throw new BlinkyException("--cert needs --key, the certificate's private key");
+            }
+            ret = BlinkyClient.openWithCertificate(socketUri, BlinkyCertificate.sslContextOf(signInOption.certificate,
+                    key), timeout, unmatched);
+            out.println("open " + socket + " with the certificate " + signInOption.certificate.getFileName());
+        } else {
+            if (key != null) {
+                throw new BlinkyException("--key goes with --cert only");
+            }
+            BlinkySignIn signIn;
+            if (signInOption.login != null) {
+                signIn = BlinkySignIn.password(tokenUrl, signInOption.login, passwordOf(signInOption.login));
+            } else {
+                signIn = BlinkySignIn.client(tokenUrl, signInOption.client, secretOf());
+            }
+            ret = BlinkyClient.connect(socketUri, signIn, timeout, unmatched);
             out.println("open " + socket + " as " + signIn.getName());
+        }
+        return ret;
+    }
+
+    private int send(BlinkyClient opened, List<BlinkyCommand> commands, PrintStream out) {
+        int ret = 0;
+        try (BlinkyClient client = opened) {
             List<CompletableFuture<BlinkyAnswer>> answers = new ArrayList<>();
             for (BlinkyCommand command : commands) {
                 answers.add(client.send(command).whenComplete((answer, error) -> print(out, answer, error)));
@@ -149,17 +183,16 @@ public class Blinky implements Callable<Integer> {
                     ret = 1;
                 }
             }
-            if (commands.isEmpty() || client.closed().isDone()) {
+            if (client.closed().isDone()) {
                 ret = closedResult(client, out, ret);
             }
         }
         return ret;
     }
 
-    //xxx: a refused sign-in is a socket the postern accepted and closed at once -- wait a moment to see it
     private static int closedResult(BlinkyClient client, PrintStream out, int ret) {
         int code = ret;
-        BlinkyClosed how = client.closed().completeOnTimeout(null, 2, TimeUnit.SECONDS).join();
+        BlinkyClosed how = client.closed().getNow(null);
         if (how != null) {
             out.println("closed " + how.code() + " " + how.reason());
             if (how.code() != BlinkyClosed.NORMAL) {

@@ -36,6 +36,9 @@
  *                   entityRepository made protected for the transfer processor
  * 10/19/2026 mir0n  v2.0.1 -- esquireCommandAcct / validatePermissions: the roles parameter removed; the admin
  *                   permissions come from RequestContextUtils.getRoles()
+ * 12/10/2026 mir0n  v2.0.5 -- PacKinds.isAcct() and PacPermissions.isAcctPermitted() in place of isAcct() and
+ *                   AdminCmd.ACCT; EsqAcctJpa from pacMan.lib
+ * 12/13/2026 mir0n  v2.0.5 -- ICommitBridge (herald-messaging) in place of AuditBusBridge
  */
 
 package pro.mir0n.esquire.pacMan.acct.service;
@@ -49,11 +52,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.slf4j.LoggerFactory;
 import org.springframework.transaction.support.TransactionTemplate;
 import pro.mir0n.esquire.backend.dto.access.EsqPermission;
+import pro.mir0n.esquire.pacMan.PacKinds;
+import pro.mir0n.esquire.pacMan.PacPermissions;
 import pro.mir0n.esquire.backend.dto.EsqObjectKind;
 import pro.mir0n.esquire.backend.error.InvalidValueException;
 import pro.mir0n.esquire.backend.error.PermissionDeniedException;
 import pro.mir0n.esquire.backend.error.ResourceNotFoundException;
-import pro.mir0n.esquire.backend.jpa.entity.EsqAcctJpa;
+import pro.mir0n.esquire.pacMan.jpa.entity.EsqAcctJpa;
 import pro.mir0n.esquire.backend.service.EntityFieldUtils;
 import pro.mir0n.esquire.backend.service.RequestContextUtils;
 import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
@@ -79,7 +84,7 @@ public class AcctTransactionProcessorSingle implements IAcctTransactionProcessor
     private EsqAcctTransactionRepository transactionRepository;
     private TransactionTemplate transactionTemplate;
     private EntityManager em;
-    private pro.mir0n.esquire.audit.AuditBusBridge audit;   // audit: balance change -> account UPDATE
+    private pro.mir0n.messaging.bridge.ICommitBridge audit;   // audit: balance change -> account UPDATE
 
     /** skipValidation: For test use only -- allows bypassing status/balance/field validation. */
     public AcctTransactionSingle esquireCommandAcct(int kind, String id, AcctOperation.Code oper, Map<String, Object> fields, boolean skipValidation, String rootPath, String uid) {
@@ -134,17 +139,14 @@ public class AcctTransactionProcessorSingle implements IAcctTransactionProcessor
     protected EsqObjectKind validatePermissions(int kind) {
         EsqObjectKind eek = EsqObjectKindStorage.getInstance().get(kind);
         int k = eek.getId();
-        if (!eek.isAcct()) {
+        if (!PacKinds.isAcct(eek)) {
             throw new ResourceNotFoundException("esquireCommandAcct", "kind", String.valueOf(kind));
         }
 
         Map<Integer, EsqPermission> permissions = EsqRolesStorage.getInstance().findAdminPermissions(RequestContextUtils.getRoles());
         boolean permitted = false;
         if (permissions != null) {
-            permitted = EsqRolesStorage.getInstance().isAdminCmdPermitted(
-                    permissions.get(k),
-                    EsqRolesStorage.AdminCmd.ACCT
-            );
+            permitted = PacPermissions.isAcctPermitted(permissions.get(k));
         }
         if (!permitted) {
             throw new PermissionDeniedException(eek.getTitle(), "acct");

@@ -2,7 +2,7 @@
  *  Esquire frameworks (tm)
  *  common library
  *
- *  Copyright(c) 2001, 2025 mir0n&co www.mir0n.me
+ *  Copyright(c) 2001, 2026 mir0n&co www.mir0n.pro
  *  mailto:mir0n.the.programmer@gmail.com
  *
  *  History:
@@ -18,6 +18,8 @@
  *                   fillPerson/fillAddress/fillBizAddress implemented
  * 04/07/2026 mir0n  removed dead findKind() helper; removed debug println
  * 04/09/2026 mir0n  deleted @Schema example corrected: "false" -> "N"
+ * 12/10/2026 mir0n  v2.0.5 -- accounts -> children (@JsonIgnore); getAttributesAsFields() writes the children under
+ *                   the name of the kind's dictionary list field (findChildListField())
  */
 
 package pro.mir0n.esquire.backend.dto.entity;
@@ -32,6 +34,7 @@ import pro.mir0n.esquire.backend.dto.*;
 import pro.mir0n.esquire.backend.jpa.EsqEntityJpa;
 import pro.mir0n.esquire.backend.jpa.EsqNameValueJpa;
 import pro.mir0n.esquire.backend.jpa.entity.EsqUsrJpa;
+import pro.mir0n.esquire.backend.storage.EsqEntityDictionaryStorage;
 import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 
 import java.util.ArrayList;
@@ -50,7 +53,7 @@ import java.util.stream.Collectors;
 public class EsqUsr extends EsqEntity {
     public EsqUsr() {
         super();
-        accounts = new ArrayList<>();
+        children = new ArrayList<>();
     }
     @Schema(
             description = "Login Id", example = "pupkin"
@@ -72,10 +75,8 @@ public class EsqUsr extends EsqEntity {
     )
     private String email;
 
-    @Schema(
-            description = "List of accounts belonging to user"
-    )
-    private List<EsqThing> accounts;
+    @JsonIgnore
+    private List<EsqThing> children;
 
     @Schema(
             description = "Personal information"
@@ -102,6 +103,14 @@ public class EsqUsr extends EsqEntity {
         if(customFields != null) {
             allFields.putAll(customFields.stream()
                     .collect(Collectors.toMap(EsqNameValue::getName, EsqNameValue::getValue)));
+        }
+        //xxx: the child nodes go out under the name the kind's dictionary gives its list field, not as "children"
+        EsqEntityDictionary dict = EsqEntityDictionaryStorage.getInstance().get(getKind());
+        if (dict != null) {
+            String listField = dict.findChildListField();
+            if (listField != null) {
+                allFields.put(listField, children);
+            }
         }
         return allFields;
     }
@@ -131,7 +140,7 @@ public class EsqUsr extends EsqEntity {
                 child.setId(node.getId());
                 child.setName(node.getName());
                 child.setKind(node.getKind());
-                accounts.add(child);
+                children.add(child);
             }
         }
     }

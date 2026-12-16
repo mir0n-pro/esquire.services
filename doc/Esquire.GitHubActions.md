@@ -84,7 +84,7 @@ Net effect: intermediate commit -> local k8s and docker-compose; sprint PR merge
 
 ### 4.1 CI (GitHub-hosted) -- `ci.yml`
 - **On:** `pull_request` + `push` (all branches). One in-flight run per ref; a newer push cancels the older.
-- **Steps** (logic in `.github/scripts/ci.sh`): checkout -> `setup-java` (**24**, Temurin) with Maven
+- **Steps** (logic in `.github/scripts/ci.sh`): checkout `services2` and `pacman` as siblings -> `setup-java` (**24**, Temurin) with Maven
   cache -> a Maven settings file for Armoury and Herald (`GHCR_TOKEN`) -> build the `esquire-activemq:6.1.4` image first -> `mvn -B -ntp clean verify` over the reactor.
 - **Why activemq first:** auKeep's `RodBusIntegrationTest` is `@Testcontainers(disabledWithoutDocker=true)`
   -- on CI (Docker present) it RUNS, starting an `esquire-activemq:6.1.4` container. That image is local
@@ -123,8 +123,8 @@ the other stack must go for a simpler reason as well -- both bind the same host 
   Docker Desktop k8s. A green run proves both environments come up on the pending code. Full stack =
   the 6 Java services + the explorer backend/BFF (plus the explorer frontend container on
   docker-compose).
-- **Four checkouts, as siblings** in the runner workspace so the builds can reach each other
-  (`<ws>\services2` + `<ws>\explorer2` + `<ws>\db.seed` + `<ws>\services`). The 2.0 folder names are the
+- **Five checkouts, as siblings** in the runner workspace so the builds can reach each other
+  (`<ws>\services2` + `<ws>\explorer2` + `<ws>\db.seed` + `<ws>\services` + `<ws>\pacman`). The 2.0 folder names are the
   ones the 2.0 scripts and compose files reach (`..\..\explorer2`):
   - **services2** -- this repository, at the triggering commit.
   - **explorer2** (backend/BFF image + the e2e suite) -- the **same-named sprint branch when it exists**,
@@ -133,6 +133,8 @@ the other stack must go for a simpler reason as well -- both bind the same host 
     `develop`: the 2.0 line uses the 1.2 database.
   - **services** -- the 1.2 line, `postgres/` only (a sparse checkout). The postgres image `COPY`s
     `services/postgres/initdb/init.sh` and `db.seed/postgres/*` from the workspace root.
+  - **pacman** (the demonstration domain's library) -- the sprint branch when it exists, else `develop`. The
+    services' `pom.xml` builds it as a module, so no package of it is published.
 
   Each ref is resolved with `git ls-remote` BEFORE its checkout, so every repository is checked out once,
   at a ref known to exist.
@@ -174,7 +176,7 @@ the other stack must go for a simpler reason as well -- both bind the same host 
   `k8s-oci-compact/oke-up.bat`).
 - **Steps (3 jobs):** **build-push** -- checkout `services2` (the merge commit) + `explorer2` (the sprint
   branch, else `develop2`) + db.seed (the sprint branch, else `develop`) + the 1.2 `services` (`postgres/`
-  only) as siblings -> `setup-java` **24** -> the Maven settings for Armoury and Herald (as in 4.2) ->
+  only) + `pacman` (the sprint branch, else `develop`) as siblings -> `setup-java` **24** -> the Maven settings for Armoury and Herald (as in 4.2) ->
   compute the image tag (Micro read from `release_notes.txt` + a UTC datetime stamp) ->
   `mvn -B package -DskipTests` (CI already ran full verify on the PR) -> multi-arch `buildx` (`linux/amd64,linux/arm64` -- the OKE nodes are Ampere A1.Flex /
   arm64) -> **push the 8 app images to GHCR** with a `GHCR_TOKEN` PAT (`write:packages`, the same

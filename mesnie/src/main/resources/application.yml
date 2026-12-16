@@ -72,6 +72,11 @@ keycloak:
 # entity (enyMan), audit and claims (both -- one leg each). KeyCloak is served in this process, so there is no
 # kc ref.
 esquire:
+  # the domain behind the kinds file's biz families: the class of the one biz module (common's IEsqBiz)
+  biz:
+    module: pro.mir0n.esquire.pacMan.PacBiz
+    # the folder META-INF/<queries> with the queries of that module: biz, or biz/mock with EsqBizMock
+    queries: biz
   # Observability umbrella (v1.2.11 O1/O2) via common.ObservabilityConfig: ONE master switch gates BOTH
   # tracing and metrics -- a service never has one without the other. Off by default = zero cost; the
   # collector endpoint + sampling ratio are set per environment (compose / k8s).
@@ -140,6 +145,18 @@ herald:
         send-retry: ${ENTITY_BROADCAST_SEND_RETRY:false}
         send-retry-backoff-sec: ${ENTITY_BROADCAST_SEND_RETRY_BACKOFF_SEC:1,2,5,5}
         send-retry-max-attempts: ${ENTITY_BROADCAST_SEND_RETRY_MAX_ATTEMPTS:0}
+  # the claims lookup on the request-response bus (SERVER): the gates ask for a user's claims here instead of
+  # over REST
+  rr-claims:
+    messaging-bus:
+      bus-id: ${RR_BUS_ID:esquire.rr}
+      slot-id: ${RR_CLAIMS_SLOT_ID:claims}
+      role: SERVER
+      x-rod:
+        receiver-pool:
+          size: ${RR_CLAIMS_REQUEST_POOL_SIZE:4}
+          mode: ${RR_CLAIMS_POOL_MODE:platform}   # platform | virtual | virtual-per-task
+        concurrency: ${RR_CLAIMS_REQUEST_CONCURRENCY:1}
   # OAuth: the eviction topic -- after a save or a move, every gateway drops the user's cached claims.
   claims-bus:
     messaging-bus:
@@ -234,8 +251,9 @@ spring:
       - META-INF/oracle-dictionary.xml
       - META-INF/oracle-entity.xml
       - META-INF/oracle-custom-field.xml
-      - META-INF/oracle-acct.xml
+      - META-INF/${esquire.biz.queries}/oracle-enyman.xml
       - META-INF/oracle-access-profile.xml
+      - META-INF/oracle-claims.xml
       - META-INF/oracle-roles.xml
       - META-INF/audit/oracle-par.xml
     properties:
@@ -279,8 +297,9 @@ spring:
       - META-INF/postgres-dictionary.xml
       - META-INF/postgres-entity.xml
       - META-INF/postgres-custom-field.xml
-      - META-INF/postgres-acct.xml
+      - META-INF/${esquire.biz.queries}/postgres-enyman.xml
       - META-INF/postgres-access-profile.xml
+      - META-INF/postgres-claims.xml
       - META-INF/postgres-roles.xml
       - META-INF/audit/postgres-par.xml
     properties:

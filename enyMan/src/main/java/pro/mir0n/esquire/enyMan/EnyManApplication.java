@@ -31,6 +31,8 @@
  *                   kc and audit buses
  * 11/23/2026 mir0n  v2.0.3 -- the kc leg out: the IIdentityGateway bean (KcBusAdapter) out; the buses are
  *                   entity, audit and claims
+ * 12/10/2026 mir0n  v2.0.5 -- PacManLib.install() after the kinds load
+ * 12/13/2026 mir0n  v2.0.5 -- BizLogicLifecycleRegistrar added to the listeners; PacManLib.install() removed
  */
 
 package pro.mir0n.esquire.enyMan;
@@ -45,6 +47,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import pro.mir0n.esquire.backend.o11y.ObservabilityConfig;
+import pro.mir0n.esquire.backend.biz.BizLogicLifecycleRegistrar;
 import pro.mir0n.esquire.backend.storage.EsqEntityDictionaryStorage;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.SpringBootConfiguration;
@@ -78,6 +81,7 @@ public class EnyManApplication {
         SpringApplication app = new SpringApplication( EnyManApplication.class);
         app.addListeners(new EnyManApplicationStartingListener());
         app.addListeners(new EnyManApplicationReadyListener());
+        app.addListeners(new BizLogicLifecycleRegistrar());
         // the bus lifecycle (build/start/close) in one call -- registered LAST so start() runs after roles load.
         app.addListeners(new MessagingBusLifecycleRegistrar());
 
