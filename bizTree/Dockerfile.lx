@@ -7,7 +7,6 @@ COPY common/ common/
 COPY bizTree/ bizTree/
 COPY gateway/ gateway/
 COPY enyMan/ enyMan/
-COPY pacMan/ pacMan/
 COPY keySmith/ keySmith/
 RUN mvn clean package -pl common,bizTree -am -DskipTests -q
 

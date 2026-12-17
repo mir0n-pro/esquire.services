@@ -17,7 +17,7 @@ springProfilesActive: "console,dev-postgres,cache-h2"
 
 # shared bus topology is delivered by the esquire-topology ConfigMap, mounted at /etc/esquire.
 topologyImport: optional:file:/etc/esquire/topology.yml
-# the biz bus (CLIENT): the gate's account commands to paacMan
+# the biz bus (CLIENT): the gate's biz commands to the domain's service
 biz:
   busId: esquire.rr
   slotId: biz
@@ -43,10 +43,7 @@ backends:
   # Mesnie answers for enyMan and keySmith in ONE workload, so both routes point at it on one port.
   enymanHost: esquire-mesnie
   enymanPort: 3003
-  pacmanHost: esquire-pacman
-  pacmanPort: 3003
-  # the service the biz routes go to (GW_BIZ_SERVICE): empty = the gateway's default
-  # (paacman, over the biz bus); pacman = over HTTP
+  # the service the biz routes go to (GW_BIZ_SERVICE): empty = the gateway's default (the biz bus)
   bizService: ""
   keysmithHost: esquire-mesnie
   keysmithPort: 3003

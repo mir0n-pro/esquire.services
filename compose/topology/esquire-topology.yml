@@ -88,7 +88,7 @@ herald:
                   destination: esquire.kc.request
                 - node-id: response
                   destination: esquire.kc.response
-    # --- request/response (R&R, two nodes): slot biz = the gateway's account commands to paacMan,
+    # --- request/response (R&R, two nodes): slot biz = the gateway's biz commands to the domain's service,
     #     slot claims = the gates' claims lookup to keySmith ---
     - bus-id: esquire.rr
       slots:
@@ -96,9 +96,9 @@ herald:
           x-rod:
             rod-class: XRodRR
             # RR liveness protocol ON (docker): CLIENT (the gateway) probes with a TestRequest, SERVER
-            # (paacMan) echoes a HeartBeat -- the round-trip is observable when msg-bus-alive-trace is on.
+            # (the domain's service) echoes a HeartBeat -- the round-trip is observable when msg-bus-alive-trace is on.
             # ON on docker and on k8s for this bus. The leg reads DOWN when the broker is gone (a send fails), and
-            # the routes answer 503 at once. A dead paacMan is NOT seen: the client reads its send leg only, so
+            # the routes answer 503 at once. A dead biz service is NOT seen: the client reads its send leg only, so
             # that is a 504 at the route limit (Herald ContinuingDev item 1, the R&R round-trip health).
             alive: true
             receiver-pool:

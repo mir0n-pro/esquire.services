@@ -81,16 +81,16 @@ herald:
                   destination: esquire.kc.request
                 - node-id: response
                   destination: esquire.kc.response
-    # --- request/response (R&R, two nodes): slot biz = the gateway's account commands to paacMan,
+    # --- request/response (R&R, two nodes): slot biz = the gateway's biz commands to the domain's service,
     #     slot claims = the gates' claims lookup to keySmith ---
     - bus-id: esquire.rr
       slots:
         - slot-id: biz
           x-rod:
             rod-class: XRodRR
-            # RR liveness protocol ON: the gateway probes with a TestRequest, paacMan echoes a HeartBeat. The leg
+            # RR liveness protocol ON: the gateway probes with a TestRequest, the domain's service echoes a HeartBeat. The leg
             # reads DOWN when the broker is gone (a send fails), and the account routes answer 503 at once. A dead
-            # paacMan is NOT seen: the client reads its send leg only, so that is a 504 at the route limit (Herald
+            # biz service is NOT seen: the client reads its send leg only, so that is a 504 at the route limit (Herald
             # ContinuingDev item 1, the R&R round-trip health).
             alive: true
             receiver-pool:

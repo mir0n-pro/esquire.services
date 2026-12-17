@@ -1,6 +1,0 @@
-apiVersion: v2
-name: esquire-keycloak
-description: Keycloak IAM for Esquire -- custom image with realm and theme baked in
-type: application
-version: 0.1.0
-appVersion: "26.4.7"

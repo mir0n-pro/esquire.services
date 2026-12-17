@@ -20,20 +20,13 @@
    
     <modules>
         <module>common</module>
-        <!--xxx: the pacMan domain is its own repository (esquire.pacman), checked out next to this one as "pacman".
-             Built here because its library needs common, and the services need the library -->
-        <module>../pacman</module>
         <module>bizTree</module>
         <module>gateway</module>
         <module>enyMan</module>
-        <module>pacMan</module>
-        <module>paacMan</module>
         <module>keySmith</module>
         <module>kcMaster</module>
         <module>mesnie</module>
         <module>gateWard</module>
-        <module>blinkyPostern</module>
-        <module>blinky</module>
         <module>audit</module>
         <module>auKeep</module>
         <module>hauberk</module>
@@ -59,15 +52,13 @@
    The Equire service set is a single Product but it has a set of modules.
    They might have their own versioning
 -->
-        <revision>2.0.5</revision>
+        <revision>2.0.6</revision>
 <!--
         <esquire.version>2.0.3</esquire.version>
         <common.version>${esquire.version}</common.version>
         <bizTree.version>${esquire.version}</bizTree.version>
         <gateway.version>${esquire.version}</gateway.version>
         <enyMan.version>${esquire.version}</enyMan.version>
-        <pacMan.version>${esquire.version}</pacMan.version>
-        <paacMan.version>${esquire.version}</paacMan.version>
         <keySmith.version>${esquire.version}</keySmith.version>
         <kcMaster.version>${esquire.version}</kcMaster.version>
         <mesnie.version>${esquire.version}</mesnie.version>
@@ -81,8 +72,6 @@
              the generic test harness; Herald is the messaging bus, its transport providers and the keep. -->
         <armoury.version>2.0.1</armoury.version>
         <herald.version>2.0.2</herald.version>
-        <!-- the demonstration domain, from the sibling folder pacman -->
-        <pacman.version>2.0.5</pacman.version>
         <!-- war version -->
         <!-- war.version>${esquire.version}</war.version -->
 
@@ -170,6 +159,10 @@
                     <groupId>org.springframework.boot</groupId>
                     <artifactId>spring-boot-maven-plugin</artifactId>
                     <version>${spring-boot.version}</version>
+                    <configuration>
+                        <!--xxx: ZIP = PropertiesLauncher: "java -jar" also loads the jars in LOADER_PATH, where a domain goes -->
+                        <layout>ZIP</layout>
+                    </configuration>
         				<executions>
         					<execution>
         						<goals>

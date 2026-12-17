@@ -29,7 +29,7 @@
             <artifactId>esquire-common</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- the biz bus (CLIENT): the account routes reach paacMan over Herald -->
+        <!-- the biz bus (CLIENT): the biz routes reach the domain's service over Herald -->
         <dependency>
             <groupId>pro.mir0n</groupId>
             <artifactId>herald-messaging</artifactId>

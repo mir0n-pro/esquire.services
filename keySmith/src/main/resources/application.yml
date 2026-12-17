@@ -12,7 +12,10 @@ spring:
   transaction:
     default-timeout: ${ESQ_TX_TIMEOUT_S:-1}
   config:
-    import: "${TOPOLOGY_IMPORT:optional:file:/etc/esquire/topology.yml}"
+    import:
+      - "${TOPOLOGY_IMPORT:optional:file:/etc/esquire/topology.yml}"
+      #xxx: a domain jar in the library folder brings this file; without one the service runs the mock
+      - "optional:classpath:META-INF/domain/keysmith.yml"
 keysmith:
   jpa:
     hibernate:

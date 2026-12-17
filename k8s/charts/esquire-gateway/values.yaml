@@ -32,10 +32,7 @@ backends:
   biztreePort: 3002
   enymanHost: esquire-enyman-enyman
   enymanPort: 3003
-  pacmanHost: esquire-pacman-pacman
-  pacmanPort: 3003
-  # the service the biz routes go to (GW_BIZ_SERVICE): empty = the gateway's default
-  # (paacman, over the biz bus); pacman = over HTTP
+  # the service the biz routes go to (GW_BIZ_SERVICE): empty = the gateway's default (the biz bus)
   bizService: ""
   keysmithHost: esquire-keysmith-keysmith
   keysmithPort: 3002

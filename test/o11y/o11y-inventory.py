@@ -25,6 +25,8 @@
 #                   profile's launcher when the env has none and matches with the hyphens ignored; the five
 #                   blinkyPostern signals described
 # 11/29/2026 mir0n  v2.0.4 -- CALL_PATTERNS: new ClaimsCache( -- a counter under the name its service passes
+# 12/16/2026 mir0n  v2.0.6 -- the esq.biz.acct.*, esq.svc.acct.* and blinkyPostern entries out; the supercompact
+#                   profile out; the self-test fleet without pacman
 """
 The Esquire o11y ASSET INVENTORY -- one row per signal we collect, with its coverage.
 
@@ -77,15 +79,10 @@ HERALD = os.environ.get("HERALD_TREE") or os.path.join(os.path.dirname(ROOT), "h
 # script. HERE holds only the test scripts; the stack files are under services/<compose dir>/o11y/.
 #
 # TWO PROFILES, TWO SHEETS. The same code emits the same signals either way -- what a deployment changes is WHO
-# carries them: the classic stack runs eight processes, the compact one runs five, with Mesnie carrying what
+# carries them: the classic stack runs seven processes, the compact one runs four, with Mesnie carrying what
 # enyMan, keySmith and kcMaster emit and gateWard what the gateway and bizTree emit. So the profile decides
 # three inputs -- which stack folder is read, which launcher declares the fleet, and which sheet is written --
 # and nothing else forks. Each sheet is the inventory OF ITS OWN DEPLOYMENT, kept as separate as the folders are.
-#
-# THREE profiles now. Super-compact is the compact CODE on the compact panels -- the same meters, emitted by the
-# same two composed services -- so it reads the compact stack folder. What it does NOT share is the FLEET: it
-# runs on OKE without auKeep, and its launcher declares that fleet in a file of its own. A profile may therefore
-# name a `fleet` file, and when it does that file is the authority on who is deployed.
 PROFILES = {
     "classic": {"compose": "compose",         "out": "Esquire.ObservabilityStack.Inventory.csv"},
     # The fleet file is REQUIRED, not optional: compose-compact/o11y-verify.bat has no `set SERVICES=` line --
@@ -95,12 +92,6 @@ PROFILES = {
     "compact": {"compose": "compose-compact",
                 "fleet": os.path.join("test", "o11y", "fleet-compact.bat"),
                 "out": "Esquire.ObservabilityStack.Inventory.Compact.csv"},
-    # boards: super-compact deploys the auKeep-less fork, so the sheet must read the board that target
-    # actually serves -- not compose-compact's. Its own one-click already points VERIFY at this folder.
-    "supercompact": {"compose": "compose-compact",
-                     "fleet": os.path.join("test", "o11y", "fleet-supercompact-k8s.bat"),
-                     "boards": os.path.join("k8s-oci-compact", "grafana"),
-                     "out": "Esquire.ObservabilityStack.Inventory.SuperCompact.csv"},
 }
 PROFILE = "classic"
 COMPOSE_DIR = os.path.join(SVC, "compose")
@@ -171,10 +162,6 @@ DESC = {
     # was attempted, the caller got 503, and no entity moved. Tagged by kind and by reason (full|stopped).
     "esq.biz.move.refused.total": ("Move commands the queue would not take (full, or stopped at shutdown).",
                                    "Conditional -- flat 0 on a healthy system; a spike means the move queue is at capacity."),
-    "esq.biz.acct.tx.total": ("Account transactions by type + outcome.", "pacMan domain throughput."),
-    "esq.biz.acct.tx.duration": ("Account transaction latency by type.", "Drawn on 'Transaction latency'."),
-    "esq.biz.acct.close.total": ("Accounts closed.", "Conditional domain event."),
-    "esq.biz.acct.fx.apply.total": ("FX applications.", "Conditional domain event."),
     "esq.biz.key.ops.total": (
         "keySmith access-profile reads and saves by op + outcome, recorded in a finally so a FAILED one counts.",
         "keySmith domain throughput -- the service owned no business meter at all before v1.2.13."),
@@ -196,22 +183,6 @@ DESC = {
     "esq.biz.gw.oauth.total": (
         "The gateway's claims cache, by result (hit | miss | stale).",
         "A MISS is a keySmith claims query on the request path; the hit rate is what the cache saves."),
-    # ---- the socket (blinkyPostern) ----
-    "esq.biz.postern.oauth.total": (
-        "blinkyPostern's claims cache, by result (hit | miss | stale) -- read for every socket command.",
-        "A MISS is a keySmith claims query inside the command's outer time; the hit rate is what the cache saves."),
-    "esq.postern.sockets": (
-        "Signed-in sockets open now, per replica.",
-        "Load on the postern in sockets; a socket stays on its replica for life, so a split shows opening order."),
-    "esq.postern.commands.total": (
-        "Every socket frame answered, by op and status (a bad frame counts as op bad-frame).",
-        "The socket's throughput and its failures by kind: 4xx the client's, 503 bus down/full, 504 no answer."),
-    "esq.postern.outer": (
-        "A socket command from the frame in to its answer frame out.",
-        "The socket's own latency band, as the client sees it from the postern."),
-    "esq.postern.inner": (
-        "A socket command's bus round trip, to paacMan and back.",
-        "Read against esq.postern.outer: the gap is the postern's own work and a claims miss."),
     # ---- the bus (EsqRodObserver). Tagged bus-id / slot / msgType; "slot" is the bus leg, never "service". ----
     "messaging.send.total": (
         "Messages SENT on the bus, by bus-id / slot / msgType.", "x-rod producer throughput."),
@@ -258,8 +229,6 @@ DESC = {
         "(v1.2.5 Taijitu refactor: 'kept in tree for emergency switch-back'); compose/k8s run taijitu, which "
         "builds its own MessageHandlerHub -- so dispatch fires while this mark cannot, and NO driver can light "
         "it. Do not read that as dead and delete it: a switch-back is exactly when you want the trace."),
-    "esq.svc.acct.tx": ("Span around the pacMan acct transaction processor (EsqTraceMark).",
-                        "Domain-op visibility in a trace."),
     # bizTree reads
     # The four tree reads are marked wherever they are SERVED: by bizTree standing alone, and by the gate's
     # own cache controller when the two run as one process. The mark is the same name either way, so the
@@ -286,10 +255,6 @@ DESC = {
     "esq.svc.key.claims": (
         "@EsqTraced on the keySmith claims read (the gateway's cache miss).",
         "Span + timer for the claims query behind an OAuth request."),
-    # pacMan accounts
-    "esq.svc.acct.read": ("@EsqTraced on the pacMan account read.", "Span + timer for an account read."),
-    "esq.svc.acct.save": ("@EsqTraced on the pacMan account save.", "Span + timer for an account write."),
-    "esq.svc.acct.delete": ("@EsqTraced on the pacMan account delete.", "Span + timer for an account delete."),
 }
 
 # ---- the LOG pillar's fixed prose. One asset per deployable service: its stdout stream. ----
@@ -721,7 +686,7 @@ def _excl(name):
     """An EXCLUDE_* list: the environment first, then the PROFILE'S OWN FLEET FILE.
 
     The launcher sets these before calling, so an env value wins. But a direct
-    `o11y-inventory.py --profile supercompact` has no launcher, and reading only the environment made the
+    `o11y-inventory.py --profile compact` has no launcher, and reading only the environment made the
     sheet assert eight assets that fleet declares impossible -- keep-write meters and activemq_queue_* on a
     profile with no auKeep and no queue. Step 2 reported 0 FAIL while step 3 printed eight NOT PROVEN, from
     one click. The fleet file is the authority for its own fleet; SERVICES was already read from it.
@@ -1122,12 +1087,12 @@ def selftest():
     # A carrier is not a process. Reading emitted_by against the fleet without the composition map called
     # enyMan absent on a stack running every line of it -- and a WRONG reason is worse than a vague one,
     # because it sends the reader to fix the wrong thing.
-    five = {"mesnie", "gateward", "pacman", "aukeep", "backend"}
+    compact = {"mesnie", "gateward", "aukeep", "backend"}
     for emitted, want in (("bizTree", True), ("enyMan", True), ("common", True), ("messaging", True),
-                          ("bizTree; gateWard", True), ("pacMan", True), ("BFF", True)):
-        if carried_here(emitted, five) != want:
+                          ("bizTree; gateWard", True), ("BFF", True)):
+        if carried_here(emitted, compact) != want:
             problems.append("carried_here(%r) on the compact fleet should be %s" % (emitted, want))
-    if carried_here("auKeep", {"mesnie", "gateward", "pacman", "backend"}):
+    if carried_here("auKeep", {"mesnie", "gateward", "backend"}):
         problems.append("carried_here() calls auKeep present on a fleet that does not run it")
 
     # Micrometer appends the unit, prom-client does not -- both spellings must reduce to one stem, or the two

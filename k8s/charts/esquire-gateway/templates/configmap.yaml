@@ -21,8 +21,6 @@ data:
   BIZTREE_PORT:         {{ .Values.backends.biztreePort | quote }}
   ENYMAN_HOST:          {{ .Values.backends.enymanHost | quote }}
   ENYMAN_PORT:          {{ .Values.backends.enymanPort | quote }}
-  PACMAN_HOST:          {{ .Values.backends.pacmanHost | quote }}
-  PACMAN_PORT:          {{ .Values.backends.pacmanPort | quote }}
   {{- if .Values.backends.bizService }}
   GW_BIZ_SERVICE:       {{ .Values.backends.bizService | quote }}
   {{- end }}

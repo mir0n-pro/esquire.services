@@ -25,8 +25,8 @@ rem logged identically in BOTH arms and cancelled out of the delta.
 rem
 rem Pair with o11y-log-on.bat (LOG_LEVEL_MIR0N=INFO + loki + alloy + grafana).
 rem The delta between the two arms IS the isolated cost of the log pillar.
-rem Mirror of compose\o11y-log-off.bat and k8s-compact\o11y-log-off.bat, over the four Java
-rem processes -- gateward, mesnie, pacman, aukeep -- and the BFF.
+rem Mirror of compose\o11y-log-off.bat and k8s-compact\o11y-log-off.bat, over the three Java
+rem processes -- gateward, mesnie, aukeep -- and the BFF.
 rem ===========================================================================
 set ESQ_OBSERVABILITY_ENABLED=false
 set ESQ_METRICS_HISTOGRAMS=false
@@ -55,7 +55,7 @@ rem goes first and the services below start against a broker that is already up.
 docker compose up -d --no-deps --force-recreate activemq || exit /b 1
 
 echo --- recreating the app services: tracing/metrics OFF, APP LOGGER OFF...
-docker compose up -d --no-deps --force-recreate keycloak gateward mesnie pacman paacman aukeep blinky-postern backend || exit /b 1
+docker compose up -d --no-deps --force-recreate keycloak gateward mesnie aukeep backend || exit /b 1
 
 echo --- tearing down every viewing component (nothing may tail or scrape in the baseline)...
 docker compose --profile o11y rm -sf loki alloy tempo prometheus otel-collector grafana postgres-exporter

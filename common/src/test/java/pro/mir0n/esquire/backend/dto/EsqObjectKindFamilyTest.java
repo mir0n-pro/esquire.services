@@ -109,11 +109,11 @@ class EsqObjectKindFamilyTest {
     }
 
     @Test
-    @DisplayName("the kinds file declares its biz families above the kinds")
-    void kindsFile_declaresAcct() {
+    @DisplayName("the native kinds file has no biz kind: a domain brings its own file")
+    void kindsFile_nativeOnly() {
         assertThat(EsqObjectKindStorage.getInstance().init((String) null)).isTrue();
         assertThat(EsqObjectKindStorage.getInstance().get(50).inFamily("acct"))
-                .isTrue();
+                .isFalse();
     }
 
     @Test

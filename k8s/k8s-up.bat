@@ -48,11 +48,10 @@ rem :tag image doesn't exist in the local Docker daemon, alias :latest to it.
 rem Lets the kubelet pull the image when the yaml references a stamp that
 rem only exists as :latest (typical for first-time install after a clean
 rem `docker compose build` with no prior k8s-rebuild stamping).
-for %%s in (gateway biztree enyman pacman paacman keysmith kcmaster backend) do (
+for %%s in (gateway biztree enyman keysmith kcmaster backend) do (
   call :ensure_tag %%s
 )
 call :ensure_tag aukeep
-call :ensure_tag blinky-postern
 
 rem === Shared messaging-bus topology (the one ConfigMap every service mounts at /etc/esquire/topology.yml) ===
 echo --- Installing topology...
@@ -100,10 +99,6 @@ echo --- Installing biztree...
 call helm upgrade --install esquire-biztree   charts\esquire-biztree   -f values\biztree.yaml   --reset-then-reuse-values --force-conflicts || exit /b 1
 echo --- Installing enyman...
 call helm upgrade --install esquire-enyman    charts\esquire-enyman    -f values\enyman.yaml    --reset-then-reuse-values --force-conflicts || exit /b 1
-echo --- Installing pacman...
-call helm upgrade --install esquire-pacman    charts\esquire-pacman    -f values\pacman.yaml    --reset-then-reuse-values --force-conflicts || exit /b 1
-echo --- Installing paacman ^(account commands over the biz bus^)...
-call helm upgrade --install esquire-paacman   charts\esquire-paacman   -f values\paacman.yaml   --reset-then-reuse-values --force-conflicts || exit /b 1
 echo --- Installing keysmith...
 call helm upgrade --install esquire-keysmith  charts\esquire-keysmith  -f values\keysmith.yaml  --reset-then-reuse-values --force-conflicts || exit /b 1
 echo --- Installing aukeep ^(audit consumer, option c default^)...
@@ -155,10 +150,6 @@ call helm upgrade --install esquire-gateway   charts\esquire-gateway   -f values
 
 echo Waiting for gateway...
 kubectl rollout status statefulset/esquire-gateway-gateway -n default --timeout=60s
-
-rem === blinkyPostern -- the socket gate of the blinky app, on its own host (blinky.esquire.localhost) ===
-echo --- Installing blinky-postern...
-call helm upgrade --install esquire-blinky-postern charts\esquire-blinky-postern -f values\blinky-postern.yaml --reset-then-reuse-values --force-conflicts || exit /b 1
 
 rem === Backend / BFF ===
 rem Secrets passed via --set (same dev literals as compose.yaml + realm import).

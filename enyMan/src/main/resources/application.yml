@@ -20,7 +20,10 @@ spring:
   transaction:
     default-timeout: ${ESQ_TX_TIMEOUT_S:-1}
   config:
-    import: "${TOPOLOGY_IMPORT:optional:file:/etc/esquire/topology.yml}"
+    import:
+      - "${TOPOLOGY_IMPORT:optional:file:/etc/esquire/topology.yml}"
+      #xxx: a domain jar in the library folder brings this file; without one the service runs the mock
+      - "optional:classpath:META-INF/domain/enyman.yml"
 enyman:
   move-queue:
     capacity: ${ENYMAN_MOVE_QUEUE_CAPACITY:16384}
@@ -56,11 +59,12 @@ enyman:
                 maximum-pool-size: ${DB_DATAKEEP_POOL_SIZE:2}
 # Bus REFS: which slot this service joins on the shared buses.
 esquire:
-  # the domain behind the kinds file's biz families: the class of the one biz module (common's IEsqBiz)
+  # the domain behind the kinds file's biz families: the class of the one biz module (common's IEsqBiz);
+  # empty here, so the mock runs: a domain sets both in its META-INF/domain file
   biz:
-    module: pro.mir0n.esquire.pacMan.PacBiz
-    # the folder META-INF/<queries> with the queries of that module: biz, or biz/mock with EsqBizMock
-    queries: biz
+    module:
+    # the folder META-INF/<queries> with the queries of that module: biz/mock with the mock
+    queries: biz/mock
   # Observability umbrella (v1.2.11 O1/O2) via common.ObservabilityConfig: ONE master switch gates BOTH
   # tracing and metrics -- a service never has one without the other. Off by default = zero cost; the
   # collector endpoint + sampling ratio are set per environment (compose / k8s).

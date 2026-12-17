@@ -14,6 +14,8 @@
  *                   or user kind
  * 12/14/2026 mir0n  v2.0.5 -- getObjectKinds(): the kinds dictionary, an EsqObjectKinds with the declared biz
  *                   families and the kinds
+ * 12/16/2026 mir0n  v2.0.6 -- init(null): META-INF/domain/esq-object-kinds.xml from the class path when present,
+ *                   else esq-object-kinds.xml
  */
 
 package pro.mir0n.esquire.backend.storage;
@@ -74,7 +76,17 @@ public class EsqObjectKindStorage {
 
     private String loadResourceContent(String fileName) throws IOException {
         ResourceLoader resourceLoader = new DefaultResourceLoader();
-        Resource resource = resourceLoader.getResource(fileName == null ? "esq-object-kinds.xml"  : fileName);
+        Resource resource;
+        if (fileName == null) {
+            //xxx: a domain jar on the class path brings the full file (the native part and its own) in place of this one
+            resource = resourceLoader.getResource("META-INF/domain/esq-object-kinds.xml");
+            if (!resource.exists()) {
+                resource = resourceLoader.getResource("esq-object-kinds.xml");
+            }
+        } else {
+            resource = resourceLoader.getResource(fileName);
+        }
+        log.info("loading {}", resource.getDescription());
 
         try (Reader reader = new InputStreamReader(resource.getInputStream(), StandardCharsets.UTF_8)) {
             return FileCopyUtils.copyToString(reader);

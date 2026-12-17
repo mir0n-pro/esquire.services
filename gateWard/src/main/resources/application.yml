@@ -75,16 +75,16 @@ esq:
     # WHICH SERVICE the biz-* routes go to: a name from `services`. One line per
     # service; a name not in the list stops the gateway at start, so a typo never routes anywhere.
     biz:
-      service: ${GW_BIZ_SERVICE:paacman}
+      service: ${GW_BIZ_SERVICE:biz-bus}
       services:
-        pacman:  http://${PACMAN_HOST:pacman}:${PACMAN_PORT:3004}
-        paacman: bus://biz-bus
+        biz-bus: bus://biz-bus
 esquire:
-  # the domain behind the kinds file's biz families: the class of the one biz module (common's IEsqBiz)
+  # the domain behind the kinds file's biz families: the class of the one biz module (common's IEsqBiz);
+  # empty here, so the mock runs: a domain sets both in its META-INF/domain file
   biz:
-    module: pro.mir0n.esquire.pacMan.PacBiz
-    # the folder META-INF/<queries> with the queries of that module: biz, or biz/mock with EsqBizMock
-    queries: biz
+    module:
+    # the folder META-INF/<queries> with the queries of that module: biz/mock with the mock
+    queries: biz/mock
   # Observability umbrella (v1.2.11 O1/O2) via common.ObservabilityConfig: ONE master switch gates BOTH
   # tracing and metrics -- a service never has one without the other. Off by default = zero cost; the
   # collector endpoint + sampling ratio are set per environment (compose / k8s).
@@ -137,7 +137,7 @@ herald:
         publisher-pool:
           size: ${GW_BIZ_PUBLISHER_POOL_SIZE:0}
           mode: ${GW_BIZ_PUBLISHER_POOL_MODE:platform}
-        # A held send must give up before the shortest route limit (10 s; 30 s on /esq-acct): 1+2+5 = 8 s, then
+        # A held send must give up before the shortest route limit (10 s; 30 s on the slow routes): 1+2+5 = 8 s, then
         # the command is dropped and the client gets its 504. Never 0 attempts here -- 0 holds until the broker
         # returns, which turns a fast 503 into a slow 504.
         send-retry: ${BIZ_SEND_RETRY:false}
@@ -191,7 +191,10 @@ spring:
   transaction:
     default-timeout: ${ESQ_TX_TIMEOUT_S:-1}
   config:
-    import: "${TOPOLOGY_IMPORT:optional:file:/etc/esquire/topology.yml}"
+    import:
+      - "${TOPOLOGY_IMPORT:optional:file:/etc/esquire/topology.yml}"
+      #xxx: a domain jar in the library folder brings this file; without one the service runs the mock
+      - "optional:classpath:META-INF/domain/gateward.yml"
   jackson:
     serialization:
       write-dates-as-timestamps: false
@@ -234,8 +237,8 @@ spring:
        # biztree / enyman -- processes this profile does not run -- so a gateWard started without its env
        # routed at hosts that are not there. Every deployment (compose, both k8s charts, OKE) sets these three
        # explicitly, so nothing was broken; a default is simply what runs when someone starts it outside those.
-       # The biz routes go to the service GW_BIZ_SERVICE names (esq.gateway.biz): paacMan over the biz
-       # bus by default (BizBusRoutingFilter), pacMan over HTTP when set to pacman. The route filters stay the same, but on the
+       # The biz routes go to the service GW_BIZ_SERVICE names (esq.gateway.biz): the biz bus by default
+       # (BizBusRoutingFilter); a domain names its own services. The route filters stay the same, but on the
        # bus their Retry never fires: a bus command is never resent -- the 503 / 504 tells the client, and the
        # client decides whether to send it again.
        routes:
@@ -496,36 +499,6 @@ spring:
             - name: CircuitBreaker
               args:
                 name: enyman-cb
-            - name: Retry
-              args:
-                # WRITE: non-idempotent -- retry on connect-failure ONLY (request
-                # provably never landed). Empty series + ConnectException-only means
-                # a response-timeout / 5xx / reset never resends the POST.
-                retries: ${esq.gateway.resilience.retry.write.attempts}
-                methods: POST
-                series: []
-                exceptions:
-                  - java.net.ConnectException
-                backoff:
-                  firstBackoff: 50ms
-                  maxBackoff: 200ms
-                  factor: 2
-                  basedOnPreviousValue: false
-            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
-            - RewritePath=/(?<segment>.*), /$\{segment}
-        - id: biz-trx-route
-          uri: ${esq.gateway.biz.services.${esq.gateway.biz.service}}
-          predicates:
-            - Path=/esq-acct
-            - Method=POST
-            - EntityKind=biz
-          metadata:
-            allowedMethods:
-              - POST
-          filters:
-            - name: CircuitBreaker
-              args:
-                name: biz-trx-cb
             - name: Retry
               args:
                 # WRITE: non-idempotent -- retry on connect-failure ONLY (request

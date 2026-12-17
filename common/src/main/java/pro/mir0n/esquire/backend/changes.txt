@@ -1,5 +1,13 @@
 Esquire Backend common microservice classes
 
+12/16/2026 mir0n  v2.0.6 -- T1: the domain out of esquire.services; the services run the mock
+storage.EsqEntityDictionaryStorage
+  - v2.0.6 -- init(null): META-INF/domain/esq-entity-dictionaries.xml from the class path when present, else
+    esq-entity-dictionaries.xml
+storage.EsqObjectKindStorage
+  - v2.0.6 -- init(null): META-INF/domain/esq-object-kinds.xml from the class path when present, else
+    esq-object-kinds.xml
+
 12/15/2026 mir0n  v2.0.5 -- T10: /esq-kinds returns the kinds dictionary
 storage.EsqObjectKindStorage
   - v2.0.5 -- getObjectKinds(): the kinds dictionary, an EsqObjectKinds with the declared biz families and the kinds

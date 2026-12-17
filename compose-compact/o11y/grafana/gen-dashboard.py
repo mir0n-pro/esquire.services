@@ -5,7 +5,6 @@
 # Emits the SAME JSON to all THREE compact targets so they never drift:
 #   * docker : compose-compact/o11y/grafana/provisioning/dashboards/esquire-services.json
 #   * k8s    : k8s-compact/charts/infra/grafana/dashboards/esquire-services.json
-#   * OKE    : k8s-oci-compact/grafana/esquire-services.json  (the auKeep-less fork)
 # The classic generator is its own file under compose/o11y/grafana; neither writes the other's tree.
 # Run with no arguments (python gen-dashboard.py) after changing a panel; commit the .py AND both .json.
 #
@@ -103,7 +102,7 @@ JOB_ANY = 'job=~"esq-.*"'
 # not.
 #
 # Fully anchored by Loki, and covers both targets' naming (docker `esq-gateway`, k8s `gateway`).
-ESQ_SERVICES = ('container=~"(esqc?-)?(gateward|mesnie|pacman|paacman|aukeep|blinky-postern|backend|frontend)"')
+ESQ_SERVICES = ('container=~"(esqc?-)?(gateward|mesnie|aukeep|backend|frontend)"')
 
 
 def logs(title, x, y, w, expr, h=9, desc=None):
@@ -999,29 +998,6 @@ def build_panels():
                      "tagged by URI template (/esq-dict), and the kind is a query param -- so the free meter can "
                      "tell you the endpoint is busy but never which dictionary."))
 
-    # ---- Business: money (pacMan) ----
-    p.append(row("Business -- money", 164))
-    p.append(ts("Account transactions (tx/s by type + outcome)", 0, 165, 8, "ops",
-                [tgt(zero_line("sum by (type, outcome) (rate(esq_biz_acct_tx_total{%s}[5m]))" % SVC,
-                               "outcome", "error"),
-                     "{{type}} {{outcome}}")],
-                desc="The money path: deposits, withdrawals, transfers, by outcome. Both processors report here "
-                     "-- the transfer processor OVERRIDES the single one and does not call super, so it needed "
-                     "its own meter or every transfer would have been silently missing from this panel."))
-    p.append(ts("Transaction latency (avg ms by type)", 8, 165, 8, "ms",
-                [tgt(avg_ms("esq_biz_acct_tx_duration_seconds_sum{%s}" % SVC,
-                           "esq_biz_acct_tx_duration_seconds_count{%s}" % SVC, by="type"), "{{type}}")],
-                desc="How long a transaction takes end to end inside pacMan, by operation. A transfer is two "
-                     "legs and a rate lookup, so it is legitimately dearer than a deposit -- the shape to watch "
-                     "is a type getting slower against ITSELF, not one type against another."))
-    p.append(ts("FX applied + accounts closed", 16, 165, 8, "ops",
-                [tgt("sum(rate(esq_biz_acct_fx_apply_total{%s}[5m]))" % SVC, "fx applied/s"),
-                 tgt('sum by (purge) (rate(esq_biz_acct_close_total{%s}[5m]))' % SVC, "closed ({{purge}})")],
-                desc="A conversion rate is only present on the cross-currency leg of a transfer, so a non-null "
-                     "convRate IS the FX application. Closures are counted only once the delete has SUCCEEDED "
-                     "past the three guards; purge=test-house marks the demo-data path that forces those guards "
-                     "open, so a real closure is never confused with a fixture teardown."))
-
     # ---- Business: identity + OAuth claims (keySmith, kcMaster, gateway) ----
     p.append(row("Business -- identity + OAuth claims", 173))
     p.append(ts("Access profile reads + saves (by op + outcome)", 0, 182, 6, "ops",
@@ -1209,46 +1185,6 @@ def build_panels():
                 desc="Whole-machine CPU load. Read it WITH 'Cores in use': the load generator and the "
                      "observability stack live on this same host, so a busy machine is not the same thing as a "
                      "busy Esquire."))
-    # ---- The socket -- blinkyPostern ----
-    # The second front door onto the biz bus: money commands over a WebSocket, beside the gateway's REST. Its own
-    # meters (esq.postern.*), so the gateway's bands above stay REST only. On OKE the postern is an option: with
-    # no postern running, this row is empty.
-    p.append(row("Socket -- blinkyPostern", 233))
-    p.append(ts("Sockets open (by replica)", 0, 234, 6, "short",
-                [tgt("sum by (instance) (esq_postern_sockets)", "{{instance}}")],
-                desc="Signed-in sockets held right now. A socket stays on the replica it opened on for its whole "
-                     "life, so an uneven split here is the opening order, not the load -- see the command rate "
-                     "beside it."))
-    p.append(ts("Socket commands (per s, by status)", 6, 234, 6, "ops",
-                [tgt(zero_line("sum by (status) (rate(esq_postern_commands_total[5m]))", "status", "500"),
-                     "{{status}}")],
-                desc="Every frame that got an answer, by the answer's status: 2xx served by paacMan, 4xx the "
-                     "client's (a bad frame counts as op bad-frame), 503 the bus down or full, 504 no answer in "
-                     "time, 500 the postern's own fault. A refused sign-in is not here -- it never became a "
-                     "command."))
-    p.append(ts("Socket latency (avg ms): frame to answer vs bus", 12, 234, 6, "ms",
-                [tgt(avg_ms("esq_postern_outer_seconds_sum", "esq_postern_outer_seconds_count"),
-                     "postern outer (frame in -> answer out)"),
-                 tgt(avg_ms("esq_postern_inner_seconds_sum", "esq_postern_inner_seconds_count"),
-                     "bus round trip (to paacMan and back)")],
-                desc="Outer is the whole command as the postern sees it: the claims, the bus, the answer frame. "
-                     "Inner is the bus round trip alone. The gap is the postern's own work plus a claims miss; "
-                     "paacMan's service time is on the latency bands row (esq.srv.*)."))
-    p.append(ts("Socket p95 (ms)", 18, 234, 6, "ms",
-                [tgt("1000 * histogram_quantile(0.95, sum by (le) (rate(esq_postern_outer_seconds_bucket[5m])))",
-                     "outer p95", exemplar=True),
-                 tgt("1000 * histogram_quantile(0.95, sum by (le) (rate(esq_postern_inner_seconds_bucket[5m])))",
-                     "bus p95")],
-                desc="Percentile buckets are opt-in: this panel needs "
-                     "esquire.observability.metrics.histograms-enabled=true (ESQ_METRICS_HISTOGRAMS). "
-                     "With it off the avg panel beside it stays populated."))
-    p.append(ts("OAuth claims -- postern cache hit rate", 0, 242, 6, "percent",
-                [tgt(ratio('sum(rate(esq_biz_postern_oauth_total{result="hit"}[5m]))',
-                           'sum(rate(esq_biz_postern_oauth_total[5m]))', scale="100 * "), "cache hit rate")],
-                minv=0,
-                desc="The postern reads the caller's claims again for every command, from its own cache -- the "
-                     "same cache as the gateway's, held apart. A miss is a claims query to keySmith inside the "
-                     "outer time; the keySmith query cost is on the identity row."))
     return p
 
 
@@ -1395,31 +1331,21 @@ def build_logging_dashboard():
 
 
 def main():
-    global ESQ_SERVICES
     here = os.path.dirname(os.path.abspath(__file__))
     svc_root = os.path.abspath(os.path.join(here, "..", "..", ".."))   # compose-compact/o11y/grafana -> services
     compose_dir = os.path.join(svc_root, "compose-compact", "o11y", "grafana", "provisioning", "dashboards")
     k8s_dir = os.path.join(svc_root, "k8s-compact", "charts", "infra", "grafana", "dashboards")
-    oke_dir = os.path.join(svc_root, "k8s-oci-compact", "grafana")
 
     # This is the COMPACT generator: it writes ONLY into the compact trees. The classic generator is its own file
     # under compose/o11y/grafana and owns the classic boards; neither may write the other's artifact.
-    #
-    # docker + k8s draw the full fleet; OKE super-compact has NO auKeep (audit = DB triggers), so its boards drop
-    # auKeep from the service set -- which also skips the 'Audit keep -- DB writes' panel (guarded on
-    # `"aukeep" in ESQ_SERVICES`). Same fork the classic generator makes, for the same reason. The OKE board is
-    # fed to helm with --set-file, so it is a committed artifact: generating it is what keeps it from drifting.
-    services_full = ESQ_SERVICES
-    services_oke = ESQ_SERVICES.replace("aukeep|", "")
-    for target_dir, svcs in ((compose_dir, services_full), (k8s_dir, services_full), (oke_dir, services_oke)):
-        ESQ_SERVICES = svcs
+    for target_dir in (compose_dir, k8s_dir):
         os.makedirs(target_dir, exist_ok=True)
         for name, builder in (("esquire-services", build_dashboard),
                               ("esquire-logging", build_logging_dashboard)):
             path = os.path.join(target_dir, "%s.json" % name)
             with open(path, "w") as f:
                 json.dump(builder(), f, indent=1)
-            print("wrote", path, "(OKE -- no auKeep)" if svcs is services_oke else "")
+            print("wrote", path)
 
 
 if __name__ == "__main__":
