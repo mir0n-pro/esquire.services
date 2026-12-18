@@ -348,4 +348,13 @@
         </repository>
     </repositories>
 
+    <!--xxx: the framework jars a domain builds on (the parent and common) are published here, by hand (.github/workflows/publish.yml) -->
+    <distributionManagement>
+        <repository>
+            <id>github</id>
+            <name>GitHub Packages</name>
+            <url>https://maven.pkg.github.com/mir0n-pro/esquire.services</url>
+        </repository>
+    </distributionManagement>
+
 </project>

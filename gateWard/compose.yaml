@@ -2,7 +2,7 @@ services:
   gateward:
     build:
       context: .
-    image: esquire.gateward
+    image: esquire.gateward-mock
     ports:
       - "7070:7070"
     environment:

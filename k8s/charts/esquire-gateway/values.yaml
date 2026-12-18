@@ -1,5 +1,5 @@
 image:
-  repository: esquire.gateway
+  repository: esquire.gateway-mock
   tag: latest
   pullPolicy: IfNotPresent
 

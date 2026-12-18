@@ -1,5 +1,5 @@
 image:
-  repository: esquire.kcmaster
+  repository: esquire.kcmaster-mock
   tag: latest
   pullPolicy: IfNotPresent
 

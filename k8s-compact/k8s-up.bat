@@ -48,9 +48,10 @@ rem :tag image doesn't exist in the local Docker daemon, alias :latest to it.
 rem Lets the kubelet pull the image when the yaml references a stamp that
 rem only exists as :latest (typical for first-time install after a clean
 rem `docker compose build` with no prior k8s-rebuild stamping).
-for %%s in (gateward mesnie aukeep backend) do (
-  call :ensure_tag %%s
+for %%s in (gateward mesnie aukeep) do (
+  call :ensure_tag %%s %%s-mock
 )
+call :ensure_tag backend
 
 rem === Shared messaging-bus topology (the one ConfigMap every service mounts at /etc/esquire/topology.yml) ===
 echo --- Installing topology...

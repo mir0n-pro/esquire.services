@@ -2,7 +2,7 @@ services:
   biztree:
     build:
       context: .
-    image: esquire.biztree
+    image: esquire.biztree-mock
     ports:
       - "3002:3002"
     environment:

@@ -222,11 +222,11 @@ goto end
 :one
 rem Subroutine: rebuild + redeploy a single Spring service.
 rem Inputs:
-rem   SVC = lowercase service name (matches image suffix and helm release suffix)
+rem   SVC = lowercase service name (matches the helm release suffix; the image is esquire.<svc>-mock)
 rem   DIR = source directory name (camelCase: bizTree, keySmith, ...)
 rem When called from target_all, mvn already built all jars.
 rem When called directly (single-target), mvn the specific module first.
-set "IMG=%SVC%"
+set "IMG=%SVC%-mock"
 if /i "%TARGET%" neq "all" (
   echo [mvn] building %DIR%...
   pushd ..

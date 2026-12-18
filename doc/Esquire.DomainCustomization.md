@@ -156,7 +156,7 @@ Three services have no module, because they have nothing to ask:
 
 ## How the module starts and stops
 
-The service names the class, in `application.yml`:
+The domain names the class, in its domain file `META-INF/domain/<service>.yml`, which the service imports:
 
 ```yaml
 esquire:
@@ -211,6 +211,35 @@ lists the file in `application.yml` under `mapping-resources`:
 
 The same file declares the row class to JPA, with `<entity class="..."/>`. So the service does not scan the domain's
 packages.
+
+### How a domain takes the place of the mock queries
+
+A native service is built with the mock: the setting `queries: biz/mock` in its `application.yml`, and the mock's files
+in its own jar. A domain with its own tables replaces those files with its own. No native service is built again.
+
+1. **Write the files in a folder of the domain's library.** pacMan uses `META-INF/biz`. The four file names stay as they
+   are. The seven queries keep their names, parameters, and columns, and get the domain's SQL.
+2. **Name the folder twice.** The module returns it from `queries()`. The domain file of each service sets it:
+
+   ```yaml
+   esquire:
+     biz:
+       module: pro.mir0n.esquire.pacMan.PacBiz
+       queries: biz
+   ```
+
+   Each native service imports its own domain file when the library has one: bizTree reads `biztree.yml`, enyMan
+   `enyman.yml`, mesnie `mesnie.yml`, and gateWard `gateward.yml`. The value there wins over `application.yml`.
+3. **Add the library to the service's image.** The service's jar starts with the launcher that also loads the jars in
+   its library folder, `/app/lib`. pacMan builds each native image this way: `pacMan.lib/Dockerfile.domain`, on the
+   services2 image `esquire.<svc>-mock`, copies the library jar into that folder.
+
+At start the service maps `META-INF/biz/postgres-enyman.xml` from the library, not the mock's file. If the module and the
+setting name different folders, the service does not start. If the library is not in the folder, the service runs the
+mock.
+
+The price: nothing shows which file a service mapped. The log line `BIZ | started` names the module, and the folder
+follows from it.
 
 ### Seven queries enyMan calls by name
 
@@ -304,15 +333,16 @@ A domain brings these pieces besides the module:
 | the queries for the Esquire services | `pacMan.lib`: `META-INF/biz`, and `META-INF/audit` for the audit |
 | the tables | `esq_account`, `esq_account_log`, `esq_acct_transaction` |
 
-The framework services have `pacMan.lib` as a runtime dependency only. Their Java cannot use its classes, because the
-compiler does not see them.
+The framework services do not depend on `pacMan.lib`. The library is added to their image, so their Java cannot use its
+classes: the compiler never sees them.
 
 ## What the layer does not do
 
 - **One module for each service.** A module can serve several families, but two modules cannot run side by side.
 - **An audit that is not there gives no error.** If `auditKey` returns null, the family is not audited, and the start does
   not stop.
-- **The library is inside the service's jar.** A new domain means a new build of the services that carry the module.
+- **The library goes into the service's image.** A new domain means a new image of each service that carries the module,
+  on the same native image. The service itself is not built again.
 
 ## To be written
 

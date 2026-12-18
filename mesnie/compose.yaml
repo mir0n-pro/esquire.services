@@ -2,7 +2,7 @@ services:
   mesnie:
     build:
       context: .
-    image: esquire.mesnie
+    image: esquire.mesnie-mock
     ports:
       - "3003:3003"
     environment:

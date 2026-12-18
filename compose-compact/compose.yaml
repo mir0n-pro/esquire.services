@@ -144,7 +144,7 @@ services:
     container_name: esqc-mesnie
     build:
       context: ../mesnie
-    image: esquire.mesnie
+    image: esquire.mesnie-mock
     ports:
       - "3003:3003"
     environment:
@@ -225,7 +225,7 @@ services:
     container_name: esqc-gateward
     build:
       context: ../gateWard
-    image: esquire.gateward
+    image: esquire.gateward-mock
     ports:
       - "7070:7070"
     healthcheck:
@@ -359,7 +359,7 @@ services:
     container_name: esqc-aukeep
     build:
       context: ../auKeep
-    image: esquire.aukeep
+    image: esquire.aukeep-mock
     ports:
       - "3007:3007"
     environment:

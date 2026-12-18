@@ -1,10 +1,10 @@
 # Local k8s overlay for charts/esquire-gateward
-# Chart defaults already match local dev needs (esquire.gateward image, IfNotPresent pull, the three
+# Chart defaults already match local dev needs (esquire.gateward-mock image, IfNotPresent pull, the three
 # profiles, DEBUG logging, in-cluster postgres / activemq / keycloak hostnames, ClusterIP behind
 # ingress-nginx on api.esquire.localhost). Only image.tag is restamped per rebuild here --
 # k8s-rebuild.bat patches it.
 image:
-  tag: "v2.0.5-2612.1622"
+  tag: "v2.0.6-2612.1716"
 
 # v1.2.10 redundancy: run 2 replicas (StatefulSet ordinal identity).
 # TWO replicas means TWO caches, each loading the whole tree from the database at start and each kept in

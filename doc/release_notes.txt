@@ -1,6 +1,15 @@
 Esquire Frameworks(tm) 2.0
 Esquire services
 
+v2.0.6-2612.1722  v2.0.6 -- T3: the native images and jars published for a domain to build on
+    :Config:      the native service images are named esquire.<svc>-mock on compose, compose-compact, k8s and
+                  k8s-compact
+    :Feature:     ghcr-publish.bat publishes the eight native images, postgres, activemq and keycloak to GHCR,
+                  tagged with the version and the release stamp
+    :Config:      a CI workflow builds and tests every push; a publish workflow, run by hand, puts the parent pom
+                  and common on GitHub Packages and the images on GHCR
+    :Doc:         Esquire.DomainCustomization.md
+
 v2.0.6-2612.1623  v2.0.6 -- T1: the domain out of esquire.services; the services run the mock
     :Refactoring: the demonstration domain (pacMan, paacMan, blinkyPostern, blinky) moved to its own repository,
                   esquire.pacman; esquire.services no longer builds it
@@ -12,8 +21,8 @@ v2.0.6-2612.1623  v2.0.6 -- T1: the domain out of esquire.services; the services
     :Config:      the native kinds and dictionaries only: no account kinds, no Accounts tab, no Acct permission column
     :Config:      compose, compose-compact, k8s and k8s-compact deploy the native services only; the domain's charts
                   and values and the socket TLS overlays are gone
-    :Config:      the OCI and AWS deployments, the GitHub workflows, the AWS tests and the hauberk OKE files moved to
-                  esquire.pacman
+    :Config:      the OCI deployments and the hauberk OKE files moved to esquire.pacman
+    :Config:      the AWS deployments, the AWS tests and the GitHub workflows are out of esquire.services
     :Config:      the o11y boards and their generators draw the native services only; the o11y test scripts check
                   the native signals only; the JaCoCo index lists the native modules only
     :Doc:         v2.0.x.Planning.md

@@ -1,0 +1,142 @@
+# Esquire services -- publish what a domain builds on, BY HAND (Actions -> Publish -> Run workflow).
+#   jars    the parent pom and esquire-common, to GitHub Packages (Maven)
+#   images  the eight esquire.<svc>-mock natives and the infra images, to GHCR
+# Both at the version of the top entry of doc/release_notes.txt. GitHub Packages takes a jar version
+# ONCE: publishing the same version again is refused, so the jars are published when the version is
+# final. The images can be published again; a re-publish overwrites the version tag.
+# The by-hand fallback for the images, on the dev box: ghcr-publish.bat.
+name: Publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: "What to publish"
+        type: choice
+        options: [all, jars, images]
+        default: all
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  jars:
+    if: inputs.what == 'all' || inputs.what == 'jars'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up JDK 24 (Temurin) + Maven cache
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "24"
+          cache: maven
+
+      # github = this repository's registry (the publish); armoury and herald = the registries common reads.
+      # One token for all three: GHCR_TOKEN, a personal access token (classic) with the packages scope.
+      - name: Maven settings for GitHub Packages
+        run: |
+          mkdir -p ~/.m2
+          cat > ~/.m2/settings.xml <<'EOF'
+          <settings>
+            <servers>
+              <server>
+                <id>github</id>
+                <username>${env.GITHUB_ACTOR}</username>
+                <password>${env.GHCR_TOKEN}</password>
+              </server>
+              <server>
+                <id>armoury</id>
+                <username>${env.GITHUB_ACTOR}</username>
+                <password>${env.GHCR_TOKEN}</password>
+              </server>
+              <server>
+                <id>herald</id>
+                <username>${env.GITHUB_ACTOR}</username>
+                <password>${env.GHCR_TOKEN}</password>
+              </server>
+            </servers>
+          </settings>
+          EOF
+
+      # -pl common -am: the parent pom and common, nothing else. deployAtEnd: a run that fails midway
+      # publishes nothing, so it never leaves a half-published version behind.
+      - name: Build, test and deploy the parent and common
+        run: mvn -B -ntp deploy -pl common -am -DdeployAtEnd=true
+        env:
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+
+  images:
+    if: inputs.what == 'all' || inputs.what == 'images'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout services2
+        uses: actions/checkout@v5
+        with:
+          path: services2
+
+      # db.seed2 is the postgres image's build input: the same-named branch when there is one, else develop2.
+      - name: Resolve the db.seed ref
+        id: refs
+        run: |
+          dbseed="develop2"
+          if git ls-remote --heads --exit-code https://github.com/mir0n-pro/esquire.db.seed "refs/heads/${{ github.ref_name }}" >/dev/null 2>&1; then
+            dbseed="${{ github.ref_name }}"
+          fi
+          echo "dbseed=$dbseed" >> "$GITHUB_OUTPUT"
+          echo "db.seed -> $dbseed"
+
+      - name: Checkout db.seed
+        uses: actions/checkout@v5
+        with:
+          repository: mir0n-pro/esquire.db.seed
+          ref: ${{ steps.refs.outputs.dbseed }}
+          path: db.seed2
+
+      - name: Set up JDK 24 (Temurin) + Maven cache
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "24"
+          cache: maven
+
+      - name: Maven settings for GitHub Packages
+        run: |
+          mkdir -p ~/.m2
+          cat > ~/.m2/settings.xml <<'EOF'
+          <settings>
+            <servers>
+              <server>
+                <id>armoury</id>
+                <username>${env.GITHUB_ACTOR}</username>
+                <password>${env.GHCR_TOKEN}</password>
+              </server>
+              <server>
+                <id>herald</id>
+                <username>${env.GITHUB_ACTOR}</username>
+                <password>${env.GHCR_TOKEN}</password>
+              </server>
+            </servers>
+          </settings>
+          EOF
+
+      - name: Set up QEMU (arm64 builds)
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up docker buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GHCR_TOKEN }}
+
+      - name: Build and push the images
+        run: bash services2/.github/scripts/publish-images.sh
+        env:
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}

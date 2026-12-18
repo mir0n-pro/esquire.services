@@ -245,7 +245,7 @@ services:
     container_name: esq-biztree
     build:
       context: ../bizTree
-    image: esquire.biztree
+    image: esquire.biztree-mock
     ports:
       - "3002:3002"
     environment:
@@ -332,7 +332,7 @@ services:
     container_name: esq-enyman
     build:
       context: ../enyMan
-    image: esquire.enyman
+    image: esquire.enyman-mock
     ports:
       - "3003:3003"
     environment:
@@ -416,7 +416,7 @@ services:
     container_name: esq-aukeep
     build:
       context: ../auKeep
-    image: esquire.aukeep
+    image: esquire.aukeep-mock
     ports:
       - "3007:3007"
     environment:
@@ -477,7 +477,7 @@ services:
     container_name: esq-keysmith
     build:
       context: ../keySmith
-    image: esquire.keysmith
+    image: esquire.keysmith-mock
     ports:
       - "3005:3005"
     environment:
@@ -556,7 +556,7 @@ services:
     container_name: esq-kcmaster
     build:
       context: ../kcMaster
-    image: esquire.kcmaster
+    image: esquire.kcmaster-mock
     ports:
       - "3006:3006"
     environment:
@@ -620,7 +620,7 @@ services:
     container_name: esq-gateway
     build:
       context: ../gateway
-    image: esquire.gateway
+    image: esquire.gateway-mock
     ports:
       - "7070:7070"
     healthcheck:
