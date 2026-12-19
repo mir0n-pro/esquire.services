@@ -1,5 +1,9 @@
 Esquire BizTree Microservice
 
+12/19/2026 mir0n  v2.0.6 -- T4: the native code, the hauberk and the test scripts free of the domain
+controller.BizTreeController
+  - v2.0.6 -- GET /esq-tree @Operation description: biz entity shortcuts in place of account shortcuts
+
 12/14/2026 mir0n  v2.0.5 -- T9: the domain's queries in the domain's library; the audit bridge in Herald
 resources/META-INF/postgres-acct.xml  (removed)
   - v2.0.5 -- removed: its query moved to pacMan.lib, META-INF/biz/postgres-biztree.xml

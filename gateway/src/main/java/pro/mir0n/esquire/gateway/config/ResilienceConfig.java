@@ -46,7 +46,7 @@ import java.time.Duration;
  * The CircuitBreaker filter on each route (application.yml) carries an R4j
  * TimeLimiter; that TimeLimiter -- NOT the Netty response-timeout -- is the real
  * per-route deadline. Spring Cloud Gateway defaults it to 1s, which would cancel
- * any legitimate slow call (move / acct / create), so it is configured here:
+ * any legitimate slow call (move / biz / create), so it is configured here:
  * a default of {@code timeout-seconds} for fast routes and {@code slow-timeout-
  * seconds} for the slow-write circuit breakers. A call that exceeds its limit, or
  * a backend failing past the breaker threshold, surfaces as an error that the

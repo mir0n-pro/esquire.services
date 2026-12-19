@@ -41,7 +41,7 @@ import static io.gatling.javaapi.http.HttpDsl.*;
  *
  * Best-effort semantics: no .check(status()) on the delete call; failures
  * are visible as red bars in the Gatling report but do NOT halt the run.
- * One stuck account never blocks teardown of the rest of the office.
+ * One stuck entity never blocks teardown of the rest of the office.
 
  *
  * Idempotent: if the office does not exist, the lookup leaves officeId

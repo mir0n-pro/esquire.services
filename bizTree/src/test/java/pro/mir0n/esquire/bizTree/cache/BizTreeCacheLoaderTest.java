@@ -250,11 +250,11 @@ class BizTreeCacheLoaderTest {
         assertThat(rows.get(0)[10]).isEqualTo(1);   // STATUS_DELETED
     }
 
-    // ---- account: generates direct node + shortcut node ----
+    // ---- asset: generates direct node + shortcut node ----
 
     @Test
-    @DisplayName("account -> 2 nodes: direct (under user) + shortcut (under org~6)")
-    void account_generates2Nodes_directAndShortcut() {
+    @DisplayName("asset -> 2 nodes: direct (under user) + shortcut (under org~6)")
+    void asset_generates2Nodes_directAndShortcut() {
         when(orgRepo.findAllForTree()).thenReturn(List.of());
         when(usrRepo.findAllForTree()).thenReturn(List.of(usr("10", 4, "2", "1.2.10.", null)));
         biz.nodes = List.of(leaf("100", 50, "10", "1.2.10.100.", "A"));
@@ -262,7 +262,7 @@ class BizTreeCacheLoaderTest {
         loader.load();
 
         List<Object[]> rows = captureNodes();
-        // user node + 2 account nodes
+        // user node + 2 asset nodes
         assertThat(rows).hasSize(3);
         Object[] direct   = rows.get(1);
         Object[] shortcut = rows.get(2);
@@ -271,17 +271,17 @@ class BizTreeCacheLoaderTest {
         assertThat(direct[4]).isEqualTo("10");          // parent = user pk
         assertThat(direct[5]).isNull();                 // no link
 
-        assertThat(shortcut[0]).isEqualTo("2~100");     // shortcut pk = orgPk~accPk
+        assertThat(shortcut[0]).isEqualTo("2~100");     // shortcut pk = orgPk~assetPk
         assertThat(shortcut[1]).isEqualTo(51);          // etPk + 1
-        assertThat(shortcut[4]).isEqualTo("2~6");       // parent = org accounts folder
+        assertThat(shortcut[4]).isEqualTo("2~6");       // parent = org assets folder
         assertThat(shortcut[5]).isEqualTo("100");       // link = direct pk
     }
 
-    // ---- account: status L -> STATUS_LOCKED ----
+    // ---- asset: status L -> STATUS_LOCKED ----
 
     @Test
-    @DisplayName("locked account -> status = 2 on both nodes")
-    void account_locked_statusIsLocked() {
+    @DisplayName("locked asset -> status = 2 on both nodes")
+    void asset_locked_statusIsLocked() {
         when(orgRepo.findAllForTree()).thenReturn(List.of());
         when(usrRepo.findAllForTree()).thenReturn(List.of(usr("10", 4, "2", "1.2.10.", null)));
         biz.nodes = List.of(leaf("100", 50, "10", "1.2.10.100.", "L"));
@@ -293,11 +293,11 @@ class BizTreeCacheLoaderTest {
         assertThat(rows.get(2)[10]).isEqualTo(2);   // shortcut STATUS_LOCKED
     }
 
-    // ---- account: status Y -> STATUS_DELETED ----
+    // ---- asset: status Y -> STATUS_DELETED ----
 
     @Test
-    @DisplayName("closed account (Y) -> status = 1 on both nodes")
-    void account_closed_statusIsDeleted() {
+    @DisplayName("closed asset (Y) -> status = 1 on both nodes")
+    void asset_closed_statusIsDeleted() {
         when(orgRepo.findAllForTree()).thenReturn(List.of());
         when(usrRepo.findAllForTree()).thenReturn(List.of(usr("10", 4, "2", "1.2.10.", null)));
         biz.nodes = List.of(leaf("100", 50, "10", "1.2.10.100.", "Y"));

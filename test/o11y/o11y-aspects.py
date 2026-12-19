@@ -72,7 +72,7 @@ GENS = ["compose/o11y/grafana/gen-dashboard.py", "compose-compact/o11y/grafana/g
 def a1_paths():
     """A1 -- every repo path cited in the surface resolves."""
     pat = re.compile(r"(?<![\w/.-])((?:compose|compose-compact|k8s|k8s-compact|k8s-oci-compact|test|doc|common|"
-                     r"messaging|gateWard|mesnie|pacMan|auKeep|bizTree|enyMan|keySmith|kcMaster|gateway|explorer)"
+                     r"messaging|gateWard|mesnie|auKeep|bizTree|enyMan|keySmith|kcMaster|gateway|explorer)"
                      r"[/\\][A-Za-z0-9_./\\-]*[A-Za-z0-9_-])")
     missing = {}
     for rel in SURFACE:

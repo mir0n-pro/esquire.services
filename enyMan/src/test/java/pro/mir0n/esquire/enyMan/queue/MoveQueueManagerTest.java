@@ -76,9 +76,9 @@ class MoveQueueManagerTest {
     @BeforeAll
     static void initStorage() {
         EsqObjectKindStorage oks = EsqObjectKindStorage.getInstance();
-        // acct kind (path-parent-only): ep_path equals parent USR path
-        oks.init(new EsqObjectKind(50, "clAcct", "Client Account", "clAccts", "Test acct",
-                false, false, "", false, false, "", null, null, null, false, true, "acct"));
+        // asset kind (path-parent-only): ep_path equals parent USR path
+        oks.init(new EsqObjectKind(50, "clAsset", "Client Asset", "clAssets", "Test asset",
+                false, false, "", false, false, "", null, null, null, false, true, "asset"));
         // org kind (not path-parent-only): ep_path = parent + ownId + "."
         oks.init(new EsqObjectKind(20, "org", "Org", "orgs", "Test org",
                 true, false, "", false, false, "", null, null, null, false, false, null));
@@ -185,10 +185,10 @@ class MoveQueueManagerTest {
     @Test
     @DisplayName("processReconcile: path matches expected -> no DB update, no broadcast")
     void processReconcile_noDrift() {
-        // acct kind 50 is path-parent-only: expected path == parent path.
+        // asset kind 50 is path-parent-only: expected path == parent path.
         when(pathLookup.pathFor("parent-7")).thenReturn("1.5.7.");
 
-        CreateReconcileItem item = new CreateReconcileItem("acct-42", 50, "parent-7", "1.5.7.",
+        CreateReconcileItem item = new CreateReconcileItem("asset-42", 50, "parent-7", "1.5.7.",
                 "create-cid", "create-rid");
         manager.process(item);
 
@@ -204,25 +204,25 @@ class MoveQueueManagerTest {
     void processReconcile_driftFixesAndReissues() {
         // CREATE was published with "1.5.7." but the parent has since moved to "1.9.200.7."
         when(pathLookup.pathFor("parent-7")).thenReturn("1.9.200.7.");
-        when(pathLookup.updatePath(eq("acct-42"), eq("1.9.200.7."))).thenReturn(1);
+        when(pathLookup.updatePath(eq("asset-42"), eq("1.9.200.7."))).thenReturn(1);
         // updatePath raises ep_change_no inline, so the worker reads it back and the reissue carries it
         // in the body; the header carries the entity row's own number.
-        when(pathLookup.pathChangeNoFor("acct-42")).thenReturn(5L);
-        when(pathLookup.entityChangeNoFor("acct-42")).thenReturn(12L);
+        when(pathLookup.pathChangeNoFor("asset-42")).thenReturn(5L);
+        when(pathLookup.entityChangeNoFor("asset-42")).thenReturn(12L);
 
         // The item carries the originating create's cid/rid; the worker stamps them itself and the
         // reissued broadcast is published under them (no leftover-MDC dependency).
-        CreateReconcileItem item = new CreateReconcileItem("acct-42", 50, "parent-7", "1.5.7.",
+        CreateReconcileItem item = new CreateReconcileItem("asset-42", 50, "parent-7", "1.5.7.",
                 "create-cid", "create-rid");
         manager.process(item);
 
-        verify(pathLookup).updatePath("acct-42", "1.9.200.7.");
+        verify(pathLookup).updatePath("asset-42", "1.9.200.7.");
         ArgumentCaptor<Map<String, Object>> textCapt =
                 org.mockito.ArgumentCaptor.forClass(Map.class);
-        verify(publisher).publish(eq(50), eq("acct-42"), eq(BusConstants.EVENT_UPDATE_PATH),
+        verify(publisher).publish(eq(50), eq("asset-42"), eq(BusConstants.EVENT_UPDATE_PATH),
                 eq("create-rid"), eq("create-cid"), textCapt.capture(), eq(12L));
         Map<String, Object> text = textCapt.getValue();
-        assertThat(text).containsEntry(EsqConstants.TEXT_ID, "acct-42")
+        assertThat(text).containsEntry(EsqConstants.TEXT_ID, "asset-42")
                         .containsEntry(EsqConstants.TEXT_KIND, 50)
                         .containsEntry(EsqConstants.TEXT_PATH, "1.9.200.7.")
                         .containsEntry(EsqConstants.TEXT_PATH_CHANGE_NO, 5L);
@@ -239,15 +239,15 @@ class MoveQueueManagerTest {
         assertThat(MDC.get(EsqConstants.PD_REQUEST_ID)).isNull();
 
         when(pathLookup.pathFor("parent-7")).thenReturn("1.9.200.7.");
-        when(pathLookup.updatePath(eq("acct-42"), eq("1.9.200.7."))).thenReturn(1);
-        when(pathLookup.pathChangeNoFor("acct-42")).thenReturn(5L);
-        when(pathLookup.entityChangeNoFor("acct-42")).thenReturn(12L);
+        when(pathLookup.updatePath(eq("asset-42"), eq("1.9.200.7."))).thenReturn(1);
+        when(pathLookup.pathChangeNoFor("asset-42")).thenReturn(5L);
+        when(pathLookup.entityChangeNoFor("asset-42")).thenReturn(12L);
 
-        CreateReconcileItem item = new CreateReconcileItem("acct-42", 50, "parent-7", "1.5.7.",
+        CreateReconcileItem item = new CreateReconcileItem("asset-42", 50, "parent-7", "1.5.7.",
                 "create-cid", "create-rid");
         manager.process(item);
 
-        verify(publisher).publish(eq(50), eq("acct-42"), eq(BusConstants.EVENT_UPDATE_PATH),
+        verify(publisher).publish(eq(50), eq("asset-42"), eq(BusConstants.EVENT_UPDATE_PATH),
                 eq("create-rid"), eq("create-cid"), any(), eq(12L));
         assertThat(MDC.get(EsqConstants.PD_CORRELATION_ID)).isNull();
         assertThat(MDC.get(EsqConstants.PD_REQUEST_ID)).isNull();
@@ -258,7 +258,7 @@ class MoveQueueManagerTest {
     void processReconcile_parentMissing() {
         when(pathLookup.pathFor("parent-7")).thenReturn(null);
 
-        CreateReconcileItem item = new CreateReconcileItem("acct-42", 50, "parent-7", "1.5.7.",
+        CreateReconcileItem item = new CreateReconcileItem("asset-42", 50, "parent-7", "1.5.7.",
                 "create-cid", "create-rid");
         manager.process(item);
 
@@ -294,7 +294,7 @@ class MoveQueueManagerTest {
     void reconcileItem_countsNoMoveOutcome() {
         MeterRegistry registry = new SimpleMeterRegistry();
         BizMeters.setRegistry(registry);
-        CreateReconcileItem item = new CreateReconcileItem("acct-42", 50, "parent-7", "1.5.7.",
+        CreateReconcileItem item = new CreateReconcileItem("asset-42", 50, "parent-7", "1.5.7.",
                 "create-cid", "create-rid");
 
         manager.onSuccess(item);

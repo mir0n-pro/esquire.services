@@ -114,7 +114,7 @@ esquire:
     service-metrics:
       enabled: ${GW_SERVICE_METRICS_ENABLED:false} # Control whether to collect metrics for the gateway on backend services
 herald:
-  # the biz request-response bus (CLIENT): the account routes whose uri is bus://biz-bus send their command here
+  # the biz request-response bus (CLIENT): the biz routes whose uri is bus://biz-bus send their command here
   # and get the answer back on this instance's rod-id. transmit() only feeds the rod, so the event loop never
   # waits on the broker; a feed that stays full that long drops the command and the request ends as a 504.
   biz-bus:

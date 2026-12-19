@@ -89,7 +89,7 @@ herald:
           x-rod:
             rod-class: XRodRR
             # RR liveness protocol ON: the gateway probes with a TestRequest, the domain's service echoes a HeartBeat. The leg
-            # reads DOWN when the broker is gone (a send fails), and the account routes answer 503 at once. A dead
+            # reads DOWN when the broker is gone (a send fails), and the biz routes answer 503 at once. A dead
             # biz service is NOT seen: the client reads its send leg only, so that is a 504 at the route limit (Herald
             # ContinuingDev item 1, the R&R round-trip health).
             alive: true
@@ -111,7 +111,7 @@ herald:
                 # message -- even when the broker persists nothing, so against our in-memory broker the flag
                 # costs a round-trip per send and buys nothing.
                 persistent: false
-                # A command that waits longer than the shortest gateway limit (10 s; /esq-acct waits 30 s) is
+                # A command that waits longer than the shortest gateway limit (10 s; a biz route waits 30 s) is
                 # dropped by the broker, so it never runs after its client got a 504.
                 timeToLiveMs: 10000
               nodes:

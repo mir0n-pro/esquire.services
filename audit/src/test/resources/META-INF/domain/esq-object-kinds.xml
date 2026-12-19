@@ -1,6 +1,6 @@
 <object-kinds>
   <bizFamilies>
-    <family>acct</family>
+    <family>asset</family>
   </bizFamilies>
   <kinds>
 
@@ -84,13 +84,13 @@
       </childKinds>
     </kind>
 
-<!-- All accounts -->
+<!-- All assets -->
     <kind>
       <id>6</id>
-      <name>allaccts</name>
-      <title>All accounts</title>
-      <plural>allaccts</plural>
-      <desc>Accounts folder</desc>
+      <name>allassets</name>
+      <title>All assets</title>
+      <plural>allassets</plural>
+      <desc>Assets folder</desc>
       <icon>img/folders/folder.ico</icon>
       <detailed>false</detailed>
       <childrenDetailed>false</childrenDetailed>
@@ -98,7 +98,7 @@
       <listHeaders>
         <column-header>
           <columnDef>name</columnDef>
-          <header>Account ID</header>
+          <header>Asset ID</header>
         </column-header>
         <column-header>
           <columnDef>desc</columnDef>
@@ -286,7 +286,7 @@
       <listHeaders>
         <column-header>
           <columnDef>name</columnDef>
-          <header>Account ID</header>
+          <header>Asset ID</header>
         </column-header>
         <column-header>
           <columnDef>desc</columnDef>
@@ -339,7 +339,7 @@
       <listHeaders>
         <column-header>
           <columnDef>name</columnDef>
-          <header>Account ID</header>
+          <header>Asset ID</header>
         </column-header>
         <column-header>
           <columnDef>desc</columnDef>
@@ -374,114 +374,114 @@
       </commands>
     </kind>
 
-<!-- Client Account -->
+<!-- Client Asset -->
     <kind>
       <id>50</id>
-      <name>cacct</name>
-      <title>Client Account</title>
-      <plural>caccts</plural>
-      <desc>Client Account entity</desc>
-      <icon>img/acct.ico</icon>
-      <acct>true</acct>
+      <name>casset</name>
+      <title>Client Asset</title>
+      <plural>cassets</plural>
+      <desc>Client Asset entity</desc>
+      <icon>img/asset.ico</icon>
+      <asset>true</asset>
       <detailed>true</detailed>
       <childrenDetailed>false</childrenDetailed>
       <treeFlags>b</treeFlags>
       <commands>
-        <command>acct</command>
+        <command>asset</command>
         <command>delete</command>
       </commands>
       <pathParentOnly>true</pathParentOnly>
     </kind>
 
-<!-- Client Account Link-->
+<!-- Client Asset Link-->
     <kind>
       <id>51</id>
-      <name>cacctlnk</name>
-      <title>Client Account</title>
-      <plural>acctlnks</plural>
-      <desc>Shortcut to Client Account entity</desc>
-      <icon>img/acctl.ico</icon>
-      <acct>true</acct>
+      <name>cassetlnk</name>
+      <title>Client Asset</title>
+      <plural>assetlnks</plural>
+      <desc>Shortcut to Client Asset entity</desc>
+      <icon>img/assetl.ico</icon>
+      <asset>true</asset>
       <detailed>true</detailed>
       <childrenDetailed>false</childrenDetailed>
       <treeFlags>b</treeFlags>
       <commands>
-        <command>acct</command>
+        <command>asset</command>
       </commands>
       <pathParentOnly>true</pathParentOnly>
     </kind>
 
-<!-- Merchant Account -->
+<!-- Merchant Asset -->
     <kind>
       <id>52</id>
-      <name>macct</name>
-      <title>Merchant Account</title>
-      <plural>maccts</plural>
-      <desc>Merchant Account entity</desc>
-      <icon>img/macct.ico</icon>
-      <acct>true</acct>
+      <name>masset</name>
+      <title>Merchant Asset</title>
+      <plural>massets</plural>
+      <desc>Merchant Asset entity</desc>
+      <icon>img/masset.ico</icon>
+      <asset>true</asset>
       <detailed>true</detailed>
       <childrenDetailed>false</childrenDetailed>
       <treeFlags>b</treeFlags>
       <commands>
-        <command>acct</command>
+        <command>asset</command>
         <command>delete</command>
       </commands>
       <pathParentOnly>true</pathParentOnly>
     </kind>
 
-<!-- Merchant Account Link-->
+<!-- Merchant Asset Link-->
     <kind>
       <id>53</id>
-      <name>macctlnk</name>
-      <title>Merchant Account</title>
-      <plural>macctlnks</plural>
-      <desc>Shortcut to Merchant Account entity</desc>
-      <icon>img/macctl.ico</icon>
-      <acct>true</acct>
+      <name>massetlnk</name>
+      <title>Merchant Asset</title>
+      <plural>massetlnks</plural>
+      <desc>Shortcut to Merchant Asset entity</desc>
+      <icon>img/massetl.ico</icon>
+      <asset>true</asset>
       <detailed>true</detailed>
       <childrenDetailed>false</childrenDetailed>
       <treeFlags>b</treeFlags>
       <commands>
-        <command>acct</command>
+        <command>asset</command>
       </commands>
       <pathParentOnly>true</pathParentOnly>
     </kind>
 
 
-<!-- Paper Client Account -->
+<!-- Paper Client Asset -->
     <kind>
       <id>54</id>
-      <name>pacct</name>
-      <title>Paper Client Account</title>
-      <plural>paccts</plural>
-      <desc>Paper Client  Account entity</desc>
-      <icon>img/pacct.ico</icon>
-      <acct>true</acct>
+      <name>passet</name>
+      <title>Paper Client Asset</title>
+      <plural>passets</plural>
+      <desc>Paper Client  Asset entity</desc>
+      <icon>img/passet.ico</icon>
+      <asset>true</asset>
       <detailed>true</detailed>
       <childrenDetailed>false</childrenDetailed>
       <treeFlags>b</treeFlags>
       <commands>
-        <command>acct</command>
+        <command>asset</command>
         <command>delete</command>
       </commands>
       <pathParentOnly>true</pathParentOnly>
     </kind>
 
-<!-- Paper Client Account Link-->
+<!-- Paper Client Asset Link-->
     <kind>
       <id>55</id>
-      <name>pacctlnk</name>
-      <title>Paper Client Account</title>
-      <plural>pacctlnks</plural>
-      <desc>Shortcut to Paper Client Account entity</desc>
-      <icon>img/pacctl.ico</icon>
-      <acct>true</acct>
+      <name>passetlnk</name>
+      <title>Paper Client Asset</title>
+      <plural>passetlnks</plural>
+      <desc>Shortcut to Paper Client Asset entity</desc>
+      <icon>img/passetl.ico</icon>
+      <asset>true</asset>
       <detailed>true</detailed>
       <childrenDetailed>false</childrenDetailed>
       <treeFlags>b</treeFlags>
       <commands>
-        <command>acct</command>
+        <command>asset</command>
       </commands>
       <pathParentOnly>true</pathParentOnly>
     </kind>

@@ -46,12 +46,12 @@ class EntityFieldUtilsTest {
     @DisplayName("enforceDefaults: non-nullable field, null on entity -> default applied")
     void enforceDefaults_nonNullable_nullOnEntity_appliesDefault() {
         layer.getFields().add(field("status", "N", "O"));
-        SampleJpa acct = new SampleJpa();
-        acct.setStatus(null);
+        SampleJpa asset = new SampleJpa();
+        asset.setStatus(null);
 
-        EntityFieldUtils.enforceDefaults(layer, acct);
+        EntityFieldUtils.enforceDefaults(layer, asset);
 
-        assertThat(acct.getStatus()).isEqualTo("O");
+        assertThat(asset.getStatus()).isEqualTo("O");
     }
 
     // ---- enforceDefaults: non-nullable field, already set -> not overwritten ----
@@ -60,12 +60,12 @@ class EntityFieldUtilsTest {
     @DisplayName("enforceDefaults: non-nullable field, already set -> not overwritten")
     void enforceDefaults_nonNullable_alreadySet_doesNotOverwrite() {
         layer.getFields().add(field("status", "N", "O"));
-        SampleJpa acct = new SampleJpa();
-        acct.setStatus("C");
+        SampleJpa asset = new SampleJpa();
+        asset.setStatus("C");
 
-        EntityFieldUtils.enforceDefaults(layer, acct);
+        EntityFieldUtils.enforceDefaults(layer, asset);
 
-        assertThat(acct.getStatus()).isEqualTo("C");
+        assertThat(asset.getStatus()).isEqualTo("C");
     }
 
     // ---- enforceDefaults: nullable field, null on entity -> not touched ----
@@ -74,12 +74,12 @@ class EntityFieldUtilsTest {
     @DisplayName("enforceDefaults: nullable field, null on entity -> not touched")
     void enforceDefaults_nullable_nullOnEntity_doesNotApply() {
         layer.getFields().add(field("ccy", "Y", "USD"));
-        SampleJpa acct = new SampleJpa();
-        acct.setCcy(null);
+        SampleJpa asset = new SampleJpa();
+        asset.setCcy(null);
 
-        EntityFieldUtils.enforceDefaults(layer, acct);
+        EntityFieldUtils.enforceDefaults(layer, asset);
 
-        assertThat(acct.getCcy()).isNull();
+        assertThat(asset.getCcy()).isNull();
     }
 
     // ---- enforceDefaults: non-nullable, no defaultValue -> not touched ----
@@ -88,12 +88,12 @@ class EntityFieldUtilsTest {
     @DisplayName("enforceDefaults: non-nullable field with no defaultValue -> not touched")
     void enforceDefaults_nonNullable_noDefault_doesNotApply() {
         layer.getFields().add(field("ccy", "N", null));
-        SampleJpa acct = new SampleJpa();
-        acct.setCcy(null);
+        SampleJpa asset = new SampleJpa();
+        asset.setCcy(null);
 
-        EntityFieldUtils.enforceDefaults(layer, acct);
+        EntityFieldUtils.enforceDefaults(layer, asset);
 
-        assertThat(acct.getCcy()).isNull();
+        assertThat(asset.getCcy()).isNull();
     }
 
     // ---- enforceDefaults: null layer -> no exception ----
@@ -101,8 +101,8 @@ class EntityFieldUtilsTest {
     @Test
     @DisplayName("enforceDefaults: null layer -> no exception")
     void enforceDefaults_nullLayer_noException() {
-        SampleJpa acct = new SampleJpa();
-        assertThatCode(() -> EntityFieldUtils.enforceDefaults(null, acct)).doesNotThrowAnyException();
+        SampleJpa asset = new SampleJpa();
+        assertThatCode(() -> EntityFieldUtils.enforceDefaults(null, asset)).doesNotThrowAnyException();
     }
 
     // ---- enforceDefaults: null entity -> no exception ----
@@ -120,7 +120,7 @@ class EntityFieldUtilsTest {
     @DisplayName("enforceDefaults: unknown field name on entity -> silently skipped")
     void enforceDefaults_unknownField_silentlySkipped() {
         layer.getFields().add(field("nonExistentField", "N", "X"));
-        SampleJpa acct = new SampleJpa();
-        assertThatCode(() -> EntityFieldUtils.enforceDefaults(layer, acct)).doesNotThrowAnyException();
+        SampleJpa asset = new SampleJpa();
+        assertThatCode(() -> EntityFieldUtils.enforceDefaults(layer, asset)).doesNotThrowAnyException();
     }
 }

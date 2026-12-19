@@ -16,6 +16,7 @@
  * 12/13/2026 mir0n  v2.0.5 -- inFamily(biz): true for any biz family; declareBizFamily() refuses org, usr and biz;
  *                   isBizFamilyDeclared() replaced by getDeclaredBizFamilies(); @Schema description of childKinds:
  *                   for a folder, the kinds it lists
+ * 12/19/2026 mir0n  v2.0.6 -- the @Schema example of listHeaders: [[name,Name], [desc,Description]]
  */
 
 package pro.mir0n.esquire.backend.dto;
@@ -113,7 +114,7 @@ public class EsqObjectKind {
     private String treeFlags = "";
 
     @Schema(
-            description = "List of heading columns for list view {column name, column header}", example = "[[name,Account ID], [desc,Description]]"
+            description = "List of heading columns for list view {column name, column header}", example = "[[name,Name], [desc,Description]]"
     )
     @JacksonXmlElementWrapper(localName = "listHeaders")
     @JacksonXmlProperty(localName = "column-header")

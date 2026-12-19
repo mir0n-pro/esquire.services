@@ -51,7 +51,7 @@ import pro.mir0n.esquire.bizTree.jpa.EsqUsrRepository;
 import java.util.*;
 
 /**
- * Bulk-loads ORG/USR/ACCT entities from esq2025 into the in-memory H2 tree
+ * Bulk-loads the org, user and biz entities from esq2025 into the in-memory H2 tree
  * cache. Invoked explicitly via {@link #load()} -- no longer an
  * ApplicationReadyEvent listener. The active director's bootstrap() decides
  * when to call it (legacy: directly; Yang/Taijitu: from the INIT command).

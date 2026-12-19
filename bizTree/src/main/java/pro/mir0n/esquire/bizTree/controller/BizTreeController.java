@@ -28,6 +28,8 @@
  *                   is wired; POST /esq-sweep is not marked
  * 08/26/2026 mir0n  the develop log lines pass the value itself instead of String.valueOf, so nothing is
  *                   formatted when the level is off
+ * 12/19/2026 mir0n  v2.0.6 -- GET /esq-tree @Operation description: biz entity shortcuts in place of account
+ *                   shortcuts
  */
 
 package pro.mir0n.esquire.bizTree.controller;
@@ -141,7 +143,7 @@ public class BizTreeController {
     @Operation(
             summary = "Recursive subtree from biztree H2 cache",
             description = "Returns the seed node + every descendant cached node (real entities, "
-                        + "virtual folders, and account shortcuts) under one tree-path prefix. "
+                        + "virtual folders, and biz entity shortcuts) under one tree-path prefix. "
                         + "Counterpart to enyMan's /esq-cmd-tree (authoritative DB walk); used "
                         + "together by the hauberk CompareTrees diff scenario."
     )

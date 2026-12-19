@@ -60,20 +60,18 @@ param(
     [int]    $Runs       = 2,        # runs per config (2 = the noise floor)
     [switch] $Fresh,                 # start a new CSV instead of resuming the existing one
     [string[]] $Only     = @(),      # run ONLY these config names (empty = all of $CONFIGS)
-    [double] $Scale      = 1.0,      # scale every scenario's VU count (1.0 = the standard 200-VU super-load)
-    [string[]] $Kinds    = @(),      # ONE KIND PER CELL: tree read readacct update tx (empty = the mixed super-load)
+    [double] $Scale      = 1.0,      # scale every scenario's VU count (1.0 = the standard 136-VU super-load)
+    [string[]] $Kinds    = @(),      # ONE KIND PER CELL: tree read update (empty = the mixed super-load)
     [int]    $KindVus    = 64,       # VU count for the single scenario of a -Kinds cell
     [int]    $PrepDepth  = 5,
     [int]    $PrepClients= 5,
-    [int]    $PrepAccounts = 2,
     [int]    $MetricsVus  = 0,       # >0 adds a LIGHT capture cycle per kind (--metrics): the per-leg timings
     [int]    $MetricsDuration = 60,
     [int]    $PoolMax    = 0,         # >0 sets BIZTREE_H2_POOL_MAX on the workload that holds the tree
                                       # cache -- gateWard in compact, bizTree in classic. The cache-read
                                       # scheduler sizes itself from this pool, so it is the one knob that
                                       # widens both the connections and the threads waiting on them.
-    [string] $GatewayTag = "",       # non-empty: the classic gateway runs THIS image tag (both REST and bus
-                                      # cells), so the route is the only difference between them
+    [string] $GatewayTag = "",       # non-empty: the classic gateway runs THIS image tag
     [switch] $ServiceMetrics          # set GW_SERVICE_METRICS_ENABLED on the gate after each build:
                                       # it only adds a header to the downstream request, and the per-leg
                                       # timings are stamped only for a request that carries the client's
@@ -85,29 +83,28 @@ param(
 $ErrorActionPreference = "Continue"
 $SVCS    = "C:\MyProjects\esquire\services2"
 $HAUBERK = $PSScriptRoot
-$APPS    = @("gateway","biztree","enyman","pacman","keysmith","kcmaster","aukeep","backend")
+$APPS    = @("gateway","biztree","enyman","keysmith","kcmaster","aukeep","backend")
 # The COMPACT fleet: gateWard carries the gate and the tree cache, Mesnie carries enyMan, keySmith and the
 # identity work. Four workloads instead of eight, and they are named differently: the compact charts name the
 # workload {{ .Release.Name }} ("esquire-mesnie"), the classic ones {{ .Release.Name }}-<svc>
 # ("esquire-enyman-enyman"). Wl() below is the one place that knows which.
-$APPS_COMPACT = @("gateward","mesnie","pacman","aukeep","backend")
+$APPS_COMPACT = @("gateward","mesnie","aukeep","backend")
 
-# The super-puper load: 200 virtual users across the five scenarios.
-# The standard super-load: 200 VUs as read 64 / update 32 / create 32 / move 8 / tx 64.
+# The standard super-load: 136 VUs as read 64 / update 32 / create 32 / move 8.
 # -Scale shrinks every scenario in proportion, for finding a load the HOST can actually hold flat.
 # WHY IT EXISTS: k8s plateaus dead flat at 200 VUs (573,1045,1034,1046) because every pod is capped at 1 CPU.
 # docker is UNCAPPED -- it grabs all 24 cores, saturates the box, and Windows throttles, so it SAGS. Worse,
 # the sag scales WITH throughput: the faster arm saturates harder and sags harder, so the decline eats part of
 # the very delta being measured. That is a BIAS, not noise, and no amount of averaging removes it.
-$vus = @{ read = 64; update = 32; create = 32; move = 8; tx = 64 }
+$vus = @{ read = 64; update = 32; create = 32; move = 8 }
 $scaled = @{}
 foreach ($k in @($vus.Keys)) { $scaled[$k] = [Math]::Max(1, [int][Math]::Round($vus[$k] * $Scale)) }
 $LOAD = @("--duration","$Duration",
           "--read","$($scaled.read)","--update","$($scaled.update)","--create","$($scaled.create)",
-          "--move","$($scaled.move)","--tx","$($scaled.tx)")
+          "--move","$($scaled.move)")
 if ($Scale -ne 1.0) {
-    Log ("### LOAD SCALED x{0} -> read {1} / update {2} / create {3} / move {4} / tx {5} = {6} VUs" -f `
-         $Scale, $scaled.read, $scaled.update, $scaled.create, $scaled.move, $scaled.tx,
+    Log ("### LOAD SCALED x{0} -> read {1} / update {2} / create {3} / move {4} = {5} VUs" -f `
+         $Scale, $scaled.read, $scaled.update, $scaled.create, $scaled.move,
          ($scaled.Values | Measure-Object -Sum).Sum)
 }
 
@@ -171,18 +168,14 @@ $CONFIGS = @(
 
     @{ name = "docker-OFF";  target = "docker"; reps = 1; o11y = "OFF" },
     @{ name = "docker-LOG";  target = "docker"; reps = 1; o11y = "LOG" },
-    @{ name = "docker-ON";   target = "docker"; reps = 1; o11y = "ON"  },
-
-    # CLASSIC WITH THE ACCOUNT ROUTES ON THE BIZ BUS (v2.0.1): the gateway sends them to paacMan instead of
-    # pacMan over HTTP. Paired against k8s-x2-OFF with the same -GatewayTag, the route is the only difference.
-    @{ name = "k8s-x2-OFF-BUS"; target = "k8s"; reps = 2; o11y = "OFF"; bus = $true }
+    @{ name = "docker-ON";   target = "docker"; reps = 1; o11y = "ON"  }
 )
 
 # ONE KIND PER CELL (-Kinds). Each base config becomes one cell per kind, named "<config>-<kind>", and the
 # cell drives that scenario ALONE at -KindVus. The mixed super-load cannot answer a per-operation question:
 # its scenarios share the box, so an operation that speeds up takes capacity from the others and every row
 # moves at once. A cell per kind is the only way a single operation's number means that operation.
-$KIND_NAMES = @("tree","treesmall","cache","cachesmall","read","readacct","update","create","move","tx")
+$KIND_NAMES = @("tree","treesmall","cache","cachesmall","read","update","create","move")
 if ($Kinds.Count -gt 0) {
     $typo = $Kinds | Where-Object { $KIND_NAMES -notcontains $_ }
     if ($typo) { throw "unknown kind(s): $($typo -join ', ') -- known: $($KIND_NAMES -join ', ')" }
@@ -339,15 +332,9 @@ function Build-K8s($cfg) {
 
     # THE GATEWAY BEFORE THE o11y ARM: a helm upgrade re-renders the gateway's env, so done after the arm it
     # would undo the arm's logger settings on the gateway alone.
-    if ($cfg.dir -ne "k8s-compact" -and ($GatewayTag -or $cfg.bus)) {
-        $gwSet = @()
-        if ($GatewayTag) { $gwSet += @("--set", "image.tag=$GatewayTag") }
-        if ($cfg.bus) {
-            $gwSet += @("--set", "backends.bizService=paacman")
-            Log "  account routes -> paacMan over the biz bus (gateway $GatewayTag)"
-        } else {
-            Log "  account routes -> pacMan over HTTP (gateway $GatewayTag)"
-        }
+    if ($cfg.dir -ne "k8s-compact" -and $GatewayTag) {
+        $gwSet = @("--set", "image.tag=$GatewayTag")
+        Log "  gateway $GatewayTag"
         & helm upgrade esquire-gateway charts\esquire-gateway -f values\gateway.yaml --reset-then-reuse-values `
             --force-conflicts @gwSet *> $null
         & kubectl rollout status statefulset (Wl $cfg "gateway") --timeout=300s *> $null
@@ -512,7 +499,7 @@ function Invoke-Run($run, $cfg) {
     # CHECK the prepare. It used to be fire-and-forget, and "playground prepared" was logged whether or
     # not it worked -- so a broken environment produced four NO-STATS loads instead of one clear abort.
     # If the playground is not there, no load can mean anything; stop the run here and say why.
-    $prep = & .\hauberk.cmd run prepare-for-anything @hcfg --prep-depth $PrepDepth --prep-clients $PrepClients --prep-accounts $PrepAccounts 2>&1
+    $prep = & .\hauberk.cmd run prepare-for-anything @hcfg --prep-depth $PrepDepth --prep-clients $PrepClients 2>&1
     $prepReq = @($prep | Select-String "request count")
     if ($prepReq.Count -eq 0) {
         Log "  !! PLAYGROUND PREPARE PRODUCED NO REQUESTS -- the environment is not usable (token? gateway? seeded DB?)"
@@ -528,7 +515,7 @@ function Invoke-Run($run, $cfg) {
     $cycles = @()
     if ($Kinds.Count -gt 0) {
         foreach ($k in $Kinds) {
-            $vals = [ordered]@{ read = 0; update = 0; create = 0; move = 0; tx = 0; tree = 0; readacct = 0; treesmall = 0; cache = 0; cachesmall = 0 }
+            $vals = [ordered]@{ read = 0; update = 0; create = 0; move = 0; tree = 0; treesmall = 0; cache = 0; cachesmall = 0 }
             $vals[[string]$k] = $KindVus
             $one = @("--duration","$Duration")
             foreach ($v in $vals.Keys) { $one += @("--$v", "$($vals[$v])") }
@@ -566,7 +553,7 @@ function Invoke-Run($run, $cfg) {
     # per kind. Rows land as "<config>-<kind>-legs"; the per-leg CSVs land in the Gatling run folder.
     if ($MetricsVus -gt 0 -and $Kinds.Count -gt 0) {
         foreach ($k in $Kinds) {
-            $vals = [ordered]@{ read = 0; update = 0; create = 0; move = 0; tx = 0; tree = 0; readacct = 0; treesmall = 0; cache = 0; cachesmall = 0 }
+            $vals = [ordered]@{ read = 0; update = 0; create = 0; move = 0; tree = 0; treesmall = 0; cache = 0; cachesmall = 0 }
             $vals[[string]$k] = $MetricsVus
             $one = @("--duration","$MetricsDuration","--metrics")
             foreach ($v in $vals.Keys) { $one += @("--$v", "$($vals[$v])") }

@@ -28,7 +28,7 @@ biztree:
   # cache director + monad/taijitu knobs (read by @Value; surfaced here for env visibility -- defaults
   # match the @Value fallbacks, so behaviour is unchanged when the env var is unset).
   director: ${BIZTREE_DIRECTOR:legacy}
-  # The startup cache load (whole org/usr/acct read) opts OUT of the request-path cap: 0 = uncapped (pre-HA
+  # The startup cache load (whole org/usr/biz read) opts OUT of the request-path cap: 0 = uncapped (pre-HA
   # default). Set a positive value only to put a safety ceiling on a full-tree load.
   cache-load:
     tx-timeout-s: ${BIZTREE_CACHE_LOAD_TX_TIMEOUT_S:0}

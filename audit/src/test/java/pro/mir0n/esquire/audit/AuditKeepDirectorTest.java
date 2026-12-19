@@ -17,7 +17,7 @@ class AuditKeepDirectorTest {
         BizLogic.getInstance().start(new EsqBizMock() {
             @Override
             public String auditKey(String family) {
-                return "acct".equals(family) ? "account" : null;
+                return "asset".equals(family) ? "asset" : null;
             }
         });
     }
@@ -34,6 +34,6 @@ class AuditKeepDirectorTest {
         assertThat(director.kinds())
                 .isNotEmpty()
                 .containsEntry(20, AuditKinds.ORG)
-                .containsEntry(50, "account");
+                .containsEntry(50, "asset");
     }
 }

@@ -122,8 +122,8 @@ class EnyManServiceTest {
             false, true, "", false, false, "", null, null, null, false, true, null));
         oks.init(new EsqObjectKind(34, "usr", "Usr", "usrs", "Test usr",
             false, true, "", false, false, "", null, null, null, false, false, null));
-        oks.init(new EsqObjectKind(50, "clAcct", "Client Account", "clAccts", "Test acct",
-            false, false, "", false, false, "", null, null, null, false, true, "acct"));
+        oks.init(new EsqObjectKind(50, "clAsset", "Client Asset", "clAssets", "Test asset",
+            false, false, "", false, false, "", null, null, null, false, true, "asset"));
 
         EsqRoleJpa roleJpa = new EsqRoleJpa();
         roleJpa.setId("1");
@@ -145,14 +145,14 @@ class EnyManServiceTest {
         clientPerm.setKind(34);
         clientPerm.setFlags("Y,Y,Y,Y,Y");
 
-        EsqPermissionJpa acctPerm = new EsqPermissionJpa();
-        acctPerm.setId("50");
-        acctPerm.setKind(50);
-        acctPerm.setFlags("Y,Y,Y,Y,Y");
+        EsqPermissionJpa assetPerm = new EsqPermissionJpa();
+        assetPerm.setId("50");
+        assetPerm.setKind(50);
+        assetPerm.setFlags("Y,Y,Y,Y,Y");
 
         JpaRolesRepository rolesRepo = Mockito.mock(JpaRolesRepository.class);
         when(rolesRepo.roles()).thenReturn(List.of(roleJpa));
-        when(rolesRepo.permissions("1")).thenReturn(List.of(orgPerm, usrPerm, clientPerm, acctPerm));
+        when(rolesRepo.permissions("1")).thenReturn(List.of(orgPerm, usrPerm, clientPerm, assetPerm));
         EsqRolesStorage.getInstance().init(rolesRepo);
 
         // Dictionary entry for kind 50 -- used by esquireDictionary() tests
@@ -312,11 +312,11 @@ class EnyManServiceTest {
         ).isInstanceOf(PermissionDeniedException.class);
     }
 
-    // ---- esquireCommandNew: acct kind, null roles -> PermissionDeniedException ----
+    // ---- esquireCommandNew: asset kind, null roles -> PermissionDeniedException ----
 
     @Test
-    @DisplayName("esquireCommandNew: acct kind, null roles -> PermissionDeniedException")
-    void esquireCommandNew_acctKind_nullRoles_throwsPermissionDeniedException() {
+    @DisplayName("esquireCommandNew: asset kind, null roles -> PermissionDeniedException")
+    void esquireCommandNew_assetKind_nullRoles_throwsPermissionDeniedException() {
         ctx("1.2.3");
         noRoles();
         assertThatThrownBy(() ->
@@ -324,11 +324,11 @@ class EnyManServiceTest {
         ).isInstanceOf(PermissionDeniedException.class);
     }
 
-    // ---- esquireCommandNew: acct kind, parent usr not found -> ResourceNotFoundException ----
+    // ---- esquireCommandNew: asset kind, parent usr not found -> ResourceNotFoundException ----
 
     @Test
-    @DisplayName("esquireCommandNew: acct -- parent path not found -> ResourceNotFoundException")
-    void esquireCommandNew_acct_parentNotFound_throwsResourceNotFoundException() {
+    @DisplayName("esquireCommandNew: asset -- parent path not found -> ResourceNotFoundException")
+    void esquireCommandNew_asset_parentNotFound_throwsResourceNotFoundException() {
         ctx("1.2.3");
         when(transactionTemplate.execute(any())).thenAnswer(inv -> {
             inv.<org.springframework.transaction.support.TransactionCallback<?>>getArgument(0).doInTransaction(null);
@@ -494,11 +494,11 @@ class EnyManServiceTest {
         order.verify(orgRepo).insertOrg(anyLong(), anyInt(), any(), any(), any(), any(), any(), any(), any());
     }
 
-    // ---- esquireCommandNew: acct -- the path row goes in before the module's row ----
+    // ---- esquireCommandNew: asset -- the path row goes in before the module's row ----
 
     @Test
-    @DisplayName("esquireCommandNew: acct -- the path row goes in before the module's row")
-    void esquireCommandNew_acct_insertsPath_beforeModuleRow() {
+    @DisplayName("esquireCommandNew: asset -- the path row goes in before the module's row")
+    void esquireCommandNew_asset_insertsPath_beforeModuleRow() {
         ctx("1.5.");
         when(transactionTemplate.execute(any())).thenAnswer(inv -> {
             inv.<org.springframework.transaction.support.TransactionCallback<?>>getArgument(0).doInTransaction(null);
@@ -754,7 +754,7 @@ class EnyManServiceTest {
     void esquireCommandTree_unknownKind_throwsResourceNotFoundException() {
         ctx("1.");
         // kind 1000 is not registered in initStorage() -> EsqObjectKind defaults to a kind that is
-        // neither org/usr/acct -> upfront applicability check fails
+        // neither org/usr/asset -> upfront applicability check fails
         assertThatThrownBy(() -> service.esquireCommandTree(1000, "10"))
                 .isInstanceOf(ResourceNotFoundException.class);
         verifyNoInteractions(subtreeRepo);

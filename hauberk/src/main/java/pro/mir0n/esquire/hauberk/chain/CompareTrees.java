@@ -10,6 +10,8 @@
  *                   generic machinery is Armoury's armoury-hauberk, this project is the Esquire
  *                   routines over it
  * 12/13/2026 mir0n  v2.0.5 -- the missing shortcut report names the accounts folder in place of FOLDER_ACCOUNT
+ * 12/19/2026 mir0n  v2.0.6 -- the account kinds, the shortcut missing check and cmpShortcutMissing out; kind 6 out
+ *                   of FOLDER_KINDS
  */
 package pro.mir0n.esquire.hauberk.chain;
 
@@ -46,8 +48,6 @@ import static io.gatling.javaapi.http.HttpDsl.*;
  *   cmpParentMismatch   -- entities in both whose biztree parent doesn't
  *                          resolve to the same real parent entity in DB
  *                          (after traversing folder nodes).
- *   cmpShortcutMissing  -- accounts in biztree real nodes lacking a shortcut
- *                          under their org's FOLDER_ACCOUNT.
  *   cmpShortcutDangling -- biztree shortcut nodes whose linkId points to
  *                          nothing in biztree real nodes.
  *
@@ -68,18 +68,8 @@ public final class CompareTrees {
     static {
         FOLDER_KINDS.add(2);   // sys admins
         FOLDER_KINDS.add(4);   // admin-s
-        FOLDER_KINDS.add(6);   // all accounts
         FOLDER_KINDS.add(8);   // clients
         FOLDER_KINDS.add(10);  // merchants
-    }
-
-    // Account kinds in the natural tree -- their shortcut copies in biztree
-    // appear under the accounts folder (kind=6) with kind = realKind + 1.
-    private static final Set<Integer> ACCT_KINDS = new HashSet<>();
-    static {
-        ACCT_KINDS.add(50);
-        ACCT_KINDS.add(52);
-        ACCT_KINDS.add(54);
     }
 
     public static final ChainBuilder chain =
@@ -191,18 +181,7 @@ public final class CompareTrees {
                 }
             }
 
-            // 5. Shortcut missing: every account in bizReal should have at least one
-            //    shortcut node (under its org's accounts folder).
-            List<Long> shortcutMissing = new ArrayList<>();
-            for (Map.Entry<Long, Map<String, Object>> e : bizReal.entrySet()) {
-                Object kindObj = e.getValue().get("kind");
-                int kind = kindObj instanceof Number ? ((Number) kindObj).intValue() : -1;
-                if (ACCT_KINDS.contains(kind) && !bizShortcuts.containsKey(e.getKey())) {
-                    shortcutMissing.add(e.getKey());
-                }
-            }
-
-            // 6. Shortcut dangling: shortcut's linkId points at no real biztree node.
+            // 5. Shortcut dangling: shortcut's linkId points at no real biztree node.
             List<Long> shortcutDangling = new ArrayList<>();
             for (Long linkedEid : bizShortcuts.keySet()) {
                 if (!bizReal.containsKey(linkedEid)) shortcutDangling.add(linkedEid);
@@ -223,7 +202,6 @@ public final class CompareTrees {
             report("stale in biztree (real-entity nodes not in DB)",       staleInBiztree);
             report("field mismatch (name/kind/desc differ)",               fieldMismatch);
             report("parent mismatch (resolved real parent differs)",       parentMismatch);
-            report("shortcut missing (account without a copy in the accounts folder)", shortcutMissing);
             report("shortcut dangling (linkId points at nothing real)",    shortcutDangling);
 
             return session
@@ -231,7 +209,6 @@ public final class CompareTrees {
                 .set("cmpStaleInBiztree",   staleInBiztree.size())
                 .set("cmpFieldMismatch",    fieldMismatch.size())
                 .set("cmpParentMismatch",   parentMismatch.size())
-                .set("cmpShortcutMissing",  shortcutMissing.size())
                 .set("cmpShortcutDangling", shortcutDangling.size());
         });
 

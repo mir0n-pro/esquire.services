@@ -23,7 +23,7 @@ import pro.mir0n.esquire.common.EsqUtils;
 
 /**
  * Entity-id minter. enyMan is the only service that mints entity PKs
- * (org / user / account); all CREATE paths route through enyMan so id
+ * (org / user / biz entity); all CREATE paths route through enyMan so id
  * generation lives in exactly one place.
  *
  * v1.2.6 shape -- decimal-positional long, still a single BIGINT

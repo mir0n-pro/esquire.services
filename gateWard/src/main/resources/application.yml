@@ -120,7 +120,7 @@ esquire:
     service-metrics:
       enabled: ${GW_SERVICE_METRICS_ENABLED:false} # Control whether to collect metrics for the gateway on backend services
 herald:
-  # the biz request-response bus (CLIENT): the account routes whose uri is bus://biz-bus send their command here
+  # the biz request-response bus (CLIENT): the biz routes whose uri is bus://biz-bus send their command here
   # and get the answer back on this instance's rod-id. transmit() only feeds the rod, so the event loop never
   # waits on the broker; a feed that stays full that long drops the command and the request ends as a 504.
   biz-bus:
@@ -659,7 +659,7 @@ biztree:
   # cache director + monad/taijitu knobs (read by @Value; surfaced here for env visibility -- defaults
   # match the @Value fallbacks, so behaviour is unchanged when the env var is unset).
   director: ${BIZTREE_DIRECTOR:legacy}
-  # The startup cache load (whole org/usr/acct read) opts OUT of the request-path cap: 0 = uncapped (pre-HA
+  # The startup cache load (whole org/usr/biz read) opts OUT of the request-path cap: 0 = uncapped (pre-HA
   # default). Set a positive value only to put a safety ceiling on a full-tree load.
   cache-load:
     tx-timeout-s: ${BIZTREE_CACHE_LOAD_TX_TIMEOUT_S:0}

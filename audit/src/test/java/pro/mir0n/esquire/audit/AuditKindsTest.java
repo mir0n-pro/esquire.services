@@ -27,7 +27,7 @@ class AuditKindsTest {
         BizLogic.getInstance().start(new EsqBizMock() {
             @Override
             public String auditKey(String family) {
-                return "acct".equals(family) ? "account" : null;
+                return "asset".equals(family) ? "asset" : null;
             }
         });
     }
@@ -45,7 +45,7 @@ class AuditKindsTest {
                 .containsEntry(20, AuditKinds.ORG)                                   // org (isOrg)
                 .containsEntry(30, AuditKinds.USER)                                  // sysadmin (isUsr)
                 .containsEntry(34, AuditKinds.USER)                                  // client   (isUsr)
-                .containsEntry(50, "account")                                       // cacct    (family acct)
+                .containsEntry(50, "asset")                                       // casset    (family asset)
                 .containsEntry(EsqConstants.KIND_ORG_PAR, AuditKinds.ORG_PAR)
                 .containsEntry(EsqConstants.KIND_USR_PAR, AuditKinds.USR_PAR)
                 .containsEntry(EsqConstants.KIND_PERSON_PRIMARY, AuditKinds.PERSON)

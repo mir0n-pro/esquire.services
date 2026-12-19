@@ -90,7 +90,7 @@ class MoveNodeOrderTest {
         BizTreeCacheSql templates = new BizTreeCacheSql(
                 new BizTreeCacheSql.Ddl("", "", ""),
                 new BizTreeCacheSql.Repo("", "", "", "", "FIND_PATH", "", "", "", "", "", "MOVE_NODE",
-                        "MOVE_ACCT_LINK", "FIND_FOLDER_PKS", "", "", "", "", "", ""),
+                        "MOVE_BIZ_LINK", "FIND_FOLDER_PKS", "", "", "", "", "", ""),
                 new BizTreeCacheSql.Loader("", "", "")
         );
         repository = new BizTreeCacheRepository(cache, CacheSqlSet.forTable(templates, "ESQ_TREE"), new BizTreeFolders(biz));
@@ -121,7 +121,7 @@ class MoveNodeOrderTest {
 
         String folderPk = MID_ORG + "~12";
         String linkPk   = MID_ORG + "~100";
-        verify(cache).update("MOVE_ACCT_LINK", linkPk, NEW_MID_PATH + folderPk + "." + linkPk + ".", NEW_USR_PATH,
+        verify(cache).update("MOVE_BIZ_LINK", linkPk, NEW_MID_PATH + folderPk + "." + linkPk + ".", NEW_USR_PATH,
                 6, folderPk, "100");
     }
 

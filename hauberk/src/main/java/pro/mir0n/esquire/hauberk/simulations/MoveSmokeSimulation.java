@@ -9,6 +9,7 @@
  * 10/13/2026 mir0n  v2.0.0 -- moved into services2/hauberk, the Esquire half of the harness: the
  *                   generic machinery is Armoury's armoury-hauberk, this project is the Esquire
  *                   routines over it
+ * 12/19/2026 mir0n  v2.0.6 -- the accounts per user (move.accounts.per.client) out
  */
 package pro.mir0n.esquire.hauberk.simulations;
 
@@ -30,17 +31,16 @@ import static io.gatling.javaapi.http.HttpDsl.*;
  *
  *   move.offices.depth        (D, >=3) -- L1->L2->...->Ld
  *   move.clients.per.office   (N)      -- users at each level
- *   move.accounts.per.client  (M)      -- accounts per user (cascade test)
  *
  * Scenario (single VU):
  *   1. Build a D-deep office chain: L1 (shared hauberk-office-smoke) +
- *      L2..Ld (w{vu}-l{n}). Each office gets N users; each user M
- *      accounts. The FIRST user at L2 is saved as `userMoveId`.
+ *      L2..Ld (w{vu}-l{n}). Each office gets N users. The FIRST user at
+ *      L2 is saved as `userMoveId`.
  *   2. Move USR L2 -> Ld (the "middle" to the "bottom").
  *   3. CompareTrees + verify user's parent = Ld.
  *   4. Move ORG L3 -> L1 (a "middle" office to the "top"). L3's whole
- *      subtree (L4..Ld + their users + their accounts, including the
- *      just-moved user) cascades along.
+ *      subtree (L4..Ld + their users, including the just-moved user)
+ *      cascades along.
  *   5. CompareTrees + verify L3.parent = L1 and user still under Ld.
  *   6. CleanupOfficeByName from L1 (best-effort cascade scrub).
  *
@@ -55,7 +55,6 @@ public class MoveSmokeSimulation extends AEsqSimulation {
 
     private final int depth    = EsqHauberkConfig.MOVE_OFFICES_DEPTH;
     private final int clients  = EsqHauberkConfig.MOVE_CLIENTS_PER_OFFICE;
-    private final int accounts = EsqHauberkConfig.MOVE_ACCOUNTS_PER_CLIENT;
 
     ScenarioBuilder scn = scenario("move-smoke")
             // L1 (shared).
@@ -65,7 +64,6 @@ public class MoveSmokeSimulation extends AEsqSimulation {
             // Populate L1.
             .repeat(clients).on(
                 exec(CreateUser.chain)
-                .repeat(accounts).on(exec(CreateAccount.chain))
             )
             .exec(CompareTrees.chain)
 
@@ -85,7 +83,7 @@ public class MoveSmokeSimulation extends AEsqSimulation {
                     if (lvlIdx == depth - 2)    session = session.set("bottomId",  id);
                     return session;
                 })
-                // Populate this level: N users * M accounts each.
+                // Populate this level: N users.
                 .repeat(clients, "uIdx").on(
                     exec(CreateUser.chain)
                     .exec(session -> {
@@ -97,7 +95,6 @@ public class MoveSmokeSimulation extends AEsqSimulation {
                         }
                         return session;
                     })
-                    .repeat(accounts).on(exec(CreateAccount.chain))
                 )
             )
             .exec(CompareTrees.chain)
@@ -127,7 +124,7 @@ public class MoveSmokeSimulation extends AEsqSimulation {
                 return session;
             })
 
-            // Move 2: ORG L3 -> L1. L3's subtree (L4..Ld + users + accounts) follows.
+            // Move 2: ORG L3 -> L1. L3's subtree (L4..Ld + users) follows.
             .exec(session -> session
                     .set("moveKind",   EntityKinds.ORG)
                     .set("moveId",     session.getString("l3Id"))

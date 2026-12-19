@@ -1,6 +1,19 @@
 Esquire Frameworks(tm) 2.0
 Esquire services
 
+v2.0.6-2612.1915  v2.0.6 -- T4: the native code, the hauberk and the test scripts free of the domain
+    :Refactoring: the API documentation of the tree reads and of the kinds names no domain
+    :Config:      the hauberk runs the native routines only; the account and socket routines stay in
+                  esquire.pacman's hauberk; the standard super-load is 136 users (read, update, create, move)
+    :Config:      health-smoke, audit-smoke and the o11y checks drive the native services only; audit-smoke counts
+                  four log tables
+    :Config:      config-parity moved to esquire.pacman
+    Components:   common,
+                  bizTree,
+                  enyMan,
+                  hauberk,
+                  test
+
 v2.0.6-2612.1722  v2.0.6 -- T3: the native images and jars published for a domain to build on
     :Config:      the native service images are named esquire.<svc>-mock on compose, compose-compact, k8s and
                   k8s-compact

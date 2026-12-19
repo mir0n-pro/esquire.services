@@ -68,7 +68,7 @@ import static io.gatling.javaapi.http.HttpDsl.*;
  *
  * Run:
  *   hauberk.cmd CleanHouse
- *   hauberk.cmd PrepareForAnything --prep-depth 4 --prep-clients 5 --prep-accounts 0
+ *   hauberk.cmd PrepareForAnything --prep-depth 4 --prep-clients 5
  *   hauberk.cmd RaceMoveCreate --duration 30 --move 2 --create 8
  *   hauberk.cmd CleanHouse
  */

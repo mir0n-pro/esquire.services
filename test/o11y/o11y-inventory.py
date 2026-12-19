@@ -38,9 +38,9 @@ Columns:
     signal, kind, emitted_by, description, use, verified_live, unit_test, drawn_on_dashboard, GAP
 
 WHY THIS EXISTS (I48).  o11y-verify.py checks that the assets it DECLARES are live -- so it is structurally blind
-to an asset that was never declared, and its declared list is hand-maintained, so it drifts. Three meters
-(esq.bff.outbound.duration, esq.biz.acct.tx.duration, herald.keep.write.duration) were being collected and
-verified by nothing, two of them long before anyone noticed. This script reads the TREE, so a new asset appears
+to an asset that was never declared, and its declared list is hand-maintained, so it drifts. Meters such as
+esq.bff.outbound.duration and herald.keep.write.duration were being collected and verified by nothing, some of
+them long before anyone noticed. This script reads the TREE, so a new asset appears
 here the moment it is written and nobody has to remember anything.
 
 THE ONE RULE OF THIS FILE.  Only `description` and `use` are hand-written. **Every coverage column is DERIVED on
@@ -712,8 +712,8 @@ def _stream_name(svc):
     ret = svc
     plain = svc.replace("-", "")
     for name in _log_services():
-        #xxx: the hyphens are ignored -- the module blinkyPostern is the compose service (and Loki label)
-        # blinky-postern, and the k8s workload esquire-blinky-postern
+        #xxx: the hyphens are ignored -- a camel-case module (fooBar) may run as the compose service (and Loki
+        # label) foo-bar, and the k8s workload esquire-foo-bar
         flat = name.replace("-", "")
         if name == svc or name.endswith("-" + svc) or flat == plain or flat.endswith(plain):
             ret = name
@@ -724,7 +724,7 @@ def _stream_name(svc):
 def _log_services():
     """LOG_SERVICES as the launcher declares it: the environment first, then the profile's own launcher -- its fleet
     file, else compose's o11y-verify.bat. Run without a launcher, the env is empty, and every stream whose label is
-    not the bare module name (all of k8s, and blinky-postern on docker) read NOT PROVEN while it was there."""
+    not the bare module name (all of k8s, and a hyphenated service on docker) read NOT PROVEN while it was there."""
     raw = os.environ.get("LOG_SERVICES", "")
     for path in (FLEET_FILE, os.path.join(COMPOSE_DIR, "o11y-verify.bat")):
         if not raw and path and os.path.isfile(path):

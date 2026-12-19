@@ -23,11 +23,11 @@ class EsqUsrChildListTest {
     @BeforeAll
     static void dictionary() {
         EsqEntityField list = new EsqEntityField();
-        list.setName("accounts");
+        list.setName("assets");
         list.setType("tab-ikn-list");
         EsqEntityLayer layer = new EsqEntityLayer();
         layer.setLayer(6);
-        layer.setTitle("Accounts");
+        layer.setTitle("Assets");
         layer.setFields(List.of(list));
         EsqEntityDictionary dict = new EsqEntityDictionary();
         dict.setKind(KIND_WITH_LIST);
@@ -40,7 +40,7 @@ class EsqUsrChildListTest {
         ret.setKind(kind);
         EsqThing child = new EsqThing();
         child.setId("77");
-        child.setName("acct-77");
+        child.setName("asset-77");
         child.setKind(50);
         ret.getChildren().add(child);
         return ret;
@@ -51,8 +51,8 @@ class EsqUsrChildListTest {
     void childList_underDictionaryName() throws Exception {
         JsonNode json = new ObjectMapper().valueToTree(usrWithOneChild(KIND_WITH_LIST));
         assertThat(json.has("children")).isFalse();
-        assertThat(json.get("accounts").size()).isEqualTo(1);
-        assertThat(json.get("accounts").get(0).get("id").asText()).isEqualTo("77");
+        assertThat(json.get("assets").size()).isEqualTo(1);
+        assertThat(json.get("assets").get(0).get("id").asText()).isEqualTo("77");
     }
 
     @Test
@@ -60,6 +60,6 @@ class EsqUsrChildListTest {
     void childList_noDictionary() throws Exception {
         JsonNode json = new ObjectMapper().valueToTree(usrWithOneChild(KIND_WITHOUT_DICT));
         assertThat(json.has("children")).isFalse();
-        assertThat(json.has("accounts")).isFalse();
+        assertThat(json.has("assets")).isFalse();
     }
 }

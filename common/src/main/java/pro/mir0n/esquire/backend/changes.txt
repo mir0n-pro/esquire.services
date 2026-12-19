@@ -1,5 +1,9 @@
 Esquire Backend common microservice classes
 
+12/19/2026 mir0n  v2.0.6 -- T4: the native code, the hauberk and the test scripts free of the domain
+dto.EsqObjectKind
+  - v2.0.6 -- the @Schema example of listHeaders: [[name,Name], [desc,Description]]
+
 12/16/2026 mir0n  v2.0.6 -- T1: the domain out of esquire.services; the services run the mock
 storage.EsqEntityDictionaryStorage
   - v2.0.6 -- init(null): META-INF/domain/esq-entity-dictionaries.xml from the class path when present, else

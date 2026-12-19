@@ -23,6 +23,7 @@
  * 11/28/2026 mir0n  v2.0.4 -- SOCKET_TX (load-socket-tx): the tx cycle over the socket, one socket per VU opened
  *                   after the pool fetch
  * 12/11/2026 mir0n  v2.0.5 -- SOCKET_TX: SocketRenew.ifDue at the top of each loop pass
+ * 12/19/2026 mir0n  v2.0.6 -- TX, SOCKET_TX, READ_ACCT and TX_AMOUNT out
  */
 package pro.mir0n.esquire.hauberk.simulations;
 
@@ -38,25 +39,20 @@ import static io.gatling.javaapi.core.CoreDsl.*;
 import static io.gatling.javaapi.http.HttpDsl.*;
 
 /**
- * Reusable ScenarioBuilders for the 5 load shapes. Each is a public
+ * Reusable ScenarioBuilders for the load shapes. Each is a public
  * static .forever() loop intended to be driven by an outer setUp(...)
  * call with maxDuration. Used by:
- *   - SuperLoadSimulation (all 5 in parallel)
- *   - {Read,Update,Create,Move,Tx}LoadSimulation (one at a time)
- *
- * Constants:
- *   TX_AMOUNT -- fixed amount for every step of the tx scenario; the cycle
- *                (deposit, transfer there and back, withdrawal) is net-zero
- *                so balance stays predictable under concurrent load.
+ *   - SuperLoadSimulation (all in parallel)
+ *   - {Read,Update,Create,Move}LoadSimulation (one at a time)
  *
  * THE SETUP GUARD -- exitHereIfFailed() between the setup and the loop.
- * Every scenario resolves its working set ONCE before .forever(): the user /
- * account pool, or the office ids it will oscillate. Those ids are then read
+ * Every scenario resolves its working set ONCE before .forever(): the user
+ * pool, or the office ids it will oscillate. Those ids are then read
  * from the session on every iteration.
  *
  * A failed setup does NOT stop a VU by itself -- markAsFailed() and a KO'd
  * check both leave the session running, so the VU walks straight into the
- * loop with `officeId` / `userPool` / `acctPool` never set. Gatling then
+ * loop with `officeId` / `userPool` never set. Gatling then
  * cannot resolve `#{officeId}`, so the request is NOT SENT -- and an
  * iteration that sends nothing takes no time at all. The forever loop
  * becomes a hot spin: a single VU that lost its setup burns a core producing
@@ -78,8 +74,6 @@ import static io.gatling.javaapi.http.HttpDsl.*;
 public final class LoadScenarios {
 
     private LoadScenarios() {}
-
-    public static final String TX_AMOUNT = "10.00";
 
     // (a) read random user details
     public static final ScenarioBuilder READ = scenario("load-read")
@@ -170,59 +164,6 @@ public final class LoadScenarios {
                 .exec(MoveEntity.chain)
             );
 
-    // (e) tx cycle on random accounts A and B -- deposit A, transfer A->B, transfer B->A, withdraw A; net-zero
-    public static final ScenarioBuilder TX = scenario("load-tx")
-            .exec(PoolFetchAccounts.chain)
-            .exitHereIfFailed()                 // no accounts -> no work; leave rather than spin
-            .forever().on(
-                exec(PickRandomFromPool.acctChain)
-                .exec(session -> session
-                        .set("acctId",   session.getString("pickedAcctId"))
-                        .set("txAmount", TX_AMOUNT))
-                .exec(Deposit.chain)
-                .exec(PickRandomFromPool.acctChain)
-                .exec(session -> session.set("acctId2", session.getString("pickedAcctId")))
-                //xxx: the transfers sit between the deposit and the withdrawal, so A never goes below its start
-                .doIf(session -> !session.getString("acctId").equals(session.getString("acctId2"))).then(
-                    exec(Transfer.chain)
-                    .exec(session -> session
-                            .set("acctId",  session.getString("acctId2"))
-                            .set("acctId2", session.getString("acctId")))
-                    .exec(Transfer.chain)
-                    .exec(session -> session
-                            .set("acctId",  session.getString("acctId2"))
-                            .set("acctId2", session.getString("acctId")))
-                )
-                .exec(Withdrawal.chain)
-            );
-
-    // (k) the tx cycle of (e) over the blinkyPostern socket -- one socket per VU, opened once; the pool comes over REST
-    public static final ScenarioBuilder SOCKET_TX = scenario("load-socket-tx")
-            .exec(PoolFetchAccounts.chain)
-            .exec(SocketOpen.chain)
-            .exitHereIfFailed()                 // no accounts or no socket -> no work; leave rather than spin
-            .forever().on(
-                exec(SocketRenew.ifDue)
-                .exec(PickRandomFromPool.acctChain)
-                .exec(session -> session
-                        .set("acctId",   session.getString("pickedAcctId"))
-                        .set("txAmount", TX_AMOUNT))
-                .exec(SocketDeposit.chain)
-                .exec(PickRandomFromPool.acctChain)
-                .exec(session -> session.set("acctId2", session.getString("pickedAcctId")))
-                .doIf(session -> !session.getString("acctId").equals(session.getString("acctId2"))).then(
-                    exec(SocketTransfer.chain)
-                    .exec(session -> session
-                            .set("acctId",  session.getString("acctId2"))
-                            .set("acctId2", session.getString("acctId")))
-                    .exec(SocketTransfer.chain)
-                    .exec(session -> session
-                            .set("acctId",  session.getString("acctId2"))
-                            .set("acctId2", session.getString("acctId")))
-                )
-                .exec(SocketWithdrawal.chain)
-            );
-
     // (f) read the tree from the driver's own root
     public static final ScenarioBuilder TREE = scenario("load-tree")
             .forever().on(
@@ -251,14 +192,5 @@ public final class LoadScenarios {
             .forever().on(
                 exec(PickRandomFromPool.userChain)
                 .exec(ReadCacheUser.chain)
-            );
-
-    // (g) read random account details
-    public static final ScenarioBuilder READ_ACCT = scenario("load-read-acct")
-            .exec(PoolFetchAccounts.chain)
-            .exitHereIfFailed()                 // no accounts -> no work; leave rather than spin
-            .forever().on(
-                exec(PickRandomFromPool.acctChain)
-                .exec(ReadAcctDetail.chain)
             );
 }

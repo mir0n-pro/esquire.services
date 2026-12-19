@@ -175,7 +175,7 @@ public class EsqObjectKindStorage {
                      true,
                      "BTb",
                      Arrays.asList(new EsqColumnHeaderDef("name", "Account"), new EsqColumnHeaderDef("desc", "Description")),
-                     Arrays.asList(52),
+                     null,
                      Arrays.asList("move","key"));
 
 

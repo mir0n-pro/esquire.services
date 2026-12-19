@@ -62,7 +62,7 @@ import static io.gatling.javaapi.http.HttpDsl.*;
  * as the Phase 9 regression test -- pre-fix it fails, post-fix it passes.
  *
  * Run:
- *   hauberk.cmd PrepareForAnything --prep-depth 4 --prep-clients 5 --prep-accounts 0
+ *   hauberk.cmd PrepareForAnything --prep-depth 4 --prep-clients 5
  *   hauberk.cmd RaceCacheLoad --duration 30 --create 8
  *   # ... when banner shows, in another terminal:
  *   #     docker compose restart biztree

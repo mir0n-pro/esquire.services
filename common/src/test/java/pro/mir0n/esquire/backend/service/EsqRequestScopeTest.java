@@ -64,10 +64,10 @@ class EsqRequestScopeTest {
         Logger log = mock(Logger.class);
         RequestPerformance performance = new RequestPerformance();
 
-        scope.incoming(log, "POST /esq-acct");
-        scope.outgoing(log, "POST /esq-acct", "/esq-acct", 200, 12L, performance);
+        scope.incoming(log, "POST /esq-asset");
+        scope.outgoing(log, "POST /esq-asset", "/esq-asset", 200, 12L, performance);
 
-        verify(log).info("INCOMING: {}", "POST /esq-acct");
-        verify(log).info("OUTGOING: {}, Status: {},  Service: {}ms, Backend: {}ms", "POST /esq-acct", 200, 12L, "(n/a)");
+        verify(log).info("INCOMING: {}", "POST /esq-asset");
+        verify(log).info("OUTGOING: {}, Status: {},  Service: {}ms, Backend: {}ms", "POST /esq-asset", 200, 12L, "(n/a)");
     }
 }

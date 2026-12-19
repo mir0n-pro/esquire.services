@@ -119,7 +119,7 @@ herald:
                 # message -- even when the broker persists nothing, so against our in-memory broker the flag
                 # costs a round-trip per send and buys nothing.
                 persistent: false
-                # A command that waits longer than the shortest gateway limit (10 s; /esq-acct waits 30 s) is
+                # A command that waits longer than the shortest gateway limit (10 s; a biz route waits 30 s) is
                 # dropped by the broker, so it never runs after its client got a 504.
                 timeToLiveMs: 10000
               nodes:

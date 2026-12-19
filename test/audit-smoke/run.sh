@@ -2,7 +2,7 @@
 # =============================================================================
 # Audit smoke matrix driver -- see README.md.
 # Per cell: configure audit env -> recreate the audit-path containers -> run the
-# hauberk EntitySmoke (service-account auth, office/user/account/deposit/cleanup,
+# hauberk EntitySmoke (service-account auth, office/user/cleanup,
 # which also audits usr_par) -> validate the audit landed -> record PASS/FAIL.
 #
 # Usage:
@@ -13,10 +13,10 @@
 #
 # COMPACT (Mesnie + gateWard) -- every target is an env override, so the same script drives it. What
 # compact composes is the REQUEST path; the audit sink is not on it, so auKeep runs as its own workload
-# and every sink option is a cell here exactly as on classic. Two producers where classic has three, and
+# and every sink option is a cell here exactly as on classic. One producer where classic has two, and
 # the gate is called gateward:
-#   DPREFIX=esqc- DCOMPOSE_DIR=compose-compact DPRODUCERS="mesnie pacman" DGATE=esqc-gateward ./run.sh docker-pg
-#   K8S_DIR=k8s-compact PRODUCERS="mesnie pacman" PRODUCER_WORKLOADS="statefulset/esquire-mesnie statefulset/esquire-pacman" ./run.sh k8s c
+#   DPREFIX=esqc- DCOMPOSE_DIR=compose-compact DPRODUCERS="mesnie" DGATE=esqc-gateward ./run.sh docker-pg
+#   K8S_DIR=k8s-compact PRODUCERS="mesnie" PRODUCER_WORKLOADS="statefulset/esquire-mesnie" ./run.sh k8s c
 #   ./run.sh k8s-compact          local-k8s COMPACT cells (Mesnie composes the producers; auKeep is its own)
 #   ./run.sh k8s-compact b-ded-pg a single compact cell (b-ded-pg | a | c)
 #
@@ -68,15 +68,15 @@ exit
 SQL
 }
 
-# ---- audit-DB count helpers (5 log tables: org,usr,acc,orgpar,usrpar) ----
+# ---- audit-DB count helpers (4 log tables: org,usr,orgpar,usrpar) ----
 pg_counts() { # docker audit DB = the HOST pg18 (positional arg kept for call-site compatibility, ignored)
   hpg -t -A -F',' -c \
-   "SELECT (SELECT count(*) FROM esq_org_log),(SELECT count(*) FROM esq_user_log),(SELECT count(*) FROM esq_account_log),(SELECT count(*) FROM esq_org_par_log),(SELECT count(*) FROM esq_usr_par_log);" 2>/dev/null
+   "SELECT (SELECT count(*) FROM esq_org_log),(SELECT count(*) FROM esq_user_log),(SELECT count(*) FROM esq_org_par_log),(SELECT count(*) FROM esq_usr_par_log);" 2>/dev/null
 }
 ora_counts() {
   /c/ora19/bin/sqlplus -S "${ORA}" <<'SQL' 2>/dev/null | tr -d ' \r' | grep -E '^[0-9]'
 set heading off feedback off pagesize 0
-SELECT (SELECT count(*) FROM ESQ_ORG_LOG)||','||(SELECT count(*) FROM ESQ_USER_LOG)||','||(SELECT count(*) FROM ESQ_ACCOUNT_LOG)||','||(SELECT count(*) FROM ESQ_ORG_PAR_LOG)||','||(SELECT count(*) FROM ESQ_USR_PAR_LOG) FROM dual;
+SELECT (SELECT count(*) FROM ESQ_ORG_LOG)||','||(SELECT count(*) FROM ESQ_USER_LOG)||','||(SELECT count(*) FROM ESQ_ORG_PAR_LOG)||','||(SELECT count(*) FROM ESQ_USR_PAR_LOG) FROM dual;
 exit
 SQL
 }
@@ -134,11 +134,11 @@ recreate_docker() { # recreate producers (+aukeep unless $1=no-aukeep) with the 
   sleep 10   # producers reconnect to the bus + (c/ck) auKeep re-subscribes
 }
 
-# delta-positive check on selected indices of "o,u,a,op,up"
-grew() { # $1=pre $2=post $3=csv-of-indices(0..4)  -> echo PASS/FAIL + deltas
+# delta-positive check on selected indices of "o,u,op,up"
+grew() { # $1=pre $2=post $3=csv-of-indices(0..3)  -> echo PASS/FAIL + deltas
   IFS=',' read -ra A <<<"$1"; IFS=',' read -ra B <<<"$2"
   local ok=1 d=""
-  for i in 0 1 2 3 4; do d+="$(( ${B[$i]:-0} - ${A[$i]:-0} )),"; done
+  for i in 0 1 2 3; do d+="$(( ${B[$i]:-0} - ${A[$i]:-0} )),"; done
   for i in ${3//,/ }; do [ "$(( ${B[$i]:-0} - ${A[$i]:-0} ))" -gt 0 ] || ok=0; done
   [ $ok -eq 1 ] && echo "PASS ${d%,}" || echo "FAIL ${d%,}"
 }
@@ -147,12 +147,12 @@ row() { printf '| %-14s | %-26s | %-6s | %s |\n' "$1" "$2" "$3" "$4" >>"${RESULT
 
 # --------------------------------------------------------------------------
 # Docker, Postgres primary -- a cell = export audit env, recreate, smoke, validate
-# audit DB for b/c/ck on docker-pg = the HOST pg18 (no esq-postgres container; org,usr,acc,usrpar grow)
+# audit DB for b/c/ck on docker-pg = the HOST pg18 (no esq-postgres container; org,usr,usrpar grow)
 # --------------------------------------------------------------------------
 cell_docker_pg() {
   local cell="$1"
   unset AUDIT_BUS_ID DB_DATAKEEP_URL
-  local idx="0,1,2,4" desc="" stream="" streamfn="" trig="" warm=""
+  local idx="0,1,3" desc="" stream="" streamfn="" trig="" warm=""
   case "$cell" in
     a)          export AUDIT_BUS_ID="$AUDIT_OFF"; trig="pg"; desc="DB triggers in-tx (audit msg off)";;
     b-ded-pg)   export AUDIT_BUS_ID=audit-b; desc="in-process keep, dedicated pool (pg)";;
@@ -183,7 +183,7 @@ cell_docker_pg() {
     recreate_docker no-aukeep; run_smoke; sleep 6
     local spost; spost="$($streamfn)"; post="$(pg_counts ${DPREFIX}postgres)"
     local sd=$(( ${spost:-0} - ${spre:-0} )); local lg ld; lg="$(grew "$pre" "$post" "")"; ld="${lg#* }"
-    if   [ "$sd" -gt 0 ] && [ "$ld" = "0,0,0,0,0" ]; then res="PASS ${stream}-delta=${sd}; *_log flat"
+    if   [ "$sd" -gt 0 ] && [ "$ld" = "0,0,0,0" ]; then res="PASS ${stream}-delta=${sd}; *_log flat"
     elif [ "$sd" -gt 0 ]; then res="PASS ${stream}-delta=${sd}; *_log delta=${ld}"
     else res="FAIL ${stream}-delta=${sd}"; fi
     [ -n "$DAUKEEP" ] && docker start ${DPREFIX}aukeep >/dev/null 2>&1
@@ -229,7 +229,7 @@ cell_docker_pg_ora() {
   pre="$(ora_counts)"
   recreate_docker; run_smoke; sleep 10
   post="$(ora_counts)"
-  res="$(grew "$pre" "$post" "0,1,2,4")"
+  res="$(grew "$pre" "$post" "0,1,3")"
   echo "    ORA pre=$pre post=$post -> $res"
   row "docker-pg/ora" "$cell ($desc)" "${res%% *}" "$res ; ora pre=$pre post=$post"
 }
@@ -238,15 +238,15 @@ cell_docker_pg_ora() {
 # Docker, ORACLE primary (all services -> MIR0N). Audit DB = pg or oracle per cell;
 # entities live in Oracle, so the (a) trigger cell lands *_log in Oracle (in-transaction).
 # --------------------------------------------------------------------------
-set_oracle_primary() { for s in ENYMAN PACMAN KEYSMITH BIZTREE; do
+set_oracle_primary() { for s in ENYMAN KEYSMITH BIZTREE; do
   export DB_${s}_VENDOR=dev-oracle DB_${s}_HOST=host.docker.internal DB_${s}_PORT=1521 DB_${s}_NAME=MIR0N; done; }
-unset_oracle_primary() { for s in ENYMAN PACMAN KEYSMITH BIZTREE; do
+unset_oracle_primary() { for s in ENYMAN KEYSMITH BIZTREE; do
   unset DB_${s}_VENDOR DB_${s}_HOST DB_${s}_PORT DB_${s}_NAME; done; }
 
 recreate_full() { # biztree + producers (+aukeep) -- oracle-primary needs biztree re-pointed too
   local extra="$DAUKEEP"; [ "${1:-}" = "no-aukeep" ] && extra=""
   keep_o11y_env
-  ( cd "${SVCS}/compose" && docker compose up -d --force-recreate --no-deps biztree enyman pacman keysmith ${extra} >/dev/null 2>&1 )
+  ( cd "${SVCS}/compose" && docker compose up -d --force-recreate --no-deps biztree enyman keysmith ${extra} >/dev/null 2>&1 )
   docker restart ${DPREFIX}gateway >/dev/null 2>&1
   local i code
   for i in $(seq 1 45); do
@@ -262,7 +262,7 @@ cell_docker_ora() {
   unset AUDIT_BUS_ID DB_DATAKEEP_URL \
         DB_DATAKEEP_VENDOR DB_DATAKEEP_HOST DB_DATAKEEP_PORT DB_DATAKEEP_NAME
   set_oracle_primary
-  local ORAURL="jdbc:oracle:thin:@//host.docker.internal:1521/MIR0N" db="ora" desc="" stream="" streamfn="" idx="0,1,2,4" trig=""
+  local ORAURL="jdbc:oracle:thin:@//host.docker.internal:1521/MIR0N" db="ora" desc="" stream="" streamfn="" idx="0,1,3" trig=""
   case "$cell" in
     a)         export AUDIT_BUS_ID="$AUDIT_OFF"; db="ora"; trig="ora"; desc="DB triggers in-tx (oracle primary, audit msg off)";;
     b-ded-pg)  export AUDIT_BUS_ID=audit-b DB_DATAKEEP_URL="jdbc:postgresql://postgres:5432/esq2025"; db="pg"; desc="in-proc keep -> PG audit";;
@@ -325,7 +325,7 @@ cell_docker_ora() {
 KPG=esquire-infra-postgres-0
 k8s_pg_counts() { local r i; for i in 1 2 3 4 5; do   # retry: kubectl exec can blip during the busy restart phase
   r=$(kubectl exec "$KPG" -- psql -U esq2025 -d esq2025 -t -A -F',' -c \
-   "SELECT (SELECT count(*) FROM esq_org_log),(SELECT count(*) FROM esq_user_log),(SELECT count(*) FROM esq_account_log),(SELECT count(*) FROM esq_org_par_log),(SELECT count(*) FROM esq_usr_par_log);" 2>/dev/null | tr -d '\r')
+   "SELECT (SELECT count(*) FROM esq_org_log),(SELECT count(*) FROM esq_user_log),(SELECT count(*) FROM esq_org_par_log),(SELECT count(*) FROM esq_usr_par_log);" 2>/dev/null | tr -d '\r')
   [ -n "$r" ] && break; sleep 3; done; echo "$r"; }
 k8s_redis_len() { kubectl exec deployment/esquire-infra-redis -- redis-cli XLEN esquire.rod.audit 2>/dev/null | tr -d '\r'; }
 k8s_kafka_off() { MSYS_NO_PATHCONV=1 kubectl exec deployment/esquire-infra-kafka -- /opt/kafka/bin/kafka-get-offsets.sh --bootstrap-server localhost:9092 --topic esquire.rod.audit 2>/dev/null | awk -F: '{s+=$3} END{print s+0}'; }
@@ -344,24 +344,24 @@ run_smoke_k8s() { ( cd "${HBK}" && java -Dhauberk.config=hauberk-k8s.properties 
 # value and overrides ONLY the audit knob (busId).
 # --set-string: a whitespace busId (option a) survives helm parsing.
 # WHICH releases/containers produce audit, and where the charts live. The compact stack composes
-# the three Spring producers into Mesnie, so it has two where classic has three. Overridable so the
+# the two Spring producers into Mesnie, so it has one where classic has two. Overridable so the
 # same run drives either stack.
 K8S_DIR="${K8S_DIR:-k8s}"
 # What the run is CALLED in the record. The cells are the same code either way, so without this a
 # compact run files its rows under "k8s" and the results file cannot be told from a classic one.
 K8SLBL="${K8SLBL:-k8s}"
-PRODUCERS="${PRODUCERS:-enyman pacman keysmith}"
+PRODUCERS="${PRODUCERS:-enyman keysmith}"
 # WORKLOAD NAMES DIFFER BY PROFILE. The classic charts name a workload <release>-<chart>
 # (esquire-aukeep-aukeep), the compact ones name it <release> (esquire-aukeep). A name that does not exist
 # makes `kubectl rollout restart` answer NotFound, and this driver used to silence that -- so the ck cell
 # switched auKeep's bus in the ConfigMap, never restarted the pod, and measured a consumer still bound to
 # the old bus. It read as a FAIL of the Kafka path. Found 2026-08-22 by the cold rebuild.
-PRODUCER_WORKLOADS="${PRODUCER_WORKLOADS:-statefulset/esquire-enyman-enyman statefulset/esquire-pacman-pacman statefulset/esquire-keysmith-keysmith}"
+PRODUCER_WORKLOADS="${PRODUCER_WORKLOADS:-statefulset/esquire-enyman-enyman statefulset/esquire-keysmith-keysmith}"
 AUKEEP_WORKLOAD="${AUKEEP_WORKLOAD:-statefulset/esquire-aukeep-aukeep}"
 BIZTREE_WORKLOAD="${BIZTREE_WORKLOAD:-statefulset/esquire-biztree-biztree}"
 DPREFIX="${DPREFIX:-esq-}"
 DCOMPOSE_DIR="${DCOMPOSE_DIR:-compose}"
-DPRODUCERS="${DPRODUCERS:-enyman pacman keysmith}"
+DPRODUCERS="${DPRODUCERS:-enyman keysmith}"
 # The audit CONSUMER. Empty = there is none (compact drops auKeep).
 DAUKEEP="${DAUKEEP:-aukeep}"
 # The GATE in front of the producers -- `gateway` on classic, `gateward` on compact. It is restarted
@@ -416,7 +416,7 @@ k8s_infra_ensure() {   # install the audit sinks + all-sinks topology the runnin
 
 cell_k8s() {
   local cell="$1"
-  local idx="0,1,2,4" desc="" stream="" streamfn="" trig="" busid="" akbus="" warm=""
+  local idx="0,1,3" desc="" stream="" streamfn="" trig="" busid="" akbus="" warm=""
   case "$cell" in
     a)         busid="$AUDIT_OFF"; trig="1"; desc="DB triggers in-tx (audit msg off)";;
     b-ded-pg)  busid="audit-b"; desc="in-process keep, dedicated pool (pg)";;
@@ -446,7 +446,7 @@ cell_k8s() {
     run_smoke_k8s; sleep 6
     local spost; spost="$($streamfn)"; post="$(k8s_pg_counts)"
     local sd=$(( ${spost:-0} - ${spre:-0} )); local lg ld; lg="$(grew "$pre" "$post" "")"; ld="${lg#* }"
-    if   [ "$sd" -gt 0 ] && [ "$ld" = "0,0,0,0,0" ]; then res="PASS ${stream}-delta=${sd}; *_log flat"
+    if   [ "$sd" -gt 0 ] && [ "$ld" = "0,0,0,0" ]; then res="PASS ${stream}-delta=${sd}; *_log flat"
     elif [ "$sd" -gt 0 ]; then res="PASS ${stream}-delta=${sd}; *_log delta=${ld}"
     else res="FAIL ${stream}-delta=${sd}"; fi
     kubectl scale "$AUKEEP_WORKLOAD" --replicas=1 >/dev/null; restart_k8s_aukeep
@@ -456,7 +456,7 @@ cell_k8s() {
     if [ -n "$warm" ]; then
       # Kafka consumer-group COLD START: auKeep's first join of the esquire-audit group (find-coordinator +
       # JoinGroup/SyncGroup rebalance + initial fetch) outlasts the fixed post-wait below, so a freshly
-      # restarted consumer can deliver nothing inside the measured window -> false 0,0,0,0,0. Warm the group
+      # restarted consumer can deliver nothing inside the measured window -> false 0,0,0,0. Warm the group
       # with a throwaway smoke, then poll until auKeep actually drains a row (group joined + polling) before
       # measuring. auto.offset.reset=earliest -> the warm-up rows are not lost while the group forms; once it
       # is warm the measured run drains well within sleep 8 (same idiom as the oracle-primary warm-up).
@@ -501,12 +501,12 @@ main() {
       # restore default: bus (c) producers + auKeep
       helm_set_producers audit-c; helm_set_aukeep audit-c; restart_k8s_producers; restart_k8s_aukeep ;;
     k8s-compact)
-      # Mesnie composes the three Spring producers. auKeep is NOT composed -- what compact composes is the
+      # Mesnie composes the two Spring producers. auKeep is NOT composed -- what compact composes is the
       # request path, and the audit sink is not on it -- so the bus sink (c) is a cell here like anywhere else.
       K8S_DIR="k8s-compact"
       K8SLBL="k8s-compact"
-      PRODUCERS="mesnie pacman"
-      PRODUCER_WORKLOADS="statefulset/esquire-mesnie statefulset/esquire-pacman"
+      PRODUCERS="mesnie"
+      PRODUCER_WORKLOADS="statefulset/esquire-mesnie"
       AUKEEP_WORKLOAD="statefulset/esquire-aukeep"
       BIZTREE_WORKLOAD="statefulset/esquire-gateward"
       k8s_infra_ensure

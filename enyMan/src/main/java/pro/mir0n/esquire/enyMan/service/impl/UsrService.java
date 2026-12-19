@@ -303,12 +303,12 @@ public class UsrService  extends AEnyManService {
             }
             String newPath = null;
             if (eek.isPathParentOnly()) {
-                // Admin users own no entities -- ep_path has only one row (no ACCT cascade).
+                // Admin users own no entities -- ep_path has only one row (no biz entity cascade).
                 // Multiple admins under the same org share the same ep_path value, so update and query by pk.
                 usrRepository.moveAdminPath(id, destPath);
             } else {
                 // Regular user: ep_path = dest org path + user PK.
-                // Equality update covers the user row and all their ACCT rows (same ep_path value).
+                // Equality update covers the user row and all their biz entity rows (same ep_path value).
                 String currentPath = usrRepository.usrPath(id, rootPath);
                 newPath = destPath + id + ".";
                 usrRepository.moveUsrPaths(currentPath, newPath);

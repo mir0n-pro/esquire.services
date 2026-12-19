@@ -462,8 +462,8 @@ public class ObservabilityConfig {
         return new EsqTracedAspect(observationRegistry);
     }
 
-    // Hand the app's ObservationRegistry to TraceMark so non-Spring / final code (the keep writer, the
-    // account transaction processors) can emit the SAME trace marks via TraceMark.around -- the
+    // Hand the app's ObservationRegistry to TraceMark so non-Spring / final code (the keep writer, a
+    // domain's processors) can emit the SAME trace marks via TraceMark.around -- the
     // programmatic twin of @EsqTraced that AOP cannot reach.
     @Bean
     public org.springframework.beans.factory.InitializingBean esqTraceRegistrar(ObservationRegistry observationRegistry) {
@@ -501,7 +501,7 @@ public class ObservabilityConfig {
     // Hand the registry to the esq.biz.* business-meter facility (O1/T8). Registered ONLY here (observability
     // enabled), so with the umbrella off BizMeters holds no registry and every business call site is a null
     // check. Static + registrar for the same reason TraceMark is: the domain seams include objects the
-    // container never builds (AcctTransactionProcessor*, the taijitu Monad, KeepSqlStore are new-ed and never
+    // container never builds (a domain's processors, the taijitu Monad, KeepSqlStore are new-ed and never
     // proxied), and constructor injection cannot reach those without inventing plumbing to carry a registry in.
     //
     // SUB-SWITCH esquire.observability.metrics.business-enabled (default TRUE). Gating the REGISTRAR is what

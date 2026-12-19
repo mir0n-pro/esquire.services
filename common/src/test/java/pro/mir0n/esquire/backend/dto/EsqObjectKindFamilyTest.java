@@ -18,21 +18,21 @@ class EsqObjectKindFamilyTest {
 
     @BeforeAll
     static void declareFamilies() {
-        EsqObjectKind.declareBizFamily("acct");
+        EsqObjectKind.declareBizFamily("asset");
         EsqObjectKind.declareBizFamily("omnibus");
     }
 
     private EsqObjectKind read(String extra) throws Exception {
-        String xml = "<kind><id>50</id><name>cacct</name>" + extra + "</kind>";
+        String xml = "<kind><id>50</id><name>casset</name>" + extra + "</kind>";
         return xmlMapper.readValue(xml, EsqObjectKind.class);
     }
 
     @Test
     @DisplayName("a declared family element set true is the kind's biz family")
     void declaredFamily_isBizFamily() throws Exception {
-        EsqObjectKind kind = read("<acct>true</acct><omnibus>false</omnibus>");
+        EsqObjectKind kind = read("<asset>true</asset><omnibus>false</omnibus>");
 
-        assertThat(kind.inFamily("acct")).isTrue();
+        assertThat(kind.inFamily("asset")).isTrue();
         assertThat(kind.inFamily("omnibus")).isFalse();
         assertThat(kind.inFamily("absent")).isFalse();
     }
@@ -49,7 +49,7 @@ class EsqObjectKindFamilyTest {
     @Test
     @DisplayName("a second true family on one kind fails the load: a kind is in one family")
     void secondFamily_fails() {
-        assertThatThrownBy(() -> read("<acct>true</acct><omnibus>true</omnibus>"))
+        assertThatThrownBy(() -> read("<asset>true</asset><omnibus>true</omnibus>"))
                 .hasMessageContaining("second biz family");
     }
 
@@ -64,8 +64,8 @@ class EsqObjectKindFamilyTest {
     @Test
     @DisplayName("an unknown element that is not true/false fails the load")
     void unknownNonBoolean_fails() {
-        assertThatThrownBy(() -> read("<acct>yes</acct>"))
-                .hasMessageContaining("<acct>");
+        assertThatThrownBy(() -> read("<asset>yes</asset>"))
+                .hasMessageContaining("<asset>");
         assertThatThrownBy(() -> read("<childKind><kind>20</kind></childKind>"))
                 .hasMessageContaining("<childKind>");
     }
@@ -83,27 +83,27 @@ class EsqObjectKindFamilyTest {
     @DisplayName("every declared biz family is written to JSON as a plain field, false by default")
     void declaredFamilies_writtenAsFields() throws Exception {
         ObjectMapper mapper = new ObjectMapper();
-        JsonNode acctJson = mapper.readTree(mapper.writeValueAsString(read("<acct>true</acct>")));
+        JsonNode assetJson = mapper.readTree(mapper.writeValueAsString(read("<asset>true</asset>")));
         JsonNode plainJson = mapper.readTree(mapper.writeValueAsString(read("")));
 
-        assertThat(acctJson.get("acct").asBoolean()).isTrue();
-        assertThat(acctJson.get("omnibus").asBoolean()).isFalse();
-        assertThat(plainJson.get("acct").asBoolean()).isFalse();
-        assertThat(acctJson.has("bizFamily")).isFalse();
-        assertThat(acctJson.has("bizFamiliesAsFields")).isFalse();
+        assertThat(assetJson.get("asset").asBoolean()).isTrue();
+        assertThat(assetJson.get("omnibus").asBoolean()).isFalse();
+        assertThat(plainJson.get("asset").asBoolean()).isFalse();
+        assertThat(assetJson.has("bizFamily")).isFalse();
+        assertThat(assetJson.has("bizFamiliesAsFields")).isFalse();
     }
 
     @Test
     @DisplayName("a kind is an entity when it is in a family: org, usr or a biz family, and getFamily names it")
     void entity_isAKindInAFamily() throws Exception {
-        assertThat(read("<acct>true</acct>").isEntity()).isTrue();
+        assertThat(read("<asset>true</asset>").isEntity()).isTrue();
         assertThat(read("<org>true</org>").isEntity()).isTrue();
         assertThat(read("<usr>true</usr>").isEntity()).isTrue();
-        assertThat(read("<acct>false</acct>").isEntity()).isFalse();
-        assertThat(read("<acct>true</acct>").getFamily()).isSameAs("acct");
+        assertThat(read("<asset>false</asset>").isEntity()).isFalse();
+        assertThat(read("<asset>true</asset>").getFamily()).isSameAs("asset");
         assertThat(read("<org>true</org>").getFamily()).isSameAs(EsqConstants.FAMILY_ORG);
         assertThat(read("<usr>true</usr>").getFamily()).isSameAs(EsqConstants.FAMILY_USR);
-        assertThat(read("<acct>false</acct>").getFamily()).isNull();
+        assertThat(read("<asset>false</asset>").getFamily()).isNull();
         ObjectMapper mapper = new ObjectMapper();
         assertThat(mapper.readTree(mapper.writeValueAsString(read("<org>true</org>"))).has("entity")).isFalse();
     }
@@ -112,7 +112,7 @@ class EsqObjectKindFamilyTest {
     @DisplayName("the native kinds file has no biz kind: a domain brings its own file")
     void kindsFile_nativeOnly() {
         assertThat(EsqObjectKindStorage.getInstance().init((String) null)).isTrue();
-        assertThat(EsqObjectKindStorage.getInstance().get(50).inFamily("acct"))
+        assertThat(EsqObjectKindStorage.getInstance().get(50).inFamily("asset"))
                 .isFalse();
     }
 
@@ -124,7 +124,7 @@ class EsqObjectKindFamilyTest {
         JsonNode json = mapper.readTree(mapper.writeValueAsString(EsqObjectKindStorage.getInstance().getObjectKinds()));
 
         assertThat(json.get("bizFamilies").isArray()).isTrue();
-        assertThat(mapper.convertValue(json.get("bizFamilies"), String[].class)).contains("acct");
+        assertThat(mapper.convertValue(json.get("bizFamilies"), String[].class)).contains("asset");
         assertThat(json.get("kinds").isArray()).isTrue();
         assertThat(json.get("kinds").size()).isGreaterThan(0);
     }

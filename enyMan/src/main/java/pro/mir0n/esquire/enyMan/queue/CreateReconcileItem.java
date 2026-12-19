@@ -24,8 +24,9 @@ package pro.mir0n.esquire.enyMan.queue;
  * have all run.
  *
  * @param entityId       the entity's PK (esq_entity_path.ep_pk)
- * @param kind           entity kind (drives the path-rule selection -- ACCT / admin USR
- *                       are path-parent-only, ORG / regular USR append own PK + ".")
+ * @param kind           entity kind (drives the path-rule selection -- a path-parent-only kind (admin USR,
+ *                       a biz kind the kinds file marks so) takes the parent path, ORG / regular USR append
+ *                       own PK + ".")
  * @param parentId       the parent the CREATE pointed at -- used to re-read the current
  *                       parent path from esq_entity_path
  * @param pathAtPublish  the ep_path the CREATE put in its broadcast text; reconciliation

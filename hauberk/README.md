@@ -67,7 +67,7 @@ subtree.
 ```
 hauberk/
 |-- src/main/java/.../esquire/hauberk/
-|   |-- chain/        -- ChainBuilder atoms (CreateUser, Deposit, ...), 36 classes
+|   |-- chain/        -- ChainBuilder atoms (CreateUser, MoveEntity, ...), 28 classes
 |   |-- cli/          -- EsqHauberkCli, EsqRunCommand, KcReconcileCommand
 |   |-- config/       -- EsqHauberkConfig, EntityKinds
 |   |-- reconcile/    -- KcRecover

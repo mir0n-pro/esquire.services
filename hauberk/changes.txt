@@ -1,5 +1,60 @@
 hauberk changes
 
+12/19/2026 mir0n  v2.0.6 -- T4: the native code, the hauberk and the test scripts free of the domain
+chain.CompareTrees
+  - v2.0.6 -- the account kinds, the shortcut missing check and cmpShortcutMissing out; kind 6 out of FOLDER_KINDS
+chain.PickRandomFromPool
+  - v2.0.6 -- acctChain out
+cli.EsqRunCommand
+  - v2.0.6 -- --tx, --readacct, --prep-accounts, --move-accounts and certificateToGatling() out
+config.EntityKinds
+  - v2.0.6 -- ACCT_CLIENT, TX_DEPOSIT, TX_WITHDRAW and TX_TRANSFER out
+config.EsqHauberkConfig
+  - v2.0.6 -- POSTERN_SOCKET, KEY_POSTERN_KEYSTORE, KEY_POSTERN_KEYSTORE_PASSWORD, POSTERN_KEYSTORE,
+    PREPARE_ACCOUNTS_PER_CLIENT, MOVE_ACCOUNTS_PER_CLIENT, SUPER_TX_WORKERS and SUPER_READACCT_WORKERS out
+simulations.EntitySmokeSimulation
+  - v2.0.6 -- CreateAccount, Deposit and ReadAccounts out: the walk is office, user, reads, cleanup
+simulations.LoadScenarios
+  - v2.0.6 -- TX, SOCKET_TX, READ_ACCT and TX_AMOUNT out
+simulations.MoveSmokeSimulation
+  - v2.0.6 -- the accounts per user (move.accounts.per.client) out
+simulations.PrepareForAnythingSimulation
+  - v2.0.6 -- the accounts per user (prepare.accounts.per.client) out: D offices x N users
+simulations.SuperLoadSimulation
+  - v2.0.6 -- the tx and readacct workers out
+chain.CloseAccount  (removed)
+  - v2.0.6 -- removed; esquire.pacman's hauberk keeps it
+chain.CreateAccount  (removed)
+  - v2.0.6 -- removed; esquire.pacman's hauberk keeps it
+chain.Deposit  (removed)
+  - v2.0.6 -- removed; esquire.pacman's hauberk keeps it
+chain.Withdrawal  (removed)
+  - v2.0.6 -- removed; esquire.pacman's hauberk keeps it
+chain.Transfer  (removed)
+  - v2.0.6 -- removed; esquire.pacman's hauberk keeps it
+chain.ReadAccounts  (removed)
+  - v2.0.6 -- removed; esquire.pacman's hauberk keeps it
+chain.ReadAcctDetail  (removed)
+  - v2.0.6 -- removed; esquire.pacman's hauberk keeps it
+chain.PoolFetchAccounts  (removed)
+  - v2.0.6 -- removed; esquire.pacman's hauberk keeps it
+chain.SocketDeposit  (removed)
+  - v2.0.6 -- removed; esquire.pacman's hauberk keeps it
+chain.SocketFrames  (removed)
+  - v2.0.6 -- removed; esquire.pacman's hauberk keeps it
+chain.SocketOpen  (removed)
+  - v2.0.6 -- removed; esquire.pacman's hauberk keeps it
+chain.SocketRenew  (removed)
+  - v2.0.6 -- removed; esquire.pacman's hauberk keeps it
+chain.SocketTransfer  (removed)
+  - v2.0.6 -- removed; esquire.pacman's hauberk keeps it
+chain.SocketWithdrawal  (removed)
+  - v2.0.6 -- removed; esquire.pacman's hauberk keeps it
+simulations.TxLoadSimulation  (removed)
+  - v2.0.6 -- removed; esquire.pacman's hauberk keeps it
+simulations.SocketTxLoadSimulation  (removed)
+  - v2.0.6 -- removed; esquire.pacman's hauberk keeps it
+
 12/13/2026 mir0n  v2.0.5 -- T8: the domain behind one biz interface, the folder by kind
 chain.CompareTrees
   - v2.0.5 -- the missing shortcut report names the accounts folder in place of FOLDER_ACCOUNT

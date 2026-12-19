@@ -1,5 +1,10 @@
 Esquire enyMan Microservice
 
+12/19/2026 mir0n  v2.0.6 -- T4: the native code, the hauberk and the test scripts free of the domain
+controller.EnyManController
+  - v2.0.6 -- GET /esq-cmd-tree @Operation description: esq_org/esq_user and the domain's tables in place of
+    esq_account; the kind @Parameter: an org, user or biz kind
+
 12/15/2026 mir0n  v2.0.5 -- T10: /esq-kinds returns the kinds dictionary
 controller.EnyManController
   - v2.0.5 -- /esq-kinds returns EsqObjectKinds (EsqObjectKindStorage.getObjectKinds()) in place of a list of
