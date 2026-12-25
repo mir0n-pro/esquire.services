@@ -13,9 +13,11 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.mockito.Mockito;
 import pro.mir0n.esquire.backend.biz.BizLogic;
 import pro.mir0n.esquire.backend.dto.EsqEntityDictionary;
+import pro.mir0n.esquire.backend.dto.EsqEntityField;
 import pro.mir0n.esquire.backend.dto.EsqEntityLayer;
 import pro.mir0n.esquire.backend.dto.EsqObjectKind;
 import pro.mir0n.esquire.backend.error.DeleteRestrictedException;
+import pro.mir0n.esquire.backend.error.InvalidValueException;
 import pro.mir0n.esquire.backend.error.MissingRequestIdException;
 import pro.mir0n.esquire.backend.error.CommandNotAcceptedException;
 import pro.mir0n.esquire.backend.error.PermissionDeniedException;
@@ -486,11 +488,12 @@ class EnyManServiceTest {
         });
         when(orgRepo.orgPath("1", "1.")).thenReturn("1.");
         when(dictRepo.findCustom(20)).thenReturn(List.of());
+        when(biz.newEntityId()).thenReturn(777L);
 
         service.esquireCommandNew(20, "1", "new", new HashMap<>());
 
         InOrder order = inOrder(orgRepo);
-        order.verify(orgRepo).insertOrgPath(anyLong(), anyInt(), anyString());
+        order.verify(orgRepo).insertOrgPath(777L, 20, "1.777.");
         order.verify(orgRepo).insertOrg(anyLong(), anyInt(), any(), any(), any(), any(), any(), any(), any());
     }
 
@@ -508,11 +511,12 @@ class EnyManServiceTest {
         entity.setKind(50);
         when(biz.createEntityJpa(50)).thenReturn(entity);
         when(bizPathRepo.bizPath("10", "1.5.")).thenReturn("1.5.");
+        when(biz.newEntityId()).thenReturn(778L);
 
         service.esquireCommandNew(50, "10", "new", new HashMap<>());
 
         InOrder order = inOrder(bizPathRepo, biz);
-        order.verify(bizPathRepo).insertBizPath(anyLong(), anyInt(), anyString());
+        order.verify(bizPathRepo).insertBizPath(778L, 50, "1.5.");
         order.verify(biz).insert(any(), any(), any(), any());
     }
 
@@ -527,6 +531,100 @@ class EnyManServiceTest {
         ).isInstanceOf(ResourceNotFoundException.class);
 
         verifyNoInteractions(bizPathRepo);
+        verify(biz, never()).insert(any(), any(), any(), any());
+    }
+
+    // ---- esquireCommandNew: a required field that is not sent -> InvalidValueException, nothing written ----
+
+    private static EsqEntityLayer layerOf(int no, String name, String type) {
+        EsqEntityField field = new EsqEntityField();
+        field.setName(name);
+        field.setLabel(name);
+        field.setType(type);
+        field.setNullable("subentity".equals(type) ? "Y" : "N");
+        field.setReadwrite("subentity".equals(type) ? 1 : 3);
+        EsqEntityLayer ret = new EsqEntityLayer();
+        ret.setLayer(no);
+        ret.setTitle("Layer " + no);
+        ret.setFields(List.of(field));
+        return ret;
+    }
+
+    private static void register(int kind, EsqEntityLayer... layers) {
+        EsqEntityDictionary dict = new EsqEntityDictionary();
+        dict.setKind(kind);
+        dict.getLayers().addAll(List.of(layers));
+        dict.setCompleted(true);
+        EsqEntityDictionaryStorage.getInstance().init(dict);
+    }
+
+    private static void registerEmpty(int kind) {
+        register(kind);
+    }
+
+    private void inTransaction() {
+        when(transactionTemplate.execute(any())).thenAnswer(inv -> {
+            inv.<org.springframework.transaction.support.TransactionCallback<?>>getArgument(0).doInTransaction(null);
+            return null;
+        });
+    }
+
+    @Test
+    @DisplayName("esquireCommandNew: org without the required name -> InvalidValueException, nothing written")
+    void esquireCommandNew_org_requiredMissing_throws() {
+        ctx("1.");
+        inTransaction();
+        when(orgRepo.orgPath("1", "1.")).thenReturn("1.");
+        when(biz.newEntityId()).thenReturn(777L);
+        register(20, layerOf(1, "name", "string"));
+        try {
+            assertThatThrownBy(() -> service.esquireCommandNew(20, "1", "new", new HashMap<>()))
+                .isInstanceOf(InvalidValueException.class);
+        } finally {
+            registerEmpty(20);
+        }
+        verify(orgRepo, never()).insertOrgPath(anyLong(), anyInt(), any());
+    }
+
+    @Test
+    @DisplayName("esquireCommandNew: usr without the first name -> InvalidValueException, nothing written")
+    void esquireCommandNew_usr_requiredMissing_throws() {
+        ctx("1.");
+        inTransaction();
+        when(usrRepo.usrPath("1", "1.")).thenReturn("1.");
+        when(biz.newEntityId()).thenReturn(779L);
+        register(32, layerOf(2, "person", "subentity"));
+        register(EsqConstants.KIND_PERSON_PRIMARY, layerOf(1, "firstName", "string"));
+        HashMap<String, Object> person = new HashMap<>(Map.of("lastName", "Smith", "email", "a@b.co"));
+        try {
+            assertThatThrownBy(() -> service.esquireCommandNew(32, "1", "new", new HashMap<>(Map.of("person", person))))
+                .isInstanceOf(InvalidValueException.class);
+        } finally {
+            registerEmpty(32);
+            registerEmpty(EsqConstants.KIND_PERSON_PRIMARY);
+        }
+        verify(usrRepo, never()).insertUsrPath(anyLong(), anyInt(), any());
+    }
+
+    @Test
+    @DisplayName("esquireCommandNew: asset without a required field -> InvalidValueException, nothing written")
+    void esquireCommandNew_asset_requiredMissing_throws() {
+        ctx("1.5.");
+        inTransaction();
+        EsqEntityJpa entity = new EsqEntityJpa();
+        entity.setKind(50);
+        when(biz.createEntityJpa(50)).thenReturn(entity);
+        when(bizPathRepo.bizPath("10", "1.5.")).thenReturn("1.5.");
+        when(biz.newEntityId()).thenReturn(778L);
+        EsqEntityDictionary before = EsqEntityDictionaryStorage.getInstance().get(50);
+        register(50, layerOf(1, "price", "number"));
+        try {
+            assertThatThrownBy(() -> service.esquireCommandNew(50, "10", "new", new HashMap<>()))
+                .isInstanceOf(InvalidValueException.class);
+        } finally {
+            EsqEntityDictionaryStorage.getInstance().init(before);
+        }
+        verify(bizPathRepo, never()).insertBizPath(anyLong(), anyInt(), any());
         verify(biz, never()).insert(any(), any(), any(), any());
     }
 
@@ -716,8 +814,8 @@ class EnyManServiceTest {
     @DisplayName("esquireCommandTree: org kind -> subtreeFromOrg, projects rows into EsqTreeNode with entityPath")
     void esquireCommandTree_orgKind_callsSubtreeFromOrg_projectsRows() {
         ctx("1.");
-        EsqSubtreeRow row1 = new EsqSubtreeRow("10", 100L, 20, "Office",    null, "1",  1, "1.10.");
-        EsqSubtreeRow row2 = new EsqSubtreeRow("11", 101L, 34, "Test User", null, "10", 2, "1.10.11.");
+        EsqSubtreeRow row1 = new EsqSubtreeRow("10", "100", 20, "Office",    null, "1",  1, "1.10.");
+        EsqSubtreeRow row2 = new EsqSubtreeRow("11", "101", 34, "Test User", null, "10", 2, "1.10.11.");
         when(subtreeRepo.subtreeFromOrg("10", "1.")).thenReturn(List.of(row1, row2));
 
         List<EsqTreeNode> result = service.esquireCommandTree(20, "10");

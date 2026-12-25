@@ -13,12 +13,14 @@
  *                   IllegalStateException at mint time if instanceNo outside [0, 9].
  * 07/23/2026 mir0n  v1.2.11 -- the sequence digit is forced non-negative (AtomicInteger wraps negative after 2^31;
  *                   a negative seq would borrow into the instance/time digits and corrupt the id)
+ * 12/23/2026 mir0n  v2.0.6 -- newEntityId(): the id the biz module gives, else generateEntityId()
  */
 
 package pro.mir0n.esquire.enyMan.service;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
+import pro.mir0n.esquire.backend.biz.BizLogic;
 import pro.mir0n.esquire.common.EsqUtils;
 
 /**
@@ -48,6 +50,14 @@ public final class EntityIdGenerator {
     //**1,750,958,400,000**
 
     private static final AtomicInteger sequence = new AtomicInteger();
+
+    public static long newEntityId() {
+        Long ret = BizLogic.getInstance().getBiz().newEntityId();
+        if (ret == null) {
+            ret = generateEntityId();
+        }
+        return ret;
+    }
 
     // Decimal-positional encoding allocates exactly one digit for the instance
     // (the 1000s position of the bottom 4 digits), so values >= 10 would

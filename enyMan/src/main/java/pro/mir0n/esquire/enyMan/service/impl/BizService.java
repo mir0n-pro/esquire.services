@@ -29,6 +29,7 @@
  *                   come from the biz module, a kind the module does not own is a ResourceNotFoundException;
  *                   userChildren() removed
  * 12/13/2026 mir0n  v2.0.5 -- ICommitBridge (herald-messaging) in place of AuditBusBridge
+ * 12/23/2026 mir0n  v2.0.6 -- newEntityId() in place of generateEntityId(); requireFields() at a create
  */
 
 package pro.mir0n.esquire.enyMan.service.impl;
@@ -133,7 +134,7 @@ public class BizService extends AEnyManService {
         if (path == null) {
             throw new ResourceNotFoundException("createBiz", "parentId", parentId);
         }
-        long   newId  = EntityIdGenerator.generateEntityId();
+        long   newId  = EntityIdGenerator.newEntityId();
         String prefix = EsqObjectKindStorage.getInstance().get(kind).getName().substring(0, 1).toUpperCase();
         String name   = prefix + newId;
 
@@ -147,6 +148,7 @@ public class BizService extends AEnyManService {
             }
         }
 
+        EntityFieldUtils.requireFields(kind, fields, 0);
         EntityFieldUtils.applyFields(entity, fields);
         if (dict != null) {
             for (EsqEntityLayer layer : dict.getLayers()) {

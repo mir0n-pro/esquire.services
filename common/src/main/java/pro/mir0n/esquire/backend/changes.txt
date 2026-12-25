@@ -1,5 +1,19 @@
 Esquire Backend common microservice classes
 
+12/24/2026 mir0n  v2.0.6 -- T5: the tree folders from the kinds file; a domain's own ids and native queries
+biz.EsqBizMock
+  - v2.0.6 -- newEntityId(): null
+biz.IEsqBiz
+  - v2.0.6 -- newEntityId(): the id of a new entity, or null when the module has no rule of its own; null by
+    default
+dto.EsqTreeNode
+  - v2.0.6 -- entityId is a String
+jpa.EsqTreeNodeJpa
+  - v2.0.6 -- entityId is a String
+service.EntityFieldUtils
+  - v2.0.6 -- requireFields(): an InvalidValueException for a required field with no default that is not in the
+    request
+
 12/19/2026 mir0n  v2.0.6 -- T4: the native code, the hauberk and the test scripts free of the domain
 dto.EsqObjectKind
   - v2.0.6 -- the @Schema example of listHeaders: [[name,Name], [desc,Description]]

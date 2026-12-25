@@ -88,9 +88,10 @@ writes nothing here.
 ```
 
 `msgType` is the per-message type (`UE` / `URQ` / `URS` / `URR` / `UA`); `op` is the event-type code
-(`C`/`U`/`D`/`X`). One round-trip therefore reads end-to-end across the per-service msg files -- e.g. a
-user move shows enyMan `TX|URQ` + `RX|URS` and kcMaster `RX|URQ` + `TX|URS`, plus the broadcast `TX/RX|UE`
-and the audit `TX|UA`.
+(`C`/`U`/`D`/`X`). One round-trip therefore reads end-to-end across the per-service msg files -- e.g. when
+a user is allowed to connect, keySmith shows `TX|URQ` + `RX|URS` and kcMaster `RX|URQ` + `TX|URS`, plus the claims
+eviction `TX/RX|UE` and the audit `TX|UA`. A user move does not reach kcMaster: it shows the entity broadcast and the
+claims eviction, both `TX/RX|UE`.
 
 The `msg` logback logger is `additivity=false`, so the msg-audit trail goes ONLY to the per-service msg
 file, never to stdout. Production may set the msg level OFF -- it is lossless, as every endpoint also
@@ -161,7 +162,9 @@ public void onRodEvent(RodEvent event) {
 
 Once MDC is set, any `log.*` call inside the handler automatically includes the correlation context in the log pattern without explicit parameter threading.
 
-Consumers covered: `KcRequestConsumer`, `KcEntityBroadcastConsumer` (kcMaster), `KcResponseListener` (enyMan), `KcSyncResponseListener` (keySmith), `BizTreeBroadcastConsumer` (bizTree), and the audit director on `auKeep`.
+Consumers covered, all through `EsqContextHolder.applyMessage()`: `KcIdentityGateway` (kcMaster), `KcBusAdapter`
+(keySmith), `EntityBusAdapter` (bizTree), `MoveQueueManager` (enyMan), `BizRequestHandler` (paacMan),
+`AuditConsumerConfig` (auKeep), and two in the common library: `BizBusClient` and `ClaimsBusServer`.
 
 ---
 

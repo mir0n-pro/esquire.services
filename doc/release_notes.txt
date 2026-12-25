@@ -1,6 +1,33 @@
 Esquire Frameworks(tm) 2.0
 Esquire services
 
+v2.0.6-2612.2420  v2.0.6 -- T5: a domain brings its tree folders, ids and queries; the guide
+    :Feature:     the tree folders of an organization, with their names and descriptions, come from the kinds file
+    :Feature:     a domain can make the ids of all new entities
+    :Fix:         a create without a required field is refused
+    :Fix:         the tree sends the entity id as a string, like all other ids
+    :Config:      enyMan, bizTree, keySmith, mesnie and gateWard read their own query files from the folder in
+                  esquire.native.queries
+    :Doc:         Esquire.DomainCustomization.md,
+                  DatabaseDictionary.md,
+                  EntityDictionary.md,
+                  Esquire.Messaging.md,
+                  Esquire.DevSetup.md,
+                  Esquire.Auth.md,
+                  Esquire.BizTree.md,
+                  Esquire.AuditLoggingStack.md,
+                  Esquire.Haubergeon.md,
+                  Esquire.TestingStack.md,
+                  Esquire.ObservabilityStack.Logging.md,
+                  services.configuring.md
+    Components:   common,
+                  bizTree,
+                  enyMan,
+                  keySmith,
+                  mesnie,
+                  gateWard,
+                  hauberk
+
 v2.0.6-2612.1915  v2.0.6 -- T4: the native code, the hauberk and the test scripts free of the domain
     :Refactoring: the API documentation of the tree reads and of the kinds names no domain
     :Config:      the hauberk runs the native routines only; the account and socket routines stay in

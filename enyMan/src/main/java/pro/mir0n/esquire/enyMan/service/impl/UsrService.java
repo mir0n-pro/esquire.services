@@ -66,6 +66,8 @@
  * 12/13/2026 mir0n  v2.0.5 -- AcctService out of the constructor; the child nodes come from the biz module's
  *                   children()
  * 12/13/2026 mir0n  v2.0.5 -- ICommitBridge (herald-messaging) in place of AuditBusBridge
+ * 12/23/2026 mir0n  v2.0.6 -- newEntityId() in place of generateEntityId(); requireFields() at a create, for the user
+ *                   and the person
  */
 
 package pro.mir0n.esquire.enyMan.service.impl;
@@ -339,7 +341,7 @@ public class UsrService  extends AEnyManService {
             throw new ResourceNotFoundException("createUsr", "parentId", parentId);
         }
         sleepCreateWindow();
-        long newId = EntityIdGenerator.generateEntityId();
+        long newId = EntityIdGenerator.newEntityId();
         String idStr = String.valueOf(newId);
         EsqObjectKind eek = EsqObjectKindStorage.getInstance().get(kind);
         String path = eek.isPathParentOnly() ? parentPath : parentPath + newId + ".";
@@ -355,6 +357,7 @@ public class UsrService  extends AEnyManService {
         kfl = dictUser.fillKindFieldLayer(EsqConstants.SUBENTITY_PERSON, kfl);
         EsqEntityLayer prsnLayer = dictUser.findLayer(kfl.getLayer());
         if (prsnLayer != null) prsnLayer.injectDefaults(mprsn);
+        EntityFieldUtils.requireFields(prsn.getKind(), mprsn, kfl.getLayer());
         EntityFieldUtils.applyFields(prsn, mprsn, false, kfl.getLayer(), null);
         String name    = prsn.getName();
         String email   = prsn.getEmail();
@@ -373,6 +376,7 @@ public class UsrService  extends AEnyManService {
         usr.setKind(kind);
         EsqEntityLayer usrLayer = dictUser.findLayer(1);
         if (usrLayer != null) usrLayer.injectDefaults(fields);
+        EntityFieldUtils.requireFields(kind, fields, 0);
         EntityFieldUtils.applyFields(usr, fields, false, 0, USR_WRITABLE);
         if (usrLayer != null) EntityFieldUtils.enforceDefaults(usrLayer, usr);
 

@@ -309,8 +309,9 @@ esquire:
 The `*_log` SQL each producer (and auKeep) can write is shipped as a deploy-time
 `META-INF/audit/{dialect}.xml` spec set: one file in `esquire-audit`, and one in the domain's library
 (`pacMan.lib`) with the domain's statements. A key that is in both files stops the start of the service that writes
-the audit. Omit those files to package the service with no audit SQL (the
-loader tolerates the absence -> empty map, so the in-process leg silently no-ops). The `*_log` tables
+the audit. To run without the audit, set
+`AUDIT_BUS_ID=audit-off`. If only the SQL files are missing, the service starts, and every audit write fails with
+`no keep SQL for key`. The `*_log` tables
 are seeded on a fresh cluster by the `esquire-postgres` image (its `create/all.sql` chains to
 `create.log/all.sql`); the `audit-b`/`audit-c`/`audit-ck` sinks need them, the Redis/Kafka-as-log
 sinks (`audit-d` / `audit-dk`) do not. See [auKeep](#aukeep) for the bus consumer and
@@ -318,14 +319,18 @@ sinks (`audit-d` / `audit-dk`) do not. See [auKeep](#aukeep) for the bus consume
 
 ### The biz module: the domain of a service
 
-A service that works with a domain's entities names the domain's one class in its `application.yml`:
-`esquire.biz.module`. The services are enyMan, mesnie, bizTree, gateWard, pacMan, paacMan, and auKeep. What the
-class has to do is in [Esquire.DomainCustomization.md](Esquire.DomainCustomization.md).
+A service that works with a domain's entities reads the name of the domain's one class from the setting
+`esquire.biz.module`. The Esquire services with this setting are enyMan, mesnie, bizTree, gateWard, and auKeep. Their
+default is the mock, with no domain. A domain sets its class in its own library, in the file
+`META-INF/domain/<service>.yml`, and that value wins over `application.yml`. The domain's own services, pacMan and
+paacMan, name the class in their `application.yml`. What the class has to do is in
+[Esquire.DomainCustomization.md](Esquire.DomainCustomization.md).
 
 | Env var | Default | Description |
 |---|---|---|
-| `ESQUIRE_BIZ_MODULE` | `pro.mir0n.esquire.pacMan.PacBiz` | The class of the biz module (`esquire.biz.module`). Set it on a service only to run another domain, or `pro.mir0n.esquire.backend.biz.EsqBizMock` to run with no domain. |
-| `ESQUIRE_BIZ_QUERIES` | `biz` | enyMan, mesnie, bizTree, and gateWard only. The folder under `META-INF` with the module's query files (`esquire.biz.queries`). It changes together with the module: `biz/mock` for `EsqBizMock`, and for another domain the folder its class names. |
+| `ESQUIRE_BIZ_MODULE` | *(empty: the mock)* | The class of the biz module (`esquire.biz.module`). With pacMan it is `pro.mir0n.esquire.pacMan.PacBiz`, from the domain file. Set `pro.mir0n.esquire.backend.biz.EsqBizMock` to run with no domain. |
+| `ESQUIRE_BIZ_QUERIES` | `biz/mock` | enyMan, mesnie, bizTree, and gateWard only. The folder under `META-INF` with the module's query files (`esquire.biz.queries`). It changes together with the module: `biz/mock` for `EsqBizMock`, `biz` for pacMan, and for another domain the folder its class names. |
+| `ESQUIRE_NATIVE_QUERIES` | `META-INF` | enyMan, mesnie, bizTree, gateWard, and keySmith only. The folder with the service's own query files (`esquire.native.queries`), as a full path. A domain with other tables sets its own folder. |
 
 The service does not start when the class is missing, or when the class does not serve a biz family of the kinds
 file. The mock is the exception to the second check: the service starts and logs a warning. The service also does not

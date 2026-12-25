@@ -32,6 +32,9 @@
  * 08/26/2026 mir0n  findPathScoped implemented: the path is returned only when the row sits under rootPath
  * 12/13/2026 mir0n  v2.0.5 -- insertBizNode() and moveBizNode(): the shortcut's folder comes from BizTreeFolders,
  *                   no shortcut when no folder lists its kind; a new org gets the folders of BizTreeFolders
+ * 12/23/2026 mir0n  v2.0.6 -- a new org gets the folders of BizTreeFolders.foldersOf(); insertBizNode() and
+ *                   moveBizNode(): an entity of an org goes to the org's folder for its kind, with no shortcut
+ * 12/24/2026 mir0n  v2.0.6 -- the node mapper reads the entity id as a String
  */
 package pro.mir0n.esquire.bizTree.cache.impl;
 
@@ -73,8 +76,7 @@ public class BizTreeCacheRepository implements IBizTreeCacheRepository {
         n.setLinkId(rs.getString(BizTreeConstants.COL_LINK_PK));
         n.setName(rs.getString(BizTreeConstants.COL_NAME));
         n.setKind(rs.getInt(BizTreeConstants.COL_ET_PK));
-        long epkRaw = rs.getLong(BizTreeConstants.COL_ENTITY_PK);
-        n.setEntityId(rs.wasNull() ? null : epkRaw);
+        n.setEntityId(rs.getString(BizTreeConstants.COL_ENTITY_PK));
         n.setStatusCode(rs.getInt(BizTreeConstants.COL_STATUS));
         n.setLevel(rs.getInt(BizTreeConstants.COL_LEVEL));
         n.setDesc(rs.getString(BizTreeConstants.COL_DESC));
@@ -173,15 +175,8 @@ public class BizTreeCacheRepository implements IBizTreeCacheRepository {
         List<Object[]> rows = new ArrayList<>();
         rows.add(row(orgPkStr, etPk, name, desc, parentPk, null, orgPk, orgLevel, orgTreePath, entityPath, BizTreeConstants.STATUS_OK));
 
-        if (etPk > 1) {
-            rows.add(row(orgPkStr + "~" + BizTreeConstants.FOLDER_ADMIN,    BizTreeConstants.FOLDER_ADMIN,    BizTreeConstants.FOLDER_ADMIN_NAME,    BizTreeConstants.FOLDER_ADMIN_DESC,    orgPkStr, null, null, folderLevel, orgTreePath + orgPkStr + "~" + BizTreeConstants.FOLDER_ADMIN    + ".", entityPath, BizTreeConstants.STATUS_OK));
-            for (EsqObjectKind folder : bizFolders.all()) {
-                rows.add(row(orgPkStr + "~" + folder.getId(), folder.getId(), folder.getTitle(), folder.getDesc(), orgPkStr, null, null, folderLevel, orgTreePath + orgPkStr + "~" + folder.getId() + ".", entityPath, BizTreeConstants.STATUS_OK));
-            }
-            rows.add(row(orgPkStr + "~" + BizTreeConstants.FOLDER_CLIENT,   BizTreeConstants.FOLDER_CLIENT,   BizTreeConstants.FOLDER_CLIENT_NAME,   BizTreeConstants.FOLDER_CLIENT_DESC,   orgPkStr, null, null, folderLevel, orgTreePath + orgPkStr + "~" + BizTreeConstants.FOLDER_CLIENT   + ".", entityPath, BizTreeConstants.STATUS_OK));
-            rows.add(row(orgPkStr + "~" + BizTreeConstants.FOLDER_MERCHANT, BizTreeConstants.FOLDER_MERCHANT, BizTreeConstants.FOLDER_MERCHANT_NAME, BizTreeConstants.FOLDER_MERCHANT_DESC, orgPkStr, null, null, folderLevel, orgTreePath + orgPkStr + "~" + BizTreeConstants.FOLDER_MERCHANT + ".", entityPath, BizTreeConstants.STATUS_OK));
-        } else {
-            rows.add(row(orgPkStr + "~" + BizTreeConstants.FOLDER_SYS_ADMIN, BizTreeConstants.FOLDER_SYS_ADMIN, BizTreeConstants.FOLDER_SYS_ADMIN_NAME, BizTreeConstants.FOLDER_SYS_ADMIN_DESC, orgPkStr, null, null, folderLevel, orgTreePath + orgPkStr + "~" + BizTreeConstants.FOLDER_SYS_ADMIN + ".", entityPath, BizTreeConstants.STATUS_OK));
+        for (EsqObjectKind folder : bizFolders.foldersOf(etPk)) {
+            rows.add(row(orgPkStr + "~" + folder.getId(), folder.getId(), folder.getTitle(), folder.getDesc(), orgPkStr, null, null, folderLevel, orgTreePath + orgPkStr + "~" + folder.getId() + ".", entityPath, BizTreeConstants.STATUS_OK));
         }
 
         cache.batchUpdate(sql.insertNode(), rows);
@@ -212,10 +207,19 @@ public class BizTreeCacheRepository implements IBizTreeCacheRepository {
     }
 
     @Override
-    public void insertBizNode(long bizPk, int etPk, String name, String desc, long usrPk, String entityPath, int statusCode) {
-        String usrPkStr     = String.valueOf(usrPk);
+    public void insertBizNode(long bizPk, int etPk, String name, String desc, long parentPk, String entityPath, int statusCode) {
+        String usrPkStr     = String.valueOf(parentPk);
+        String homeFolderPk = findHomeFolder(usrPkStr, etPk);
         String userTreePath = findPath(usrPkStr);
-        if (userTreePath != null) {
+        if (homeFolderPk != null) {
+            String         folderPath = findPath(homeFolderPk);
+            String         bizPkStr   = String.valueOf(bizPk);
+            List<Object[]> rows       = new ArrayList<>();
+            rows.add(row(bizPkStr, etPk, name, desc, homeFolderPk, null, bizPk, countDots(folderPath),
+                    folderPath + bizPkStr + ".", entityPath, statusCode));
+            cache.batchUpdate(sql.insertNode(), rows);
+            devLog.debug("BizTreeCacheRepository: insertBizNode: inserted pk={} in folder {}", bizPk, homeFolderPk);
+        } else if (userTreePath != null) {
             String bizPkStr = String.valueOf(bizPk);
             int    level    = countDots(userTreePath);
             String treePath = userTreePath + bizPkStr + ".";
@@ -245,9 +249,22 @@ public class BizTreeCacheRepository implements IBizTreeCacheRepository {
                 devLog.debug("BizTreeCacheRepository: insertBizNode: inserted {} nodes for pk={}", rows.size(), bizPk);
             }
         } else {
-            log.error("BizTreeCacheRepository: insertBizNode: user not found in cache, usrPk={}", usrPk);
-            devLog.error("BizTreeCacheRepository: insertBizNode: user not found in cache, usrPk={}", usrPk);
+            log.error("BizTreeCacheRepository: insertBizNode: parent not found in cache, parentPk={}", parentPk);
+            devLog.error("BizTreeCacheRepository: insertBizNode: parent not found in cache, parentPk={}", parentPk);
         }
+    }
+
+    //xxx: only an org has folders, so a found folder also tells that the parent is an org and not a user
+    private String findHomeFolder(String parentPk, int bizKind) {
+        String  ret        = null;
+        Integer folderKind = bizFolders.homeFolderFor(bizKind);
+        if (folderKind != null) {
+            String folderPk = parentPk + "~" + folderKind;
+            if (findPath(folderPk) != null) {
+                ret = folderPk;
+            }
+        }
+        return ret;
     }
 
     @Override
@@ -352,7 +369,14 @@ public class BizTreeCacheRepository implements IBizTreeCacheRepository {
     public void moveBizNode(long bizPk, int kind, String newEntityPath) {
         String   bizPkStr = String.valueOf(bizPk);
         String[] segs     = newEntityPath.substring(0, newEntityPath.length() - 1).split("\\.");
-        if (segs.length >= 3) {
+        String   homeFolderPk = findHomeFolder(segs[segs.length - 1], kind);
+        if (homeFolderPk != null) {
+            //xxx: the folder's path comes from the event: the org's own move may not be applied yet
+            String folderPath = newEntityPath + homeFolderPk + ".";
+            cache.update(sql.moveNode(), folderPath + bizPkStr + ".", newEntityPath, countDots(folderPath),
+                    homeFolderPk, bizPkStr);
+            devLog.debug("BizTreeCacheRepository: moveBizNode pk={} folder={}", bizPk, homeFolderPk);
+        } else if (segs.length >= 3) {
             String orgPkStr = segs[segs.length - 2];
             String usrPkStr = segs[segs.length - 1];
             String orgPath  = newEntityPath.substring(0, newEntityPath.length() - (usrPkStr.length() + 1));

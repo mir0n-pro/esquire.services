@@ -49,6 +49,8 @@
  * 10/19/2026 mir0n  v2.0.1 -- esquireCommandSave / esquireCommandNew / esquireCommandDelete / esquireCommandMove:
  *                   the roles parameter removed
  * 12/13/2026 mir0n  v2.0.5 -- ICommitBridge (herald-messaging) in place of AuditBusBridge
+ * 12/23/2026 mir0n  v2.0.6 -- newEntityId() in place of generateEntityId(); requireFields() at a create, which reads
+ *                   the dictionary with the custom fields
  */
 
 package pro.mir0n.esquire.enyMan.service.impl;
@@ -69,7 +71,6 @@ import pro.mir0n.esquire.backend.validator.ValidatorFactory;
 import pro.mir0n.esquire.enyMan.jpa.EsqEntityDictionaryRepository;
 import pro.mir0n.esquire.enyMan.jpa.EsqOrgRepository;
 import pro.mir0n.esquire.backend.service.RequestContextUtils;
-import pro.mir0n.esquire.backend.storage.EsqEntityDictionaryStorage;
 import pro.mir0n.esquire.backend.error.PermissionDeniedException;
 import pro.mir0n.esquire.backend.error.ResourceNotFoundException;
 import pro.mir0n.esquire.enyMan.jpa.EsqMoveRecord;
@@ -266,7 +267,7 @@ public class OrgService  extends AEnyManService {
             throw new ResourceNotFoundException("createOrg", "parentId", parentId);
         }
         sleepCreateWindow();
-        long newId = EntityIdGenerator.generateEntityId();
+        long newId = EntityIdGenerator.newEntityId();
         String idStr = String.valueOf(newId);
         String path = parentPath + newId + ".";
         fields.put("path", path);
@@ -274,9 +275,10 @@ public class OrgService  extends AEnyManService {
         // Validate top-level fields via dictionary (mirrors saveOrg)
         EsqOrgJpa org = new EsqOrgJpa();
         org.setKind(kind);
-        EsqEntityDictionary dictOrg = EsqEntityDictionaryStorage.getInstance().get(kind);
+        EsqEntityDictionary dictOrg = completedDictionary(kind);
         EsqEntityLayer orgLayer = (dictOrg != null) ? dictOrg.findLayer(1) : null;
         if (orgLayer != null) orgLayer.injectDefaults(fields);
+        EntityFieldUtils.requireFields(kind, fields, 0);
         EntityFieldUtils.applyFields(org, fields, false, 0, null);
         if (orgLayer != null) EntityFieldUtils.enforceDefaults(orgLayer, org);
 

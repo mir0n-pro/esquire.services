@@ -75,6 +75,10 @@ keycloak:
 # entity (enyMan), audit and claims (both -- one leg each). KeyCloak is served in this process, so there is no
 # kc ref.
 esquire:
+  # the folder with this service's own query files (the full path, META-INF included): a domain with other tables
+  # sets its own folder in its META-INF/domain file and has all of these files there
+  native:
+    queries: META-INF
   # the domain behind the kinds file's biz families: the class of the one biz module (common's IEsqBiz);
   # empty here, so the mock runs: a domain sets both in its META-INF/domain file
   biz:
@@ -252,11 +256,11 @@ spring:
     # the UNION of the two services' mappings: enyMan's six plus keySmith's access profile. The roles mapping is
     # in both lists and is named ONCE here -- it lives in common, so it is the same file.
     mapping-resources:
-      - META-INF/oracle-dictionary.xml
-      - META-INF/oracle-entity.xml
-      - META-INF/oracle-custom-field.xml
+      - ${esquire.native.queries}/oracle-dictionary.xml
+      - ${esquire.native.queries}/oracle-entity.xml
+      - ${esquire.native.queries}/oracle-custom-field.xml
       - META-INF/${esquire.biz.queries}/oracle-enyman.xml
-      - META-INF/oracle-access-profile.xml
+      - ${esquire.native.queries}/oracle-access-profile.xml
       - META-INF/oracle-claims.xml
       - META-INF/oracle-roles.xml
       - META-INF/audit/oracle-par.xml
@@ -298,11 +302,11 @@ spring:
     # the UNION of the two services' mappings: enyMan's six plus keySmith's access profile. The roles mapping is
     # in both lists and is named ONCE here -- it lives in common, so it is the same file.
     mapping-resources:
-      - META-INF/postgres-dictionary.xml
-      - META-INF/postgres-entity.xml
-      - META-INF/postgres-custom-field.xml
+      - ${esquire.native.queries}/postgres-dictionary.xml
+      - ${esquire.native.queries}/postgres-entity.xml
+      - ${esquire.native.queries}/postgres-custom-field.xml
       - META-INF/${esquire.biz.queries}/postgres-enyman.xml
-      - META-INF/postgres-access-profile.xml
+      - ${esquire.native.queries}/postgres-access-profile.xml
       - META-INF/postgres-claims.xml
       - META-INF/postgres-roles.xml
       - META-INF/audit/postgres-par.xml

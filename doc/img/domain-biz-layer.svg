@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300" width="900" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="ar" markerWidth="8" markerHeight="8" refX="6.5" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L7,3 L0,6 z" fill="#5b5b5b"/>
+    </marker>
+  </defs>
+  <rect width="900" height="300" fill="#ffffff"/>
+  <text x="150" y="28" text-anchor="middle" fill="#3f6ea5" font-size="13" font-weight="bold">Esquire service</text>
+  <text x="450" y="28" text-anchor="middle" fill="#4d5763" font-size="13" font-weight="bold">common library</text>
+  <text x="750" y="28" text-anchor="middle" fill="#5a9a5a" font-size="13" font-weight="bold">the module</text>
+  <rect x="40" y="46" width="220" height="56" rx="8" fill="#dde9f6" stroke="#3f6ea5" stroke-width="1.4"/>
+  <text x="150" y="69.5" text-anchor="middle" fill="#22303f" font-size="13" font-weight="bold">enyMan</text>
+  <text x="150" y="87.5" text-anchor="middle" fill="#4d5763" font-size="13">a new ID, a new entity</text>
+  <polyline points="260,74 310,74 310,152 358,152" fill="none" stroke="#5b5b5b" stroke-width="1.5"/>
+  <rect x="40" y="124" width="220" height="56" rx="8" fill="#dde9f6" stroke="#3f6ea5" stroke-width="1.4"/>
+  <text x="150" y="147.5" text-anchor="middle" fill="#22303f" font-size="13" font-weight="bold">bizTree</text>
+  <text x="150" y="165.5" text-anchor="middle" fill="#4d5763" font-size="13">every entity for the tree</text>
+  <polyline points="260,152 358,152" fill="none" stroke="#5b5b5b" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="40" y="202" width="220" height="56" rx="8" fill="#dde9f6" stroke="#3f6ea5" stroke-width="1.4"/>
+  <text x="150" y="225.5" text-anchor="middle" fill="#22303f" font-size="13" font-weight="bold">auKeep</text>
+  <text x="150" y="243.5" text-anchor="middle" fill="#4d5763" font-size="13">the audit statement</text>
+  <polyline points="260,230 310,230 310,152 358,152" fill="none" stroke="#5b5b5b" stroke-width="1.5"/>
+  <rect x="360" y="112" width="180" height="80" rx="8" fill="#eef2f7" stroke="#7b8aa0" stroke-width="1.4"/>
+  <text x="450" y="138.5" text-anchor="middle" fill="#22303f" font-size="13" font-weight="bold">IEsqBiz</text>
+  <text x="450" y="156.5" text-anchor="middle" fill="#4d5763" font-size="13">the questions,</text>
+  <text x="450" y="174.5" text-anchor="middle" fill="#4d5763" font-size="13">with no domain in them</text>
+  <rect x="640" y="60" width="220" height="68" rx="8" fill="#edf7ee" stroke="#5a9a5a" stroke-width="1.4"/>
+  <text x="750" y="80.5" text-anchor="middle" fill="#22303f" font-size="13" font-weight="bold">PacBiz</text>
+  <text x="750" y="98.5" text-anchor="middle" fill="#4d5763" font-size="13">the domain answers</text>
+  <text x="750" y="116.5" text-anchor="middle" fill="#4d5763" font-size="13">in the library of pacMan</text>
+  <rect x="640" y="182" width="220" height="68" rx="8" fill="#eef2f7" stroke="#7b8aa0" stroke-width="1.4" stroke-dasharray="6,4"/>
+  <text x="750" y="202.5" text-anchor="middle" fill="#22303f" font-size="13" font-weight="bold">EsqBizMock</text>
+  <text x="750" y="220.5" text-anchor="middle" fill="#4d5763" font-size="13">owns nothing</text>
+  <text x="750" y="238.5" text-anchor="middle" fill="#4d5763" font-size="13">when there is no domain</text>
+  <polyline points="540,140 590,140 590,94 638,94" fill="none" stroke="#5b5b5b" stroke-width="1.5" marker-end="url(#ar)"/>
+  <polyline points="540,164 590,164 590,216 638,216" fill="none" stroke="#5b5b5b" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#ar)"/>
+  <text x="450" y="284" text-anchor="middle" fill="#4d5763" font-size="12">esquire.biz.module names the one that answers</text>
+</svg>

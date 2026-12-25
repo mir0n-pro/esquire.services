@@ -55,13 +55,13 @@ herald:
                 pubSubDomain: true
                 # MUST agree with the broker (activemq.xml: persistent="false").
                 persistent: false
-    # --- KeyCloak request/response (R&R, two nodes): enyMan/keySmith CLIENT, kcMaster SERVER ---
+    # --- KeyCloak request/response (R&R, two nodes): keySmith CLIENT, kcMaster SERVER ---
     - bus-id: esquire.kc
       slots:
         - slot-id: kc
           x-rod:
             rod-class: XRodRR
-            # RR liveness protocol ON (docker): CLIENT (enyMan/keySmith) probes with a TestRequest, SERVER
+            # RR liveness protocol ON (docker): CLIENT (keySmith) probes with a TestRequest, SERVER
             # (kcMaster) echoes a HeartBeat -- the round-trip is observable when msg-bus-alive-trace is on.
             # Enabled here on docker; OFF on k8s (the k8s topology omits this); OFF by default. Default cadence.
             alive: true

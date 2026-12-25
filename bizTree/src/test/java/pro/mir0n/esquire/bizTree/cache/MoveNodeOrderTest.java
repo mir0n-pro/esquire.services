@@ -52,7 +52,7 @@ class MoveNodeOrderTest {
     @BeforeAll
     static void seedKindStorage() {
         EsqObjectKind clientFolder = new EsqObjectKind();
-        clientFolder.setId(BizTreeConstants.FOLDER_CLIENT);
+        clientFolder.setId(8);
         clientFolder.setChildKinds(List.of(34));
         EsqObjectKindStorage.getInstance().init(clientFolder);
 

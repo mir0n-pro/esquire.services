@@ -1,5 +1,22 @@
 Esquire BizTree Microservice
 
+12/24/2026 mir0n  v2.0.6 -- T5: the tree folders from the kinds file; a domain's own ids and native queries
+BizTreeConstants
+  - v2.0.6 -- FOLDER_CLIENT, FOLDER_MERCHANT and the FOLDER_*_NAME and FOLDER_*_DESC constants removed
+cache.BizTreeCacheLoader
+  - v2.0.6 -- buildOrgRows(): the folders of an org, their names and descriptions come from
+    BizTreeFolders.foldersOf()
+cache.BizTreeFolders
+  - v2.0.6 -- the folders that list user kinds come from the kinds file too; foldersOf(orgKind) in place of
+    all(): the root org has the system admins folder only; homeFolderFor(kind): the folder that lists the entity
+    kind itself; no warning for a kind whose parent is an org
+cache.IBizTreeCacheRepository
+  - v2.0.6 -- insertBizNode(): the parameter usrPk renamed to parentPk, a user or an org
+cache.impl.BizTreeCacheRepository
+  - v2.0.6 -- a new org gets the folders of BizTreeFolders.foldersOf(); insertBizNode() and moveBizNode(): an
+    entity of an org goes to the org's folder for its kind, with no shortcut
+  - v2.0.6 -- the node mapper reads the entity id as a String
+
 12/19/2026 mir0n  v2.0.6 -- T4: the native code, the hauberk and the test scripts free of the domain
 controller.BizTreeController
   - v2.0.6 -- GET /esq-tree @Operation description: biz entity shortcuts in place of account shortcuts

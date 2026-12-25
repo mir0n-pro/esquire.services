@@ -13,6 +13,7 @@
  *                   generic machinery is Armoury's armoury-hauberk, this project is the Esquire
  *                   routines over it
  * 11/24/2026 mir0n  v2.0.3 -- javadoc: the wrong path reaches biztree only; KeyCloak holds no path
+ * 12/24/2026 mir0n  v2.0.6 -- the entityId of a tree node is read from a String
  */
 package pro.mir0n.esquire.hauberk.simulations;
 
@@ -193,8 +194,8 @@ public class RaceMoveCreateSimulation extends AEsqSimulation {
                             Object e = n.get("entityId");
                             if (k instanceof Number
                                     && ((Number) k).intValue() == EntityKinds.USR_CLIENT
-                                    && e instanceof Number) {
-                                natPath.put(((Number) e).longValue(),
+                                    && e != null) {
+                                natPath.put(Long.valueOf(e.toString()),
                                         String.valueOf(n.get("entityPath")));
                             }
                         }
@@ -205,9 +206,9 @@ public class RaceMoveCreateSimulation extends AEsqSimulation {
                             Object linkId = n.get("linkId");
                             if (k instanceof Number
                                     && ((Number) k).intValue() == EntityKinds.USR_CLIENT
-                                    && e instanceof Number
+                                    && e != null
                                     && linkId == null) {
-                                bizPath.put(((Number) e).longValue(),
+                                bizPath.put(Long.valueOf(e.toString()),
                                         String.valueOf(n.get("entityPath")));
                             }
                         }

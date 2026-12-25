@@ -1,5 +1,18 @@
 Esquire enyMan Microservice
 
+12/24/2026 mir0n  v2.0.6 -- T5: the tree folders from the kinds file; a domain's own ids and native queries
+jpa.EsqSubtreeRow
+  - v2.0.6 -- entityId is a String
+service.EntityIdGenerator
+  - v2.0.6 -- newEntityId(): the id the biz module gives, else generateEntityId()
+service.impl.BizService
+  - v2.0.6 -- newEntityId() in place of generateEntityId(); requireFields() at a create
+service.impl.OrgService
+  - v2.0.6 -- newEntityId() in place of generateEntityId(); requireFields() at a create, which reads the dictionary
+    with the custom fields
+service.impl.UsrService
+  - v2.0.6 -- newEntityId() in place of generateEntityId(); requireFields() at a create, for the user and the person
+
 12/19/2026 mir0n  v2.0.6 -- T4: the native code, the hauberk and the test scripts free of the domain
 controller.EnyManController
   - v2.0.6 -- GET /esq-cmd-tree @Operation description: esq_org/esq_user and the domain's tables in place of

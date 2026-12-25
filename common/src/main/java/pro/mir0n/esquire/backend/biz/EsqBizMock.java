@@ -8,6 +8,7 @@
  *  History:
  * 12/13/2026 mir0n  v2.0.5 -- created: IEsqBiz with no domain: owns no family, creates nothing, returns empty lists
  * 12/13/2026 mir0n  v2.0.5 -- queries(): biz/mock
+ * 12/23/2026 mir0n  v2.0.6 -- newEntityId(): null
  */
 
 package pro.mir0n.esquire.backend.biz;
@@ -37,6 +38,11 @@ public class EsqBizMock implements IEsqBiz {
 
     @Override
     public void stop() {
+    }
+
+    @Override
+    public Long newEntityId() {
+        return null;
     }
 
     @Override

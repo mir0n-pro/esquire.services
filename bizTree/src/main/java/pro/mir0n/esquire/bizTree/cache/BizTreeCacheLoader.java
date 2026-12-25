@@ -26,6 +26,8 @@
  * 12/10/2026 mir0n  v2.0.5 -- EsqAcctJpa from pacMan.lib (pro.mir0n.esquire.pacMan.jpa.entity)
  * 12/13/2026 mir0n  v2.0.5 -- buildBizRows() in place of buildAccountRows(): the rows come from the biz module's
  *                   treeNodes(), the folders and the shortcuts from BizTreeFolders
+ * 12/23/2026 mir0n  v2.0.6 -- buildOrgRows(): the folders of an org, their names and descriptions come from
+ *                   BizTreeFolders.foldersOf()
  */
 package pro.mir0n.esquire.bizTree.cache;
 
@@ -135,15 +137,8 @@ public class BizTreeCacheLoader {
             rows.add(node(pk, etPk, name, desc, parentPk, null, entityPk, entityPath, BizTreeConstants.STATUS_OK,
                           o.getChangeNo(), o.getPathChangeNo()));
 
-            if (etPk > 1) {
-                rows.add(node(pk + "~" + BizTreeConstants.FOLDER_ADMIN,    BizTreeConstants.FOLDER_ADMIN,    BizTreeConstants.FOLDER_ADMIN_NAME,    BizTreeConstants.FOLDER_ADMIN_DESC,    pk, null, null, entityPath, BizTreeConstants.STATUS_OK));
-                for (EsqObjectKind folder : bizFolders.all()) {
-                    rows.add(node(pk + "~" + folder.getId(), folder.getId(), folder.getTitle(), folder.getDesc(), pk, null, null, entityPath, BizTreeConstants.STATUS_OK));
-                }
-                rows.add(node(pk + "~" + BizTreeConstants.FOLDER_CLIENT,   BizTreeConstants.FOLDER_CLIENT,   BizTreeConstants.FOLDER_CLIENT_NAME,   BizTreeConstants.FOLDER_CLIENT_DESC,   pk, null, null, entityPath, BizTreeConstants.STATUS_OK));
-                rows.add(node(pk + "~" + BizTreeConstants.FOLDER_MERCHANT, BizTreeConstants.FOLDER_MERCHANT, BizTreeConstants.FOLDER_MERCHANT_NAME, BizTreeConstants.FOLDER_MERCHANT_DESC, pk, null, null, entityPath, BizTreeConstants.STATUS_OK));
-            } else {
-                rows.add(node(pk + "~" + BizTreeConstants.FOLDER_SYS_ADMIN, BizTreeConstants.FOLDER_SYS_ADMIN, BizTreeConstants.FOLDER_SYS_ADMIN_NAME, BizTreeConstants.FOLDER_SYS_ADMIN_DESC, pk, null, null, entityPath, BizTreeConstants.STATUS_OK));
+            for (EsqObjectKind folder : bizFolders.foldersOf(etPk)) {
+                rows.add(node(pk + "~" + folder.getId(), folder.getId(), folder.getTitle(), folder.getDesc(), pk, null, null, entityPath, BizTreeConstants.STATUS_OK));
             }
         }
     }

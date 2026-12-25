@@ -22,7 +22,7 @@ The Esquire framework spans Java microservices, a Node.js BFF, an Angular SPA + 
       <td><b>691</b> <code>@Test</code> methods across <b>106</b> classes</td>
   </tr>
   <tr><td><img src="logo/jacoco.svg" alt="Alt text" height="24"></td><td>Java code coverage (a test of the tests)</td><td><b>JaCoCo</b></td><td><code>services/*</code> &rarr; <code>test/JaCoCo</code></td><td><b>14</b> per-module line / branch reports (unit + in-JVM ITs)</td></tr>
-  <tr><td><img src="logo/hauberk.svg" alt="Alt text" height="24"> <img src="logo/gatling.svg" alt="Alt text" height="24"></td><td>Running-stack load / stress / race-repro</td><td><b>Haubergeon</b> (on <b>Gatling 3.13</b> Java DSL)</td><td><code>services/hauberk</code></td><td><b>21</b> self-validating Simulations (smoke / load / super / socket / race-repro / message-loss / HA) + 3 JUnit catalog tests</td></tr>
+  <tr><td><img src="logo/hauberk.svg" alt="Alt text" height="24"> <img src="logo/gatling.svg" alt="Alt text" height="24"></td><td>Running-stack load / stress / race-repro</td><td><b>Haubergeon</b> (on <b>Gatling 3.13</b> Java DSL)</td><td><code>services/hauberk</code>, <code>esquire.pacman/hauberk</code></td><td><b>19</b> self-validating Simulations (smoke / load / super / race-repro / message-loss / HA), <b>21</b> in pacMan's hauberk (the accounts, also over the socket) + 3 JUnit catalog tests</td></tr>
   <tr><td><img src="logo/hauberk.svg" alt="Alt text" height="24"> <img src="logo/gatling.svg" alt="Alt text" height="24"></td><td>Running-stack integration matrices</td><td><b>Bash</b> driver + <code>psql</code> / <code>sqlplus</code> / <code>kubectl</code> (drives the <b>hauberk</b> <code>EntitySmoke</code> workload)</td><td><code>services/test</code></td><td><b>~27-cell</b> audit matrix (audit sink x primary DB x environment) + a <b>bus health</b> readiness/liveness chaos smoke</td></tr>
   <tr><td><img src="logo/vitest.svg" alt="Alt text" height="24"></td><td>Node.js (BFF)</td><td><b>Vitest</b> + <b>Supertest</b></td><td><code>explorer/backend</code></td><td><b>47</b> specs across <b>5</b> files (config / cache / trace / tokens / W3C trace-id conformance)</td></tr>
   <tr><td><img src="logo/karma.svg" alt="Alt text" height="24"> <img src="logo/jasmine.svg" alt="Alt text" height="24"></td><td>Angular SPA</td><td><b>Karma</b> + <b>Jasmine</b> (<code>ng test</code>)</td><td><code>explorer/frontend</code></td><td><b>25</b> <code>it()</code> specs in <b>4</b> files</td></tr>
@@ -34,7 +34,7 @@ The Esquire framework spans Java microservices, a Node.js BFF, an Angular SPA + 
 
 ## Java unit + service tests — JUnit 5 / Mockito / AssertJ
 
-**Used in:** every `services/*` module (common, pacMan.lib, audit, bizTree, enyMan, pacMan, paacMan, keySmith, kcMaster, gateway, mesnie, gateWard, auKeep, blinkyPostern, blinky) and in the hauberk module's catalog contract test. The utilities, the recoverable cache, the messaging bus, its transports and the keep engine took their tests with them to [Armoury](https://github.com/mir0n-pro/armoury) and [Herald](https://github.com/mir0n-pro/herald).
+**Used in:** every `services/*` module (common, audit, bizTree, enyMan, keySmith, kcMaster, gateway, mesnie, gateWard, auKeep), every module of [esquire.pacman](https://github.com/mir0n-pro/esquire.pacman) (pacMan.lib, pacMan, paacMan, blinkyPostern, blinky), and in the catalog contract test of both hauberks. The utilities, the recoverable cache, the messaging bus, its transports and the keep engine took their tests with them to [Armoury](https://github.com/mir0n-pro/armoury) and [Herald](https://github.com/mir0n-pro/herald).
 
 **What for:** classic unit + service-layer tests. Mock repositories, transaction templates, JMS publishers, KC clients; assert behavior against the mocked collaborators. Test files end in `Test.java` and live next to the production code under `src/test/java/`.
 
@@ -47,7 +47,7 @@ The Esquire framework spans Java microservices, a Node.js BFF, an Angular SPA + 
 | Module | `@Test` methods | Notes |
 |---|---|---|
 | common | 271 | core framework: entity / field utils, roles storage, access profile, validators, request-context guard, the metrics and trace-context checks, and the code the gates share: the claims cache, the claims lookup's bus client and server, and the request-response bus client |
-| pacMan.lib | 7 | the account domain: its module (`PacBiz`), the account row (`EsqAcctJpa`) and its audit (`PacKeepDirector`); the library lives in `esquire.pacman` and builds with the services |
+| pacMan.lib | 7 | the account domain: its module (`PacBiz`), the account row (`EsqAcctJpa`) and its audit (`PacKeepDirector`); the library lives in `esquire.pacman` and builds there |
 | audit | 7 | the audit rules on the generic keep engine: `AuditSqlTest`, `AuditKeepDirectorTest`, `AuditKindsTest`; the bridge is tested in Herald (`CommitBridgeTest`) |
 | bizTree | 75 | includes the receiver-side freshness guard (`MessageHandlerHubGuardTest`) and the cache-statement arity check (`InsertNodeArityTest`) |
 | enyMan | 76 | -- |
@@ -69,7 +69,7 @@ The Esquire framework spans Java microservices, a Node.js BFF, an Angular SPA + 
 
 ## Running-stack load / stress / race-repro — Haubergeon (Gatling 3.13 harness)
 
-**Used in:** `services/hauberk/` only. The harness itself, Haubergeon, is [Armoury](https://github.com/mir0n-pro/armoury)'s `armoury-hauberk`; this module holds the Esquire Simulations and Chains written on it.
+**Used in:** `services/hauberk/`, and `hauberk/` in [esquire.pacman](https://github.com/mir0n-pro/esquire.pacman), a copy with the accounts added. The harness itself, Haubergeon, is [Armoury](https://github.com/mir0n-pro/armoury)'s `armoury-hauberk`; these modules hold the Simulations and Chains written on it.
 
 **Harness for Gatling Engine.** **Haubergeon** is the Esquire-grown harness that wraps Gatling: picocli CLI (`hauberk.cmd`), fat-jar (`hauberk.jar`), per-run output layout, `PerformanceMatrix` capture, `@SimulationInfo` catalog contract, and a base `HauberkSimulation` class. Gatling does the load engine; Haubergeon makes it driveable and observable in this project. Full reference: [Esquire.Haubergeon.md](Esquire.Haubergeon.md).
 
@@ -79,7 +79,7 @@ The Esquire framework spans Java microservices, a Node.js BFF, an Angular SPA + 
 
 **Pattern:** Each Simulation extends `HauberkSimulation` (abstract base — pulls up lazy KC token, instrumented `httpProtocol`, perf-matrix flush). Reusable `ChainBuilder` atoms compose into `ScenarioBuilder` flows. `@SimulationInfo("...")` annotation supplies the catalog description; presence enforced by `SimulationCatalogContractTest` (JUnit 5).
 
-**Coverage:** 21 Simulations + 41 reusable Chains + 3 JUnit catalog-contract tests. `@SimulationInfo` descriptions are held under a 90-char `hauberk list` cap enforced by `SimulationCatalogContractTest`.
+**Coverage:** 19 Simulations + 28 reusable Chains in Esquire, 21 + 42 in pacMan's hauberk, and 3 JUnit catalog-contract tests in each. `@SimulationInfo` descriptions are held under a 90-char `hauberk list` cap enforced by `SimulationCatalogContractTest`.
 
 **Esquire-org standard:** Gatling is the chosen framework for all integration / stress / load / race-repro testing across the project (see *Why this many frameworks* below for the rationale). See [Esquire.Haubergeon.md](Esquire.Haubergeon.md) for the harness reference — build / run / catalog / vocabulary.
 

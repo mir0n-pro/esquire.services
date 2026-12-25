@@ -12,6 +12,8 @@
  *                   KIND_USR_CLIENT/KIND_USR_MERCHANT removed
  * 03/31/2026 mir0n  folderKindForUsr(): skip FOLDER_SYS_ADMIN -- prevents admin users from being mis-routed into root-org sys-admin folder
  * 12/13/2026 mir0n  v2.0.5 -- FOLDER_ACCOUNT, FOLDER_ACCOUNT_NAME and FOLDER_ACCOUNT_DESC removed
+ * 12/23/2026 mir0n  v2.0.6 -- FOLDER_CLIENT, FOLDER_MERCHANT and the FOLDER_*_NAME and FOLDER_*_DESC constants
+ *                   removed
  */
 package pro.mir0n.esquire.bizTree;
 
@@ -22,7 +24,7 @@ import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
  * Centralized constants for the BizTree service.
  *
  * Covers: cache status codes, raw status flag strings, folder entity kinds,
- * entity kind ranges, folder display names, H2 column names, and the folder composite-key separator.
+ * entity kind ranges, H2 column names, and the folder composite-key separator.
  */
 public class BizTreeConstants {
 
@@ -41,8 +43,6 @@ public class BizTreeConstants {
     // --- Folder entity kinds (tree_et_pk for virtual folder nodes) ---
     public static final int FOLDER_SYS_ADMIN = 2;    // root-org sys-admin folder
     public static final int FOLDER_ADMIN     = 4;    // all-admins folder
-    public static final int FOLDER_CLIENT    = 8;    // all-clients folder
-    public static final int FOLDER_MERCHANT  = 10;   // all-merchants folder
 
     // --- Root org primary key ---
     public static final long ORG_ROOT_PK = 1L;
@@ -52,16 +52,6 @@ public class BizTreeConstants {
     public static final int KIND_ORG_MAX = 20;
     public static final int KIND_USR_MIN = 30;
     public static final int KIND_USR_MAX = 50;
-
-    // --- Folder display names and descriptions ---
-    public static final String FOLDER_ADMIN_NAME      = "All admin-s";
-    public static final String FOLDER_ADMIN_DESC      = "Admin-s folder";
-    public static final String FOLDER_CLIENT_NAME     = "All clients";
-    public static final String FOLDER_CLIENT_DESC     = "Clients folder";
-    public static final String FOLDER_MERCHANT_NAME   = "All merchants";
-    public static final String FOLDER_MERCHANT_DESC   = "Merchants folder";
-    public static final String FOLDER_SYS_ADMIN_NAME  = "Sys admin-s";
-    public static final String FOLDER_SYS_ADMIN_DESC  = "Sys admin-s folder";
 
     // --- H2 cache table column names ---
     public static final String COL_PK        = "tree_pk";

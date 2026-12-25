@@ -1,5 +1,11 @@
 hauberk changes
 
+12/24/2026 mir0n  v2.0.6 -- T5: the entity id of a tree node is a string
+simulations.RaceCacheLoadSimulation
+  - v2.0.6 -- the entityId of a tree node is read from a String
+simulations.RaceMoveCreateSimulation
+  - v2.0.6 -- the entityId of a tree node is read from a String
+
 12/19/2026 mir0n  v2.0.6 -- T4: the native code, the hauberk and the test scripts free of the domain
 chain.CompareTrees
   - v2.0.6 -- the account kinds, the shortcut missing check and cmpShortcutMissing out; kind 6 out of FOLDER_KINDS

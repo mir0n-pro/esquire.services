@@ -72,12 +72,14 @@ The `explorer` repo also holds the **e2e** (Playwright) suite and the **hauberk*
 
 The services talk over the **Esquire Messaging Bus**. The whole layout is one external **catalog**
 (`compose/topology/esquire-topology.yml`, bind-mounted at `/etc/esquire/topology.yml` and loaded by
-every service via `spring.config.import`). Three logical buses ship:
+every service via `spring.config.import`). Five logical buses ship:
 
 | bus | kind | who / where |
 |---|---|---|
-| `esquire.entity` | broadcast (topic) | publishers post entity updates on `esquire.entity.broadcast`; `bizTree` + `kcMaster` consume and apply |
-| `esquire.kc`     | request / response | two nodes `esquire.kc.request` + `esquire.kc.response`; `enyMan` / `keySmith` are the CLIENT, `kcMaster` the SERVER |
+| `esquire.entity` | broadcast (topic) | publishers post entity updates on `esquire.entity.broadcast`; `bizTree` consumes and applies, and `enyMan` hears its other copies |
+| `esquire.claims` | broadcast (topic) | `keySmith` and `enyMan` publish on `esquire.claims.broadcast`; every copy of the gateway and of `blinkyPostern` drops the user from its claims cache |
+| `esquire.kc`     | request / response | two nodes `esquire.kc.request` + `esquire.kc.response`; `keySmith` is the CLIENT, `kcMaster` the SERVER |
+| `esquire.rr`     | request / response | two nodes `esquire.rr.request` + `esquire.rr.response`, with two slots: `biz`, the commands to the domain's service (`paacMan`), and `claims`, the claims lookup to `keySmith` |
 | `audit-*`        | sink | the audit feed — `auKeep` consumes and writes the log. One `audit` slot, several transports: `audit-c` (ActiveMQ, the default), `audit-ck` (Kafka), `audit-k` (Amazon Kinesis), `audit-d` (Redis stream), `audit-dk` (Kafka topic), and `audit-off` (an explicit no-op when DB triggers carry the audit instead) |
 
 The default transport is an **ActiveMQ** broker; **Kafka**, **Redis**, **Amazon SQS**, **Amazon SNS** and
@@ -205,8 +207,8 @@ C:\MyProjects\esquire\
                    hauberk load tests; compose\ and k8s\ run the classic shape, compose-compact\ and
                    k8s-compact\ the compact one)
   explorer2\       (esquire.explorer on develop2 -- the Angular SPA "Explorer", the Node BFF, the e2e suite)
-  db.seed\         (the database schema + seed data — Postgres and Oracle branches)
-  pacman\          (esquire.pacman on develop: the demonstration domain's library, a module of the services2 build)
+  db.seed2\        (esquire.db.seed on develop2: the database schema + seed data, Postgres and Oracle branches)
+  pacman\          (esquire.pacman on develop: the demonstration domain, with a build and deployments of its own)
   esquire.ui.lib\  (the reusable Angular UI library the Explorer consumes)
 ```
 
@@ -229,9 +231,9 @@ mvn -q -pl bizTree -am test             # run one module's tests (see section 9)
 
 The compose rebuild script (section 5) runs the Maven build for you.
 
-**The folder `pacman` must be next to `services2`.** The services' `pom.xml` lists `../pacman` as a module, so Maven
-builds the domain's library together with the services, after `common`. Without the folder Maven stops with
-"Child module ... does not exist". A clone of `esquire.pacman` has to be named `pacman`.
+**The services build without a domain.** The folder `pacman` is not needed for it. The domain has a repository and a
+build of its own, and its library is added to the finished images: see
+[step 14 of the domain guide](Esquire.DomainCustomization.md#step-14-build-and-deploy).
 
 **Armoury and Herald come from GitHub Packages.** Maven downloads them like any other dependency, so
 nothing has to be built or installed first. GitHub asks for a token even for a public package: put a
@@ -260,8 +262,9 @@ server ids `armoury` and `herald`:
 ## 5. Run — the docker sandbox
 
 **Database (read this first):** the docker sandbox runs Postgres AS A CONTAINER — `esq-postgres`,
-image `esquire-postgres:17`, built from the sibling `db.seed` tree via `services/postgres/Dockerfile`
-(the SAME image k8s uses). The services reach it at `postgres:5432` (the `DB_*_HOST` defaults =
+image `esquire-postgres:17`, built from the sibling `db.seed2` tree via `services/postgres/Dockerfile`
+(the SAME image k8s uses). The Dockerfile copies the seed from the folder with this name, so a clone of
+`esquire.db.seed` has to be named `db.seed2`. The services reach it at `postgres:5432` (the `DB_*_HOST` defaults =
 `postgres`), database `esq2025`. It **seeds itself on first init** (an empty data volume) — no manual
 `psql` step. Host tools reach the same DB on **`localhost:5433`** (the container maps `5433:5432`, so
 a host Postgres on `:5432` does not clash). To reseed: bring the stack down, remove the
@@ -281,8 +284,8 @@ Bring the stack up (from `services/compose/`):
 
 ```
 compose-rebuild.bat                 # build ALL service images from each service's own dir, recreate
-compose-rebuild.bat enyman          # rebuild + recreate ONE service (gateway|biztree|enyman|pacman|
-                                    #   keysmith|kcmaster|aukeep|backend|frontend)
+compose-rebuild.bat enyman          # rebuild + recreate ONE service (gateway|biztree|enyman|keysmith|
+                                    #   kcmaster|aukeep|backend|frontend)
 docker compose up -d                # (re)create containers from already-built images
 docker-compose-down.bat             # stop + remove
 ```

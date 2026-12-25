@@ -463,7 +463,7 @@ table, distinguished by which columns are set.
 | Column | Type | Meaning |
 |---|---|---|
 | `TREE_PK` | VARCHAR(33), PK | Node id. Real entity = the entity id; virtual folder = `<parentPk>~<kind>`; account shortcut = its own pk. |
-| `TREE_ET_PK` | INTEGER | Entity-type / kind code (e.g. org=20, client user=34, account=50; folder kinds 4 / 6 / 8 / 10). |
+| `TREE_ET_PK` | INTEGER | Entity-type / kind code (e.g. org=20, client user=34, account=50; the folder kinds are below 20, like 8, "All clients"). |
 | `TREE_NAME` | VARCHAR(50) | Display name. |
 | `TREE_DESC` | VARCHAR(1024) | Description. |
 | `TREE_TREE_PK_PARENT` | VARCHAR(33) | Parent node's `TREE_PK` -- the tree edge. |
@@ -482,7 +482,8 @@ by the `{table}` token so multiple monad tables coexist in one H2 instance witho
 
 - **Real-entity node** -- `TREE_ENTITY_PK` set; an org, user, or account.
 - **Virtual folder node** -- `TREE_ENTITY_PK` NULL; the grouping folders under an entity
-  ("All clients", "All accounts", "All admin-s", ...), with `TREE_PK = <parentPk>~<kind>`.
+  ("All clients", "All accounts", "All Admin-s", ...), with `TREE_PK = <parentPk>~<kind>`. They come from the kinds
+  file: each folder kind that lists kinds of users or of a domain, with its title and description.
 - **Account shortcut node** -- `TREE_TREE_PK_LINK` set; a second placement of an account under
   the owning org's accounts folder, linked back to the real account row.
 

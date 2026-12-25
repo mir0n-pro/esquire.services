@@ -44,15 +44,16 @@ class BizTreeCacheLoaderTest {
 
     @BeforeAll
     static void seedKindStorage() {
-        EsqObjectKind clientFolder = new EsqObjectKind();
-        clientFolder.setId(BizTreeConstants.FOLDER_CLIENT);
-        clientFolder.setChildKinds(List.of(34));
-        EsqObjectKindStorage.getInstance().init(clientFolder);
-
-        EsqObjectKind merchantFolder = new EsqObjectKind();
-        merchantFolder.setId(BizTreeConstants.FOLDER_MERCHANT);
-        merchantFolder.setChildKinds(List.of(36));
-        EsqObjectKindStorage.getInstance().init(merchantFolder);
+        for (int id : new int[]{32, 34, 36, 38}) {
+            EsqObjectKind usr = new EsqObjectKind();
+            usr.setId(id);
+            usr.setUsr(true);
+            EsqObjectKindStorage.getInstance().init(usr);
+        }
+        bizFolder(BizTreeConstants.FOLDER_SYS_ADMIN, "Sys Admin-s", List.of(32));
+        bizFolder(BizTreeConstants.FOLDER_ADMIN, "All Admin-s", List.of(32));
+        bizFolder(8, "All clients", List.of(34));
+        bizFolder(10, "All merchants", List.of(36));
 
         EsqObjectKind.declareBizFamily(FAMILY);
         for (int id : new int[]{50, 51, 52, 53, 54, 55}) {
@@ -77,6 +78,7 @@ class BizTreeCacheLoaderTest {
         BizLogic.getInstance().stop();
         bizFolder(6, null, null);
         bizFolder(12, null, null);
+        bizFolder(14, null, null);
     }
 
     @BeforeEach
@@ -170,6 +172,7 @@ class BizTreeCacheLoaderTest {
         assertThat(rows.get(0)[0]).isEqualTo("1");      // org pk
         assertThat(rows.get(1)[0]).isEqualTo("1~2");    // sys-admin folder pk
         assertThat(rows.get(1)[1]).isEqualTo(2);        // folder etPk
+        assertThat(rows.get(1)[2]).isEqualTo("Sys Admin-s");
     }
 
     // ---- org: non-root org (etPk > 1) generates org node + 4 folder nodes ----
@@ -339,9 +342,26 @@ class BizTreeCacheLoaderTest {
 
         List<Object[]> rows = captureNodes();
         assertThat(rows).extracting(r -> r[0])
-                .containsExactly("2", "2~4", "2~6", "2~12", "2~8", "2~10", "10", "100", "2~100", "101", "2~101",
+                .containsExactly("2", "2~4", "2~6", "2~8", "2~10", "2~12", "10", "100", "2~100", "101", "2~101",
                         "102", "2~102");
         assertThat(rows).filteredOn(r -> r[5] != null).extracting(r -> r[4]).containsExactly("2~6", "2~6", "2~12");
+    }
+
+    @Test
+    @DisplayName("a user kind of the domain with a folder of its own: the org gets the folder, the user is in it")
+    void userKindWithItsOwnFolder() {
+        bizFolder(14, "All partners", List.of(38));
+        loader = newLoader(biz);
+        when(orgRepo.findAllForTree()).thenReturn(List.of(org("2", 3, "1", "1.2.")));
+        when(usrRepo.findAllForTree()).thenReturn(List.of(usr("10", 38, "2", "1.2.10.", null)));
+
+        loader.load();
+
+        List<Object[]> rows = captureNodes();
+        assertThat(rows).extracting(r -> r[0]).containsExactly("2", "2~4", "2~6", "2~8", "2~10", "2~14", "10");
+        assertThat(rows.get(5)[2]).isEqualTo("All partners");
+        assertThat(rows.get(5)[3]).isEqualTo("All partners folder");
+        assertThat(rows.get(6)[4]).isEqualTo("2~14");
     }
 
     @Test

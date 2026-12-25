@@ -7,6 +7,7 @@
  *
  *  History:
  * 02/13/2026 mir0n removed treeFlags
+ * 12/24/2026 mir0n  v2.0.6 -- entityId is a String
  */
 
 package pro.mir0n.esquire.backend.jpa;
@@ -23,7 +24,7 @@ public class EsqTreeNodeJpa {
     private String linkId;
     private String name;
     private Integer kind;
-    private Long entityId;
+    private String entityId;
     private Integer statusCode;
     private Integer level;
     private String desc;

@@ -8,6 +8,7 @@
  *  History:
  * 05/14/2026 mir0n  created: SQL result-set row for EsqSubtreeRepository -- pk, kind, name, parentPk,
  *                   ep_path, level columns mapped from the recursive CTE result for /esq-cmd-tree
+ * 12/24/2026 mir0n  v2.0.6 -- entityId is a String
  */
 package pro.mir0n.esquire.enyMan.jpa;
 
@@ -35,7 +36,7 @@ public class EsqSubtreeRow {
     @Id
     private String id;
 
-    private Long entityId;
+    private String entityId;
 
     private Integer kind;
 

@@ -8,6 +8,8 @@
  *  History:
  * 04/09/2026 mir0n  created: applyFields() and enforceDefaults() extracted from AEnyManService / EsqEntityLayer
  * 04/12/2026 mir0n  applyFields(kind, fields): kind-based validation overload with listvalues constraint check added
+ * 12/23/2026 mir0n  v2.0.6 -- requireFields(): an InvalidValueException for a required field with no default that is
+ *                   not in the request
  */
 
 package pro.mir0n.esquire.backend.service;
@@ -117,6 +119,33 @@ public class EntityFieldUtils {
             }
         }
         return ret;
+    }
+
+    //xxx: for a create only: applyFields() sees the fields that were sent, so a required field that was not sent is
+    // found here. One with a default is not missing: enforceDefaults() fills it
+    public static void requireFields(int kind, Map<String, Object> fields, int subLayer) {
+        EsqEntityDictionary dict = EsqEntityDictionaryStorage.getInstance().get(kind);
+        if (dict != null) {
+            EsqEntityKindFieldLayer kfl = new EsqEntityKindFieldLayer();
+            kfl.setEntityKind(kind);
+            for (EsqEntityLayer layer : dict.getLayers()) {
+                if (layer.getFields() != null) {
+                    kfl.setLayer(subLayer > 0 ? subLayer : layer.getLayer());
+                    kfl.setLayerTitle(layer.getTitle());
+                    for (EsqEntityField field : layer.getFields()) {
+                        if (isRequired(field) && (fields == null || !fields.containsKey(field.getName()))) {
+                            kfl.setField(field);
+                            ValidatorFactory.getInstance().validate(null, kfl, false, null);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean isRequired(EsqEntityField field) {
+        return "N".equals(field.getNullable()) && field.getDefaultValue() == null
+                && field.getReadwrite() != null && (field.getReadwrite() & 2) == 2;
     }
 
     public static void enforceDefaults(EsqEntityLayer layer, EsqEntityJpa jpa) {

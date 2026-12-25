@@ -47,6 +47,10 @@ keysmith:
               hikari:
                 maximum-pool-size: ${DB_DATAKEEP_POOL_SIZE:2}
 esquire:
+  # the folder with this service's own query files (the full path, META-INF included): a domain with other tables
+  # sets its own folder in its META-INF/domain file and has all of these files there
+  native:
+    queries: META-INF
   # Observability umbrella (v1.2.11 O1/O2) via common.ObservabilityConfig: ONE master switch gates BOTH
   # tracing and metrics -- a service never has one without the other. Off by default = zero cost; the
   # collector endpoint + sampling ratio are set per environment (compose / k8s).
@@ -211,7 +215,7 @@ spring:
       idle-timeout: 600000
   jpa:
     mapping-resources:
-      - META-INF/oracle-access-profile.xml
+      - ${esquire.native.queries}/oracle-access-profile.xml
       - META-INF/oracle-claims.xml
       - META-INF/oracle-roles.xml
     properties:
@@ -251,7 +255,7 @@ spring:
         tcpKeepAlive: ${ESQ_DB_TCP_KEEPALIVE:false}
   jpa:
     mapping-resources:
-      - META-INF/postgres-access-profile.xml
+      - ${esquire.native.queries}/postgres-access-profile.xml
       - META-INF/postgres-claims.xml
       - META-INF/postgres-roles.xml
     properties:

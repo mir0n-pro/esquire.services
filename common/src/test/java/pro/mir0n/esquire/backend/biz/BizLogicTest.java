@@ -32,6 +32,7 @@ class BizLogicTest {
         @Override public String queries() { return "fake"; }
         @Override public void attach(EntityManager em) { }
         @Override public void stop() { stopped = true; }
+        @Override public Long newEntityId() { return 77L; }
         @Override public pro.mir0n.esquire.backend.dto.EsqEntity createEntity(int kind) { return null; }
         @Override public pro.mir0n.esquire.backend.jpa.EsqEntityJpa createEntityJpa(int kind) { return null; }
         @Override public void insert(pro.mir0n.esquire.backend.jpa.EsqEntityJpa e, String u, String c, String r) { }
@@ -52,6 +53,15 @@ class BizLogicTest {
     void noName_noFamily_isMock() {
         logic.start(null, null, Set.of());
         assertThat(logic.getBiz()).isInstanceOf(EsqBizMock.class);
+    }
+
+    @Test
+    @DisplayName("newEntityId: the mock has no rule (null), a named module gives its own id")
+    void newEntityId_mockIsNull_moduleIsItsOwn() {
+        logic.start(null, null, Set.of());
+        assertThat(logic.getBiz().newEntityId()).isNull();
+        logic.start(AssetBiz.class.getName(), null, Set.of("asset"));
+        assertThat(logic.getBiz().newEntityId()).isEqualTo(77L);
     }
 
     @Test

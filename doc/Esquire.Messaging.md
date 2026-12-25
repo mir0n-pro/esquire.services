@@ -30,8 +30,9 @@ Kinesis.
 
 | Bus | Pattern | Destination(s) | Producers | Consumers |
 |---|---|---|---|---|
-| **Entity Broadcast** | broadcast (many-to-many) | topic `esquire.entity.broadcast` | enyMan, pacMan / paacMan | bizTree, kcMaster |
-| **IAM Request/Response** | request / response | queues `esquire.kc.request` + `esquire.kc.response` | enyMan, keySmith (client) → kcMaster (server) → back | — |
+| **Entity Broadcast** | broadcast (many-to-many) | topic `esquire.entity.broadcast` | enyMan, pacMan / paacMan | bizTree, and the other copies of enyMan |
+| **Claim Broadcast** | broadcast | topic `esquire.claims.broadcast` | keySmith, enyMan | every copy of the gateway and of blinkyPostern |
+| **IAM Request/Response** | request / response | queues `esquire.kc.request` + `esquire.kc.response` | keySmith (client) → kcMaster (server) → back | — |
 | **Request/Response** | request / response | queues `esquire.rr.request` + `esquire.rr.response`, slots `biz` and `claims` | the gateway and blinkyPostern (client) -> paacMan (`biz`) or keySmith (`claims`) (server) -> back | -- |
 | **Audit** | broadcast / stream | `esquire.rod.audit` (queue / topic / stream, per sink) | enyMan, pacMan / paacMan, keySmith | auKeep (bus sinks only) |
 
@@ -47,8 +48,10 @@ are the same file, read the same way. What changes is who is on which side of a 
 
 - The **Entity Broadcast** bus keeps every participant. In compact, Mesnie publishes it (enyMan inside it)
   and gateWard consumes it (the tree cache inside it).
-- The **IAM Request/Response** bus is defined and **carries nothing**: the requester and the server -- enyMan,
-  keySmith and kcMaster -- sit in the same program, so identity commands are a call through the identity
+- The **Claim Broadcast** bus goes from Mesnie (keySmith and enyMan inside it) to gateWard (the gateway inside it)
+  and to blinkyPostern.
+- The **IAM Request/Response** bus is defined and **carries nothing**: the requester and the server, keySmith
+  and kcMaster, sit in the same program, so identity commands are a call through the identity
   gateway instead of a queue round trip. The bus stays in the catalog because the catalog describes the
   framework, not one deployment.
 - The **Request/Response** bus carries both slots. gateWard (the gateway inside it) and blinkyPostern are its
@@ -59,12 +62,15 @@ are the same file, read the same way. What changes is who is on which side of a 
 ## Entity Broadcast Bus
 
 **enyMan** (organizations and users) and **pacMan** (accounts) publish an **entity-update (`UE`)** event on
-every committed mutation — create, update, delete, move — to one shared topic. **bizTree** and **kcMaster**
-subscribe; more consumers can be added without touching the publishers.
+every committed mutation — create, update, delete, move — to one shared topic. **bizTree** and
+**enyMan** itself subscribe; more consumers can be added without touching the publishers.
 
 - **bizTree** keeps its in-memory entity tree current, dispatching each `UE` by `(event type, kind)` to a
   create / update / delete / move handler.
-- **kcMaster** watches for moves, so a relocated entity's Keycloak path stays in sync.
+- **enyMan** hears the events of its other copies. A copy that is moving a branch corrects the path of an entity that
+  another copy created there in the meantime.
+
+kcMaster does not listen to this bus. Keycloak holds no path, so a move changes nothing there.
 
 The event carries raw entity field values only (id, kind, name, path, status, …); each consumer interprets
 them, and a field absent from a message is a no-op. Nothing acknowledges an applied event; the tree
@@ -73,21 +79,39 @@ converges through the night-watch instead (see **Delivery** below). The `UE` wir
 
 ---
 
+## Claim Broadcast Bus
+
+The gateway and blinkyPostern keep the claims of a user (user id, root path, and roles) in a cache. When the claims
+change, every copy has to drop them.
+
+- **keySmith** sends an eviction after every save of an access profile.
+- **enyMan** sends one for every user that a move relocates.
+- **Each copy** of the gateway and of blinkyPostern removes that user from its own cache. The next request reads the
+  new values from keySmith, on the slot `claims` of the request/response bus.
+
+The message is a delete of the access profile, with the user id. It carries no claims.
+
+The cost: a copy that is disconnected at that moment misses the eviction. It keeps the old claims until the user makes
+no request for a minute (`esq.gateway.oauth.cache-idle-ms` at the gateway). See
+[Esquire.Auth.md](Esquire.Auth.md#32-keeping-esq2025-and-keycloak-in-sync).
+
+---
+
 ## IAM Request/Response Bus
 
-**enyMan** and **keySmith** send identity commands to **kcMaster** — the only service that writes to
-Keycloak — and wait for the reply. The bus has two destinations: a **request** queue and a **response**
+**keySmith** sends identity commands to **kcMaster**, the only service that writes to Keycloak. It does not wait for the
+reply: it writes the reply to its log when it comes. The bus has two destinations: a **request** queue and a **response**
 queue. The requester is the *client* (publishes the request, reads its own reply); kcMaster is the *server*
 (the inverse).
 
-- **Request (`URQ`)** — create / update / delete / move a Keycloak user, carrying the login id, email,
-  path, roles, and auth state.
+- **Request (`URQ`)** — create / update / delete a Keycloak user, carrying the login id, the email, and the
+  sign-in state (the connection flag, the forced password change, the TOTP method). No path and no roles.
 - **Response** — **`URS`** on success, **`URR`** on failure (RFC 9457 problem details). The reply is told
   apart by its message type, not by inspecting the body.
 - **Reply routing** — each client instance reads only its *own* responses (filtered by its instance id),
   so sharded replicas never steal each other's replies.
 
-kcMaster dispatches each request to a create / update / delete / update-path Keycloak operation. The `URQ` /
+kcMaster dispatches each request to a create / update / delete Keycloak operation. The `URQ` /
 `URS` / `URR` wire formats are in [Herald.MessagingBus.MessageStructure.md](https://github.com/mir0n-pro/herald/blob/main/doc/Herald.MessagingBus.MessageStructure.md).
 
 ---
@@ -186,12 +210,15 @@ Each bus answers loss in its own way, and each answer is a property of the desig
   receive what was published in the gap. The **Taijitu night-watch** anti-entropy compares the cache against
   the database and heals it, which is the no-event-loss mechanism here. A consumer therefore needs no ack:
   the tree converges whether an event arrived, failed to apply, or never came.
+- **Claim broadcast** -- the topic is non-durable too, and nothing compares the caches with the database. A missed
+  eviction ends when the user makes no request for a minute (see [Claim Broadcast Bus](#claim-broadcast-bus)).
 - **Audit** — the event is posted after the business commit, so every bus sink is best-effort by
   construction; **(a) DB triggers** is the never-lose choice, inside the transaction. Making the broker sink
   **(c)** zero-loss is transport-provider work, not a setting — see
   [Esquire.AuditLoggingStack.md](Esquire.AuditLoggingStack.md).
-- **IAM request/response** — the answer travels back to the instance that asked, by rod-id, and is recorded
-  there. A reply that never comes surfaces as the caller's own request timeout.
+- **IAM request/response** — the answer travels back to the instance that asked, by rod-id, and is written
+  to its log. keySmith does not wait, so a request or a reply that is lost gives no error. The command
+  `hauberk kc-reconcile` finds the difference: see [Esquire.Auth.md](Esquire.Auth.md#when-a-sync-fails).
 - **Request/response** -- the broker holds nothing: the client waits on the request, so a stored command
   would outlive its answer. A command that waits in the queue longer than 10 s, the shortest gateway limit, is
   dropped by the broker (`timeToLiveMs`), so it never runs after its client got a 504. A broker that is down
@@ -204,15 +231,17 @@ Each bus answers loss in its own way, and each answer is a property of the desig
 
 Every Esquire service can run as more than one copy at once (see
 [Esquire.HighAvailability.md](Esquire.HighAvailability.md) for the deployment side). Each copy gets a distinct
-instance id (`<service>.<number>`, from its ordinal in the set), and all three buses keep working under the
+instance id (`<service>.<number>`, from its ordinal in the set), and all the buses keep working under the
 duplication with no extra wiring:
 
 - **Entity Broadcast** — enyMan and pacMan each run as several copies; every copy publishes its `UE`, and
-  every OTHER copy receives — the consumers (bizTree, kcMaster) AND the publisher's own sibling copies. A copy
+  every OTHER copy receives — the consumer (bizTree) AND, for enyMan, the publisher's own sibling copies. A copy
   never re-applies its own publication: on one shared broker connection the broker drops it, otherwise the copy
   filters its own out by instance id. This is what corrects the cross-copy case in enyMan — a copy busy moving a
   branch hears a SIBLING copy's create on the broadcast and fixes the new record's stale location, the gap a
   single copy's own "move in progress" check could not see.
+- **Claim Broadcast** -- every copy of the gateway and of blinkyPostern receives every eviction, because each one has
+  its own cache.
 - **IAM Request/Response** — kcMaster runs as several copies that all listen on the one request queue as
   competing consumers, so each request is handled by exactly ONE copy (the work spreads across them). The reply
   carries the asking copy's instance id and routes back only to it, so sharded requesters never read each

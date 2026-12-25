@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 250" width="900" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="ar" markerWidth="8" markerHeight="8" refX="6.5" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L7,3 L0,6 z" fill="#5b5b5b"/>
+    </marker>
+  </defs>
+  <rect width="900" height="250" fill="#ffffff"/>
+  <rect x="16" y="40" width="230" height="120" rx="8" fill="#dde9f6" stroke="#3f6ea5" stroke-width="1.4"/>
+  <text x="131" y="77.5" text-anchor="middle" fill="#22303f" font-size="13" font-weight="bold">Native image</text>
+  <text x="131" y="95.5" text-anchor="middle" fill="#4d5763" font-size="13">esquire.enyman-mock</text>
+  <text x="131" y="113.5" text-anchor="middle" fill="#4d5763" font-size="13">enyMan with the mock</text>
+  <text x="131" y="131.5" text-anchor="middle" fill="#4d5763" font-size="13">not built again</text>
+  <rect x="306" y="40" width="230" height="120" rx="8" fill="#edf7ee" stroke="#5a9a5a" stroke-width="1.4"/>
+  <text x="421" y="77.5" text-anchor="middle" fill="#22303f" font-size="13" font-weight="bold">Library of the domain</text>
+  <text x="421" y="95.5" text-anchor="middle" fill="#4d5763" font-size="13">esquire-pacman-lib jar</text>
+  <text x="421" y="113.5" text-anchor="middle" fill="#4d5763" font-size="13">module, kinds, dictionaries,</text>
+  <text x="421" y="131.5" text-anchor="middle" fill="#4d5763" font-size="13">queries, audit, settings</text>
+  <text x="276" y="108" text-anchor="middle" fill="#22303f" font-size="24" font-weight="bold">+</text>
+  <polyline points="536,100 612,100" fill="none" stroke="#5b5b5b" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="614" y="24" width="270" height="152" rx="8" fill="#ffffff" stroke="#7b8aa0" stroke-width="1.4"/>
+  <text x="749" y="46" text-anchor="middle" fill="#22303f" font-size="13" font-weight="bold">Image of the domain: enyMan</text>
+  <rect x="630" y="58" width="238" height="46" rx="8" fill="#edf7ee" stroke="#5a9a5a" stroke-width="1.4"/>
+  <text x="749" y="76.5" text-anchor="middle" fill="#22303f" font-size="13" font-weight="bold">/app/lib</text>
+  <text x="749" y="94.5" text-anchor="middle" fill="#4d5763" font-size="13">one extra layer</text>
+  <rect x="630" y="112" width="238" height="52" rx="8" fill="#dde9f6" stroke="#3f6ea5" stroke-width="1.4"/>
+  <text x="749" y="133.5" text-anchor="middle" fill="#22303f" font-size="13" font-weight="bold">the native image</text>
+  <text x="749" y="151.5" text-anchor="middle" fill="#4d5763" font-size="13">as it is</text>
+  <text x="450" y="220" text-anchor="middle" fill="#4d5763" font-size="12">The same for every Esquire service. The services of the domain, pacMan and paacMan, are built as usual.</text>
+</svg>
