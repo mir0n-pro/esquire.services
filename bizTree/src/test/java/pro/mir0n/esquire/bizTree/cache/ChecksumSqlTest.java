@@ -71,4 +71,32 @@ class ChecksumSqlTest {
 
         assertThat(a).isEqualTo(b);
     }
+
+    @Test
+    void checksumIgnoresTheEntityChangeNumber() throws Exception {
+        JdbcTemplate jt = h2();
+        createTable(jt, "CK_D");
+        insert(jt, "CK_D", "1", 50, "account");
+        jt.update("UPDATE CK_D SET TREE_ENTITY_CHANGE_NO = 1, TREE_PATH_CHANGE_NO = 1");
+        String before = jt.queryForObject(checksumSqlFor("CK_D"), String.class);
+
+        jt.update("UPDATE CK_D SET TREE_ENTITY_CHANGE_NO = 3");
+
+        assertThat(jt.queryForObject(checksumSqlFor("CK_D"), String.class)).isEqualTo(before);
+    }
+
+    @Test
+    void checksumSeesTheTreeFieldsAndThePathChangeNumber() throws Exception {
+        JdbcTemplate jt = h2();
+        createTable(jt, "CK_E");
+        insert(jt, "CK_E", "1", 50, "account");
+        String before = jt.queryForObject(checksumSqlFor("CK_E"), String.class);
+
+        jt.update("UPDATE CK_E SET TREE_PATH_CHANGE_NO = 2");
+        String moved = jt.queryForObject(checksumSqlFor("CK_E"), String.class);
+        jt.update("UPDATE CK_E SET TREE_NAME = 'renamed'");
+
+        assertThat(moved).isNotEqualTo(before);
+        assertThat(jt.queryForObject(checksumSqlFor("CK_E"), String.class)).isNotEqualTo(moved);
+    }
 }

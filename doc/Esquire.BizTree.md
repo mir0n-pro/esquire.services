@@ -147,6 +147,11 @@ SELECT RAWTOHEX(HASH('MD5', STRINGTOUTF8(COALESCE(GROUP_CONCAT(
 `COALESCE(..., '')` keeps an empty table's digest non-null (the MD5 of the
 empty string), so two empty legs match rather than both reporting "no value".
 
+The digest covers every column but one, `TREE_ENTITY_CHANGE_NO`. A posted transaction raises the change
+number of the account row, but no field of the tree changes, so no event is sent. The serving monad keeps
+the older number, and its tree is still right. The path change number stays in the digest: each change of
+a path sends an event.
+
 
 ## Routines
 
