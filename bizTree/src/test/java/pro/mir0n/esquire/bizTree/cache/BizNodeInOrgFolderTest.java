@@ -102,6 +102,21 @@ class BizNodeInOrgFolderTest {
     }
 
     @Test
+    @DisplayName("a new org: the org has change numbers, its folders have none")
+    void foldersHaveNoChangeNumbers() {
+        Map<String, Object> org = cache.queryForMap("SELECT * FROM ESQ_TREE WHERE TREE_PK = '5'");
+        assertThat(org.get("TREE_ENTITY_CHANGE_NO")).isEqualTo(1L);
+        assertThat(org.get("TREE_PATH_CHANGE_NO")).isEqualTo(1L);
+
+        List<Map<String, Object>> folders = cache.queryForList("SELECT * FROM ESQ_TREE WHERE TREE_TREE_PK_PARENT = '5'");
+        assertThat(folders).isNotEmpty();
+        for (Map<String, Object> folder : folders) {
+            assertThat(folder.get("TREE_ENTITY_CHANGE_NO")).isNull();
+            assertThat(folder.get("TREE_PATH_CHANGE_NO")).isNull();
+        }
+    }
+
+    @Test
     @DisplayName("created under an org: in the folder that lists its kind, with no shortcut")
     void createdInTheFolder() {
         repository.insertBizNode(100, ASSET, "A100", null, 5, "1.5.", 0);

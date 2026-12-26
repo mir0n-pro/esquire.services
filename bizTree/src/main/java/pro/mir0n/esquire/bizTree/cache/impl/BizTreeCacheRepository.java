@@ -35,6 +35,7 @@
  * 12/23/2026 mir0n  v2.0.6 -- a new org gets the folders of BizTreeFolders.foldersOf(); insertBizNode() and
  *                   moveBizNode(): an entity of an org goes to the org's folder for its kind, with no shortcut
  * 12/24/2026 mir0n  v2.0.6 -- the node mapper reads the entity id as a String
+ * 12/25/2026 mir0n  v2.0.6 -- row(): a folder is inserted with no change numbers
  */
 package pro.mir0n.esquire.bizTree.cache.impl;
 
@@ -426,12 +427,16 @@ public class BizTreeCacheRepository implements IBizTreeCacheRepository {
     /**
      * A row for the shared {@code insert-node} statement -- the SAME statement the loader uses, so the
      * column list and this array must stay in step (v1.2.12 added the two change-number columns).
-     *
+     * A folder has no entity behind it, so it has no change numbers, the same as in the loader.
      */
     private static Object[] row(String pk, int etPk, String name, String desc,
                                  String parentPk, String linkPk, Long entityPk,
                                  int level, String path, String entityPath, int status) {
+        Long changeNo = null;
+        if (entityPk != null) {
+            changeNo = 1L;
+        }
         return new Object[]{ pk, etPk, name, desc, parentPk, linkPk, entityPk, level, path, entityPath, status,
-                             1L, 1L };
+                             changeNo, changeNo };
     }
 }

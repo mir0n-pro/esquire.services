@@ -1,6 +1,17 @@
 Esquire Frameworks(tm) 2.0
 Esquire services
 
+v2.0.6-2612.2613  v2.0.6 -- T5: the trace links of the gateway timer, the night-watch digest of the tree
+    :Fix:         the gateway timer has its trace links in Grafana
+    :Fix:         the night watch of the tree does not take a new account balance for a difference
+    :Fix:         the night watch of the tree does not take the folders of a new organization for a difference
+    :Doc:         Esquire.BizTree.md,
+                  Esquire.ContinuingDev.md
+    Components:   common,
+                  bizTree,
+                  gateway,
+                  gateWard
+
 v2.0.6-2612.2420  v2.0.6 -- T5: a domain brings its tree folders, ids and queries; the guide
     :Feature:     the tree folders of an organization, with their names and descriptions, come from the kinds file
     :Feature:     a domain can make the ids of all new entities

@@ -11,6 +11,8 @@
  *                   handled path, so the gw-outer / gw-inner / srv-outer stamps, the capture headers and the
  *                   OUTGOING line are recorded here instead
  * 08/26/2026 mir0n  the meter registry is taken only when the metrics switch is on; the trace ids reach MDC
+ * 12/25/2026 mir0n  v2.0.6 -- esq.gw.outer is recorded with EsqReactiveTrace.record(), in the scope of the request's
+ *                   observation
  */
 
 package pro.mir0n.esquire.gateWard;
@@ -27,8 +29,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.WebFilter;
 import org.springframework.web.server.WebFilterChain;
+import pro.mir0n.esquire.backend.o11y.EsqReactiveTrace;
 import pro.mir0n.esquire.common.EsqConstants;
 import reactor.core.publisher.Mono;
+import reactor.util.context.ContextView;
 
 import java.util.concurrent.TimeUnit;
 
@@ -104,10 +108,13 @@ public class TreeRouteTimingFilter implements WebFilter {
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
         // Headers have to be written BEFORE the response commits -- a controller writes its body itself, so
         // there is no decorated response to add to afterwards. beforeCommit is the hook that is early enough.
-        // The supplier and the runnable below are the two API contracts; neither carries logic of its own.
+        // The supplier and the deferred step below are the two API contracts; neither carries logic of its own.
         exchange.getResponse().beforeCommit(() -> headerHook(exchange));
 
-        Mono<Void> afterAnswer = Mono.fromRunnable(() -> recordAndLog(exchange));
+        Mono<Void> afterAnswer = Mono.deferContextual(context -> {
+            recordAndLog(exchange, context);
+            return Mono.empty();
+        });
         Mono<Void> ret = chain.filter(exchange).then(afterAnswer);
 
         return ret;
@@ -200,7 +207,7 @@ public class TreeRouteTimingFilter implements WebFilter {
     }
 
     /** The meters and the one OUTGOING line, after the answer has gone. */
-    private void recordAndLog(ServerWebExchange exchange) {
+    private void recordAndLog(ServerWebExchange exchange, ContextView context) {
         if (answeredLocally(exchange)) {
             Long gwOuter  = exchange.getAttribute(ATTR_GW_OUTER);
             Long gwInner  = exchange.getAttribute(ATTR_GW_INNER);
@@ -211,7 +218,7 @@ public class TreeRouteTimingFilter implements WebFilter {
 
             if (registry != null) {
                 if (gwOuter != null) {
-                    registry.timer("esq.gw.outer", "route", ROUTE_TAG).record(gwOuter, TimeUnit.MILLISECONDS);
+                    EsqReactiveTrace.record(registry.timer("esq.gw.outer", "route", ROUTE_TAG), gwOuter, context);
                 }
                 if (gwInner != null) {
                     registry.timer("esq.gw.inner", "route", ROUTE_TAG).record(gwInner, TimeUnit.MILLISECONDS);

@@ -1,5 +1,11 @@
 Esquire BizTree Microservice
 
+12/26/2026 mir0n  v2.0.6 -- T5: the trace links of the gateway timer, the night-watch digest of the tree
+cache.impl.BizTreeCacheRepository
+  - v2.0.6 -- row(): a folder is inserted with no change numbers
+resources/META-INF/h2-cache-sql.properties
+  - v2.0.6 -- checksum: TREE_ENTITY_CHANGE_NO is out of the digest
+
 12/24/2026 mir0n  v2.0.6 -- T5: the tree folders from the kinds file; a domain's own ids and native queries
 BizTreeConstants
   - v2.0.6 -- FOLDER_CLIENT, FOLDER_MERCHANT and the FOLDER_*_NAME and FOLDER_*_DESC constants removed

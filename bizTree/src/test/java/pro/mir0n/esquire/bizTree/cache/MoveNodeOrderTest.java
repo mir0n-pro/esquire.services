@@ -148,24 +148,25 @@ class MoveNodeOrderTest {
     // =====================================================================
 
     @Test
-    @DisplayName("a CREATE row carries change numbers 1/1, so the night-watch digest matches a loaded row")
+    @DisplayName("a CREATE row carries change numbers 1/1 and its folders none, so the night-watch digest matches a loaded row")
     void createRow_carriesChangeNumberOne() {
-        // The digest includes both change-number columns. A loader seeds them from the DB, where a new path
-        // row is ep_change_no DEFAULT 1 -- so a created row must say 1 as well, or every sweep after a create
-        // reports drift that is not there.
+        // The digest includes the path change number. A loader seeds it from the DB, where a new path row is
+        // ep_change_no DEFAULT 1 -- so a created row must say 1 as well, or every sweep after a create reports
+        // drift that is not there. A folder has no row in the DB, and the loader gives it no numbers.
         when(cache.queryForList(anyString(), eq(String.class), any())).thenReturn(List.of("1.5."));
 
         repository.insertOrgNodes(77L, 20, "ACME", "d", "5", "1.5.77.");
 
         ArgumentCaptor<List<Object[]>> capt = ArgumentCaptor.forClass(List.class);
         verify(cache).batchUpdate(anyString(), capt.capture());
-        for (Object[] row : capt.getValue()) {
-            assertThat(row[row.length - 2])
-                    .as("entity change number on a created row")
-                    .isEqualTo(1L);
-            assertThat(row[row.length - 1])
-                    .as("path change number on a created row -- the one nothing stamps afterwards")
-                    .isEqualTo(1L);
+        Object[] org = capt.getValue().get(0);
+        assertThat(org[org.length - 2]).as("entity change number on a created row").isEqualTo(1L);
+        assertThat(org[org.length - 1])
+                .as("path change number on a created row -- the one nothing stamps afterwards")
+                .isEqualTo(1L);
+        for (Object[] folder : capt.getValue().subList(1, capt.getValue().size())) {
+            assertThat(folder[folder.length - 2]).as("entity change number on a folder").isNull();
+            assertThat(folder[folder.length - 1]).as("path change number on a folder").isNull();
         }
     }
 }

@@ -364,7 +364,7 @@ make the backstop react to what happened rather than to the clock, not because s
 ### CD-22 -- The monad digest kept in the row, maintained as rows change
 
 **Today the night-watch digest is computed from scratch, twice per sweep.** `biztree.cache.sql.repo.checksum`
-is an MD5 over a `GROUP_CONCAT` of every column of every row, and each leg runs its own. It rides the monad's
+is an MD5 over a `GROUP_CONCAT` of the columns of every row (all but the entity change number), and each leg runs its own. It rides the monad's
 single-threaded queue like any command, so its position in that queue selects exactly which applied events it
 covers -- and both legs receive the same items, so both cover the same set. But the scan itself runs detached
 on `checksumExec` (see *Off-worker CHECKSUM with cancellation* in [Esquire.BizTree.md](Esquire.BizTree.md)),

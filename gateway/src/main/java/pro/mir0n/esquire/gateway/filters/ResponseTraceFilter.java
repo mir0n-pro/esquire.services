@@ -25,6 +25,8 @@
  *                   recorded. Recording is INDEPENDENT of the X-Capture-Metrics header instrument -- the header
  *                   is still written only when the caller asks, the timer always
  * 08/26/2026 mir0n  the meter registry is taken only when the metrics switch is on; the trace ids reach MDC
+ * 12/25/2026 mir0n  v2.0.6 -- esq.gw.outer is recorded with EsqReactiveTrace.record(), in the scope of the request's
+ *                   observation
  */
 package pro.mir0n.esquire.gateway.filters;
 
@@ -42,10 +44,9 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
+import pro.mir0n.esquire.backend.o11y.EsqReactiveTrace;
 import pro.mir0n.esquire.common.EsqConstants;
 import reactor.core.publisher.Mono;
-
-import java.util.concurrent.TimeUnit;
 
 // OUTSIDE InnerTimerFilter (1), so this post-phase runs after the timer has written Esq-Gw-Inner-Time: the
 // OUTGOING line reports the real gateway-inner window, and the strip below is the last word on what leaves.
@@ -75,7 +76,7 @@ public class ResponseTraceFilter implements GlobalFilter {
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
-        return chain.filter(exchange).then(Mono.fromRunnable(() -> {
+        return chain.filter(exchange).then(Mono.deferContextual(context -> {
             HttpHeaders requestHeaders = exchange.getRequest().getHeaders();
             HttpHeaders responseHeaders = exchange.getResponse().getHeaders();
 
@@ -95,7 +96,7 @@ public class ResponseTraceFilter implements GlobalFilter {
             // Steady-state latency-band meter (O1/T5-B): the gateway-outer total, recorded whenever observability
             // is on, tagged by route -- independent of the X-Capture-Metrics header instrument below.
             if (registry != null && duration != null) {
-                registry.timer("esq.gw.outer", "route", routeId(exchange)).record(duration, TimeUnit.MILLISECONDS);
+                EsqReactiveTrace.record(registry.timer("esq.gw.outer", "route", routeId(exchange)), duration, context);
             }
 
             if (duration != null
@@ -142,6 +143,7 @@ public class ResponseTraceFilter implements GlobalFilter {
                 MDC.remove(EsqConstants.PD_CORRELATION_ID);
                 MDC.remove(EsqConstants.PD_REQUEST_ID);
             }
+            return Mono.empty();
         }));
     }
 

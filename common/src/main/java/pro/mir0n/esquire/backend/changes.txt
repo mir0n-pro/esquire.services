@@ -1,5 +1,10 @@
 Esquire Backend common microservice classes
 
+12/26/2026 mir0n  v2.0.6 -- T5: the trace links of the gateway timer, the night-watch digest of the tree
+o11y.EsqReactiveTrace
+  - v2.0.6 -- record(Timer, millis, ContextView): the timer is recorded in the scope of the observation in the
+    Reactor context
+
 12/24/2026 mir0n  v2.0.6 -- T5: the tree folders from the kinds file; a domain's own ids and native queries
 biz.EsqBizMock
   - v2.0.6 -- newEntityId(): null
