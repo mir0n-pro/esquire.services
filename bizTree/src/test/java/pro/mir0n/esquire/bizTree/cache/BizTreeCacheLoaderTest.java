@@ -148,6 +148,15 @@ class BizTreeCacheLoaderTest {
         public List<? extends IEsqBizNode> treeNodes() {
             return nodes;
         }
+
+        @Override
+        public int encodeStatus(int kind, String status) {
+            int ret = super.encodeStatus(kind, status);
+            if ("C".equals(status)) {
+                ret = kind == 52 ? 3 : STATUS_DELETED;
+            }
+            return ret;
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -239,18 +248,18 @@ class BizTreeCacheLoaderTest {
         assertThat(rows.get(0)[4]).isEqualTo("2~10");
     }
 
-    // ---- user: deleted flag Y -> STATUS_DELETED ----
+    // ---- the status is the number the module gives ----
 
     @Test
     @DisplayName("deleted user -> status = 1")
     void user_deleted_statusIsDeleted() {
         when(orgRepo.findAllForTree()).thenReturn(List.of());
-        when(usrRepo.findAllForTree()).thenReturn(List.of(usr("10", 4, "2", "1.2.10.", "Y")));
+        when(usrRepo.findAllForTree()).thenReturn(List.of(usr("10", 34, "2", "1.2.10.", "Y")));
 
         loader.load();
 
         List<Object[]> rows = captureNodes();
-        assertThat(rows.get(0)[10]).isEqualTo(1);   // STATUS_DELETED
+        assertThat(rows.get(0)[10]).isEqualTo(1);
     }
 
     // ---- asset: generates direct node + shortcut node ----
@@ -280,36 +289,20 @@ class BizTreeCacheLoaderTest {
         assertThat(shortcut[5]).isEqualTo("100");       // link = direct pk
     }
 
-    // ---- asset: status L -> STATUS_LOCKED ----
-
     @Test
-    @DisplayName("locked asset -> status = 2 on both nodes")
-    void asset_locked_statusIsLocked() {
+    @DisplayName("one letter, two kinds: each has the number of its kind, and a shortcut has the number of its node")
+    void asset_status_isAskedByKindAndLetter() {
         when(orgRepo.findAllForTree()).thenReturn(List.of());
-        when(usrRepo.findAllForTree()).thenReturn(List.of(usr("10", 4, "2", "1.2.10.", null)));
-        biz.nodes = List.of(leaf("100", 50, "10", "1.2.10.100.", "L"));
+        when(usrRepo.findAllForTree()).thenReturn(List.of(usr("10", 34, "2", "1.2.10.", "N")));
+        biz.nodes = List.of(leaf("100", 50, "10", "1.2.10.100.", "C"), leaf("101", 52, "10", "1.2.10.101.", "C"));
 
         loader.load();
 
         List<Object[]> rows = captureNodes();
-        assertThat(rows.get(1)[10]).isEqualTo(2);   // direct  STATUS_LOCKED
-        assertThat(rows.get(2)[10]).isEqualTo(2);   // shortcut STATUS_LOCKED
-    }
-
-    // ---- asset: status Y -> STATUS_DELETED ----
-
-    @Test
-    @DisplayName("closed asset (Y) -> status = 1 on both nodes")
-    void asset_closed_statusIsDeleted() {
-        when(orgRepo.findAllForTree()).thenReturn(List.of());
-        when(usrRepo.findAllForTree()).thenReturn(List.of(usr("10", 4, "2", "1.2.10.", null)));
-        biz.nodes = List.of(leaf("100", 50, "10", "1.2.10.100.", "Y"));
-
-        loader.load();
-
-        List<Object[]> rows = captureNodes();
+        assertThat(rows.get(0)[10]).isEqualTo(0);
         assertThat(rows.get(1)[10]).isEqualTo(1);
         assertThat(rows.get(2)[10]).isEqualTo(1);
+        assertThat(rows.get(3)[10]).isEqualTo(3);
     }
 
     @Test

@@ -477,7 +477,7 @@ table, distinguished by which columns are set.
 | `TREE_LEVEL` | INTEGER | Depth from the root. |
 | `TREE_PATH` | VARCHAR(2000) | Materialized path of `TREE_PK`s -- fast subtree queries via prefix `LIKE`. |
 | `TREE_ENTITY_PATH` | VARCHAR(2000) | Materialized path of entity ids -- the rootPath-scoping axis for JWT-scoped reads. |
-| `TREE_STATUS` | INTEGER | Status code (0 default; 1 / 2 derived from entity status). |
+| `TREE_STATUS` | INTEGER | The number of the entity's status: 0 is nothing to show, 1 is deleted; 2 and up belong to the domain. The biz module gives it: [Entity Status](Esquire.EntityStatus.md). |
 
 Indexes: `{table}_PARENT_I` on `TREE_TREE_PK_PARENT`, `{table}_ENTITY_PK_I` on `TREE_ENTITY_PK`;
 primary key `{table}_PK` on `TREE_PK`. Index, constraint, and table names are all parameterized

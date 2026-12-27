@@ -2,18 +2,20 @@
  *  Esquire frameworks (tm)
  *  BizTree service
  *
- *  Copyright(c) 2001, 2025 mir0n&co www.mir0n.me
+ *  Copyright(c) 2001, 2026 mir0n&co www.mir0n.pro
  *  mailto:mir0n.the.programmer@gmail.com
  *
  *  History:
  * 03/25/2026 mir0n  created: handles CREATE events for USR kinds
  * 06/23/2026 mir0n  EsqMsgConstants app constants -> common.EsqConstants (references repointed)
+ * 12/27/2026 mir0n  v2.0.7 -- the status comes from the biz module's encodeStatus()
  */
 package pro.mir0n.esquire.bizTree.messaging.handler;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import org.slf4j.LoggerFactory;
-import pro.mir0n.esquire.bizTree.BizTreeConstants;
+import pro.mir0n.esquire.backend.biz.BizLogic;
+import pro.mir0n.esquire.backend.biz.IEsqBiz;
 import pro.mir0n.esquire.bizTree.cache.IBizTreeCacheRepository;
 import pro.mir0n.esquire.bizTree.messaging.IBizTreeEventHandler;
 import pro.mir0n.esquire.common.EsqConstants;
@@ -43,7 +45,7 @@ public class CreateUsrHandler implements IBizTreeEventHandler {
             String desc = textNode.has(EsqConstants.TEXT_DESC) && !textNode.get(EsqConstants.TEXT_DESC).isNull()
                           ? textNode.get(EsqConstants.TEXT_DESC).asText() : null;
             boolean hasDeleted = textNode.has(EsqConstants.TEXT_DELETED) && !textNode.get(EsqConstants.TEXT_DELETED).isNull();
-            int statusCode = hasDeleted ? BizTreeConstants.decodeStatus(textNode.get(EsqConstants.TEXT_DELETED).asText()) : BizTreeConstants.STATUS_OK;
+            int statusCode = hasDeleted ? BizLogic.getInstance().getBiz().encodeStatus(entityKind, textNode.get(EsqConstants.TEXT_DELETED).asText()) : IEsqBiz.STATUS_OK;
             cacheRepository.insertUsrNode(pk, entityKind, name, desc, org, entityPath, statusCode);
         }
     }

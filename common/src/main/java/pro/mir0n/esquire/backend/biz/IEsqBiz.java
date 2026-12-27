@@ -11,6 +11,8 @@
  * 12/13/2026 mir0n  v2.0.5 -- queries(): the folder under META-INF with the module's query files
  * 12/23/2026 mir0n  v2.0.6 -- newEntityId(): the id of a new entity, or null when the module has no rule of its
  *                   own; null by default
+ * 12/27/2026 mir0n  v2.0.7 -- encodeStatus(kind, status): the number the tree shows for a status letter; by default
+ *                   1 for a user with Y, else 0; STATUS_OK and STATUS_DELETED added
  */
 
 package pro.mir0n.esquire.backend.biz;
@@ -18,6 +20,7 @@ package pro.mir0n.esquire.backend.biz;
 import jakarta.persistence.EntityManager;
 import pro.mir0n.esquire.backend.dto.EsqEntity;
 import pro.mir0n.esquire.backend.jpa.EsqEntityJpa;
+import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 
 import java.util.List;
 
@@ -26,6 +29,12 @@ import java.util.List;
  * names the implementation ({@link BizLogic}); it needs a public constructor without parameters.
  */
 public interface IEsqBiz {
+
+    /** The tree shows nothing for this status. */
+    int STATUS_OK = 0;
+
+    /** Deleted. The numbers from 2 up are the module's own. */
+    int STATUS_DELETED = 1;
 
     /** True when this module serves the kinds of {@code family}, a biz family the kinds file declares. */
     boolean ownsFamily(String family);
@@ -68,6 +77,19 @@ public interface IEsqBiz {
 
     /** Every entity of this module, for the tree cache. */
     List<? extends IEsqBizNode> treeNodes();
+
+    /**
+     * The number the tree shows for the status of an entity of {@code kind}, {@link #STATUS_OK} when there is
+     * nothing to show. It is asked for the users too: a module that overrides it hands every kind that is not its own
+     * to this default, or a deleted user loses its mark. A number is unique across all families of the module.
+     */
+    default int encodeStatus(int kind, String status) {
+        int ret = STATUS_OK;
+        if ("Y".equals(status) && EsqObjectKindStorage.getInstance().get(kind).isUsr()) {
+            ret = STATUS_DELETED;
+        }
+        return ret;
+    }
 
     /** The key of the audit statement that keeps this family's rows, or null when its rows are not audited. */
     String auditKey(String family);

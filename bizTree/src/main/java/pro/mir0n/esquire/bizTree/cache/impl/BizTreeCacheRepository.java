@@ -36,6 +36,7 @@
  *                   moveBizNode(): an entity of an org goes to the org's folder for its kind, with no shortcut
  * 12/24/2026 mir0n  v2.0.6 -- the node mapper reads the entity id as a String
  * 12/25/2026 mir0n  v2.0.6 -- row(): a folder is inserted with no change numbers
+ * 12/27/2026 mir0n  v2.0.7 -- STATUS_OK from IEsqBiz
  */
 package pro.mir0n.esquire.bizTree.cache.impl;
 
@@ -45,6 +46,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
+import pro.mir0n.esquire.backend.biz.IEsqBiz;
 import pro.mir0n.esquire.backend.dto.EsqObjectKind;
 import pro.mir0n.esquire.backend.jpa.EsqTreeNodeJpa;
 import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
@@ -174,10 +176,10 @@ public class BizTreeCacheRepository implements IBizTreeCacheRepository {
         int    folderLevel  = orgLevel + 1;
 
         List<Object[]> rows = new ArrayList<>();
-        rows.add(row(orgPkStr, etPk, name, desc, parentPk, null, orgPk, orgLevel, orgTreePath, entityPath, BizTreeConstants.STATUS_OK));
+        rows.add(row(orgPkStr, etPk, name, desc, parentPk, null, orgPk, orgLevel, orgTreePath, entityPath, IEsqBiz.STATUS_OK));
 
         for (EsqObjectKind folder : bizFolders.foldersOf(etPk)) {
-            rows.add(row(orgPkStr + "~" + folder.getId(), folder.getId(), folder.getTitle(), folder.getDesc(), orgPkStr, null, null, folderLevel, orgTreePath + orgPkStr + "~" + folder.getId() + ".", entityPath, BizTreeConstants.STATUS_OK));
+            rows.add(row(orgPkStr + "~" + folder.getId(), folder.getId(), folder.getTitle(), folder.getDesc(), orgPkStr, null, null, folderLevel, orgTreePath + orgPkStr + "~" + folder.getId() + ".", entityPath, IEsqBiz.STATUS_OK));
         }
 
         cache.batchUpdate(sql.insertNode(), rows);

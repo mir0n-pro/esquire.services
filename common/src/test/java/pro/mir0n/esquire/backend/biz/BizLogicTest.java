@@ -6,6 +6,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
 import pro.mir0n.esquire.backend.dto.EsqObjectKind;
+import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 
 import java.util.Set;
 
@@ -53,6 +54,19 @@ class BizLogicTest {
     void noName_noFamily_isMock() {
         logic.start(null, null, Set.of());
         assertThat(logic.getBiz()).isInstanceOf(EsqBizMock.class);
+    }
+
+    @Test
+    @DisplayName("encodeStatus: the default marks a deleted user, and nothing else")
+    void encodeStatus_default_isTheUsersFlag() {
+        assertThat(EsqObjectKindStorage.getInstance().init((String) null)).isTrue();
+        IEsqBiz mock = new EsqBizMock();
+        assertThat(mock.encodeStatus(34, "Y")).isEqualTo(IEsqBiz.STATUS_DELETED);
+        assertThat(mock.encodeStatus(34, "N")).isEqualTo(IEsqBiz.STATUS_OK);
+        assertThat(mock.encodeStatus(34, "C")).isEqualTo(IEsqBiz.STATUS_OK);
+        assertThat(mock.encodeStatus(34, null)).isEqualTo(IEsqBiz.STATUS_OK);
+        assertThat(mock.encodeStatus(20, "Y")).isEqualTo(IEsqBiz.STATUS_OK);
+        assertThat(mock.encodeStatus(-5, "Y")).isEqualTo(IEsqBiz.STATUS_OK);
     }
 
     @Test

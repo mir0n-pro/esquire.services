@@ -56,19 +56,26 @@ class MessageHandlerHubBizTest {
     }
 
     @Test
-    @DisplayName("a family the module owns: create, move and delete reach the cache")
+    @DisplayName("a family the module owns: create, update, move and delete reach the cache")
     void ownedFamily_isHandled() {
         IEsqBiz biz = new EsqBizMock() {
             @Override
             public boolean ownsFamily(String family) {
                 return FAMILY.equals(family);
             }
+
+            @Override
+            public int encodeStatus(int kind, String status) {
+                return kind == KIND && "L".equals(status) ? 7 : STATUS_OK;
+            }
         };
         dispatch(biz, BusConstants.EVENT_CREATE);
+        dispatch(biz, BusConstants.EVENT_UPDATE);
         dispatch(biz, BusConstants.EVENT_UPDATE_PATH);
         dispatch(biz, BusConstants.EVENT_DELETE);
 
-        verify(repo).insertBizNode(100L, KIND, "L", "d", 10L, "1.2.10.", 2);
+        verify(repo).insertBizNode(100L, KIND, "L", "d", 10L, "1.2.10.", 7);
+        verify(repo).updateNode(100L, "L", "d", 7);
         verify(repo).moveBizNode(100L, KIND, "1.2.10.");
         verify(repo).deleteNodes("100");
     }
@@ -78,5 +85,24 @@ class MessageHandlerHubBizTest {
     void mock_isSkipped() {
         dispatch(new EsqBizMock(), BusConstants.EVENT_CREATE);
         verifyNoInteractions(repo);
+    }
+
+    @Test
+    @DisplayName("a user: the deleted flag becomes the number of the module's default, on create and on update")
+    void user_deletedFlag_isEncoded() {
+        EsqObjectKind usr = new EsqObjectKind();
+        usr.setId(34);
+        usr.setUsr(true);
+        EsqObjectKindStorage.getInstance().init(usr);
+        JsonNode body = new ObjectMapper().valueToTree(
+                Map.of("parentId", "2", "path", "1.2.10.", "name", "U", "desc", "d", "deleted", "Y"));
+        BizLogic.getInstance().start(new EsqBizMock());
+
+        MessageHandlerHub hub = new MessageHandlerHub(repo);
+        hub.dispatch(BusConstants.EVENT_CREATE, "10", 34, body, null);
+        hub.dispatch(BusConstants.EVENT_UPDATE, "10", 34, body, null);
+
+        verify(repo).insertUsrNode(10L, 34, "U", "d", 2L, "1.2.10.", 1);
+        verify(repo).updateNode(10L, "U", "d", 1);
     }
 }

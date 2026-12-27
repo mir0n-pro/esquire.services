@@ -43,36 +43,4 @@ class BizTreeConstantsTest {
         int result = BizTreeConstants.folderKindForUsr(999);
         assertThat(result).isEqualTo(BizTreeConstants.FOLDER_ADMIN);
     }
-
-    // ---- decodeStatus ----
-
-    @Test
-    @DisplayName("decodeStatus: Y -> STATUS_DELETED")
-    void decodeStatus_Y_returnsStatusDeleted() {
-        assertThat(BizTreeConstants.decodeStatus("Y")).isEqualTo(BizTreeConstants.STATUS_DELETED);
-    }
-
-    @Test
-    @DisplayName("decodeStatus: C -> STATUS_DELETED")
-    void decodeStatus_C_returnsStatusDeleted() {
-        assertThat(BizTreeConstants.decodeStatus("C")).isEqualTo(BizTreeConstants.STATUS_DELETED);
-    }
-
-    @Test
-    @DisplayName("decodeStatus: L -> STATUS_LOCKED")
-    void decodeStatus_L_returnsStatusLocked() {
-        assertThat(BizTreeConstants.decodeStatus("L")).isEqualTo(BizTreeConstants.STATUS_LOCKED);
-    }
-
-    @Test
-    @DisplayName("decodeStatus: null -> STATUS_OK")
-    void decodeStatus_null_returnsStatusOk() {
-        assertThat(BizTreeConstants.decodeStatus(null)).isEqualTo(BizTreeConstants.STATUS_OK);
-    }
-
-    @Test
-    @DisplayName("decodeStatus: O -> STATUS_OK")
-    void decodeStatus_O_returnsStatusOk() {
-        assertThat(BizTreeConstants.decodeStatus("O")).isEqualTo(BizTreeConstants.STATUS_OK);
-    }
 }

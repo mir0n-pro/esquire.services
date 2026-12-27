@@ -620,7 +620,7 @@ Indexes: `TREE_TREE_PK_PARENT`, `TREE_ENTITY_PK`
 | TREE_LEVEL | INTEGER | Depth in tree (root = 0) |
 | TREE_PATH | VARCHAR(2000) | Navigation path (PK chain from root) |
 | TREE_ENTITY_PATH | VARCHAR(2000) | Entity path from ESQ_ENTITY_PATH (for visibility scoping) |
-| TREE_STATUS | INTEGER | Status code: 0=default, 1=open/active, 2=locked |
+| TREE_STATUS | INTEGER | Number of the status: 0=nothing to show, 1=deleted; 2 and up belong to the domain |
 | TREE_ENTITY_CHANGE_NO | BIGINT | The entity change number last applied to this node |
 | TREE_PATH_CHANGE_NO | BIGINT | The path change number last applied to this node |
 

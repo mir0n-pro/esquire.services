@@ -14,6 +14,7 @@
  * 12/13/2026 mir0n  v2.0.5 -- FOLDER_ACCOUNT, FOLDER_ACCOUNT_NAME and FOLDER_ACCOUNT_DESC removed
  * 12/23/2026 mir0n  v2.0.6 -- FOLDER_CLIENT, FOLDER_MERCHANT and the FOLDER_*_NAME and FOLDER_*_DESC constants
  *                   removed
+ * 12/27/2026 mir0n  v2.0.7 -- decodeStatus(), the STATUS_* and the FLAG_* constants removed
  */
 package pro.mir0n.esquire.bizTree;
 
@@ -23,22 +24,12 @@ import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 /**
  * Centralized constants for the BizTree service.
  *
- * Covers: cache status codes, raw status flag strings, folder entity kinds,
+ * Covers: folder entity kinds,
  * entity kind ranges, H2 column names, and the folder composite-key separator.
  */
 public class BizTreeConstants {
 
     private BizTreeConstants() {}
-
-    // --- Cache status codes (stored in tree_status) ---
-    public static final int STATUS_OK      = 0;
-    public static final int STATUS_DELETED = 1;
-    public static final int STATUS_LOCKED  = 2;
-
-    // --- Raw DB/JMS status flag values ---
-    public static final String FLAG_DELETED = "Y";   // usr_deleted_flg = Y  -> STATUS_DELETED
-    public static final String FLAG_CLOSED  = "C";   // acc_status = C       -> STATUS_DELETED
-    public static final String FLAG_LOCKED  = "L";   // acc_status = L       -> STATUS_LOCKED
 
     // --- Folder entity kinds (tree_et_pk for virtual folder nodes) ---
     public static final int FOLDER_SYS_ADMIN = 2;    // root-org sys-admin folder
@@ -80,19 +71,6 @@ public class BizTreeConstants {
                 ret = k.getId();
                 break;
             }
-        }
-        return ret;
-    }
-
-    // --- Status decoding helper ---
-    // usr_deleted_flg: Y/C -> deleted(1), L -> locked(2), null/other -> ok(0)
-    // acc_status:      C   -> deleted(1), L -> locked(2), O/null/other -> ok(0)
-    public static int decodeStatus(String raw) {
-        int ret = STATUS_OK;
-        if (FLAG_DELETED.equals(raw) || FLAG_CLOSED.equals(raw)) {
-            ret = STATUS_DELETED;
-        } else if (FLAG_LOCKED.equals(raw)) {
-            ret = STATUS_LOCKED;
         }
         return ret;
     }

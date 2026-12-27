@@ -1,6 +1,15 @@
 Esquire Frameworks(tm) 2.0
 Esquire services
 
+v2.0.7-2612.2714  v2.0.7 -- T2: the domain gives the status of its entities
+    :Feature:     the biz module of a domain says which status the tree shows for an entity
+    :Doc:         Esquire.EntityStatus.md  (new),
+                  Esquire.BizTree.md,
+                  DatabaseDictionary.md,
+                  README.md
+    Components:   common,
+                  bizTree
+
 v2.0.6-2612.2621  v2.0.6 -- finalization: the docs describe the framework, the domain, and the release in two repositories
     :Config:      the database image pin moves to v2.0.6-2612.2621, the seed without the flags of the entity types
     :Doc:         Esquire.DevProcess.md

@@ -1,5 +1,10 @@
 Esquire Backend common microservice classes
 
+12/27/2026 mir0n  v2.0.7 -- T2: the biz module gives the status of an entity
+biz.IEsqBiz
+  - v2.0.7 -- encodeStatus(kind, status): the number the tree shows for a status letter; by default 1 for a user with
+    Y, else 0; STATUS_OK and STATUS_DELETED added
+
 12/26/2026 mir0n  v2.0.6 -- T5: the trace links of the gateway timer, the night-watch digest of the tree
 o11y.EsqReactiveTrace
   - v2.0.6 -- record(Timer, millis, ContextView): the timer is recorded in the scope of the observation in the

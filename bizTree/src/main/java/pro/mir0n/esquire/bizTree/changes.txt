@@ -1,5 +1,19 @@
 Esquire BizTree Microservice
 
+12/27/2026 mir0n  v2.0.7 -- T2: the biz module gives the status of an entity
+BizTreeConstants
+  - v2.0.7 -- decodeStatus(), the STATUS_* and the FLAG_* constants removed
+cache.BizTreeCacheLoader
+  - v2.0.7 -- buildUserRows() and buildBizRows(): the status comes from the biz module's encodeStatus()
+cache.impl.BizTreeCacheRepository
+  - v2.0.7 -- STATUS_OK from IEsqBiz
+messaging.handler.CreateBizHandler
+  - v2.0.7 -- the status comes from the biz module's encodeStatus()
+messaging.handler.CreateUsrHandler
+  - v2.0.7 -- the status comes from the biz module's encodeStatus()
+messaging.handler.UpdateEntityHandler
+  - v2.0.7 -- the status comes from the biz module's encodeStatus()
+
 12/26/2026 mir0n  v2.0.6 -- T5: the trace links of the gateway timer, the night-watch digest of the tree
 cache.impl.BizTreeCacheRepository
   - v2.0.6 -- row(): a folder is inserted with no change numbers

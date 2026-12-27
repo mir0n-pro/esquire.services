@@ -28,6 +28,8 @@
  *                   treeNodes(), the folders and the shortcuts from BizTreeFolders
  * 12/23/2026 mir0n  v2.0.6 -- buildOrgRows(): the folders of an org, their names and descriptions come from
  *                   BizTreeFolders.foldersOf()
+ * 12/27/2026 mir0n  v2.0.7 -- buildUserRows() and buildBizRows(): the status comes from the biz module's
+ *                   encodeStatus()
  */
 package pro.mir0n.esquire.bizTree.cache;
 
@@ -46,6 +48,7 @@ import pro.mir0n.esquire.backend.jpa.entity.EsqUsrJpa;
 import pro.mir0n.esquire.bizTree.BizTreeConstants;
 import pro.mir0n.esquire.common.QueryTimeouts;
 import pro.mir0n.esquire.backend.biz.BizLogic;
+import pro.mir0n.esquire.backend.biz.IEsqBiz;
 import pro.mir0n.esquire.backend.biz.IEsqBizNode;
 import pro.mir0n.esquire.bizTree.jpa.EsqOrgRepository;
 import pro.mir0n.esquire.bizTree.jpa.EsqUsrRepository;
@@ -134,11 +137,11 @@ public class BizTreeCacheLoader {
             String entityPath = o.getPath();
             long   entityPk   = Long.parseLong(pk);
 
-            rows.add(node(pk, etPk, name, desc, parentPk, null, entityPk, entityPath, BizTreeConstants.STATUS_OK,
+            rows.add(node(pk, etPk, name, desc, parentPk, null, entityPk, entityPath, IEsqBiz.STATUS_OK,
                           o.getChangeNo(), o.getPathChangeNo()));
 
             for (EsqObjectKind folder : bizFolders.foldersOf(etPk)) {
-                rows.add(node(pk + "~" + folder.getId(), folder.getId(), folder.getTitle(), folder.getDesc(), pk, null, null, entityPath, BizTreeConstants.STATUS_OK));
+                rows.add(node(pk + "~" + folder.getId(), folder.getId(), folder.getTitle(), folder.getDesc(), pk, null, null, entityPath, IEsqBiz.STATUS_OK));
             }
         }
     }
@@ -146,6 +149,7 @@ public class BizTreeCacheLoader {
     private Map<String, Long> buildUserRows(List<Object[]> rows) {
         Map<String, Long> ret    = new HashMap<>();
         List<EsqUsrJpa>   users  = usrRepo.findAllForTree();
+        IEsqBiz           biz    = BizLogic.getInstance().getBiz();
         for (EsqUsrJpa u : users) {
             String pk         = u.getId();
             int    etPk       = u.getKind();
@@ -153,7 +157,6 @@ public class BizTreeCacheLoader {
             String desc       = u.getDesc();
             long   orgPk      = Long.parseLong(u.getParentId());
             String entityPath = u.getPath();
-            String deletedFlg = u.getDeleted();
             long   usrPk      = Long.parseLong(pk);
 
             ret.put(pk, orgPk);
@@ -162,7 +165,7 @@ public class BizTreeCacheLoader {
                     ? BizTreeConstants.FOLDER_SYS_ADMIN
                     : BizTreeConstants.folderKindForUsr(etPk);
 
-            int    status   = BizTreeConstants.FLAG_DELETED.equals(deletedFlg) ? BizTreeConstants.STATUS_DELETED : BizTreeConstants.STATUS_OK;
+            int    status   = biz.encodeStatus(etPk, u.getDeleted());
             String parentPk = orgPk + "~" + folderType;
             rows.add(node(pk, etPk, name, desc, parentPk, null, usrPk, entityPath, status,
                           u.getChangeNo(), u.getPathChangeNo()));
@@ -172,7 +175,8 @@ public class BizTreeCacheLoader {
     }
 
     private void buildBizRows(List<Object[]> rows, Map<String, Long> usrOrgMap) {
-        for (IEsqBizNode b : BizLogic.getInstance().getBiz().treeNodes()) {
+        IEsqBiz biz = BizLogic.getInstance().getBiz();
+        for (IEsqBizNode b : biz.treeNodes()) {
             String pk         = b.getId();
             int    etPk       = b.getKind();
             String name       = b.getName();
@@ -180,7 +184,7 @@ public class BizTreeCacheLoader {
             String usrPk      = b.getParentId();
             String entityPath = b.getPath();
             long   entityPk   = Long.parseLong(pk);
-            int    status     = BizTreeConstants.decodeStatus(b.getStatus());
+            int    status     = biz.encodeStatus(etPk, b.getStatus());
 
             rows.add(node(pk, etPk, name, desc, usrPk, null, entityPk, entityPath, status,
                           b.getChangeNo(), b.getPathChangeNo()));

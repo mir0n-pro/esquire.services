@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 284" width="860" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="ar" markerWidth="8" markerHeight="8" refX="6.5" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L7,3 L0,6 z" fill="#5b5b5b"/>
+    </marker>
+  </defs>
+  <rect width="860" height="284" fill="#ffffff"/>
+  <rect x="110" y="190" width="150" height="64" rx="14" fill="#edf7ee" stroke="#5a9a5a" stroke-width="1.4"/>
+  <image x="128" y="208" width="32" height="32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABMklEQVR4nN2XbQ7DIAiGlXgve7O2N6snc3EbDXEqaKlN9v5ZP8AHKaIz5mHZyvM4i+9qb2K8NwZrP3N3LaMQQvWd9/79Hn97dBzHeQ2ccQJQhxK8ZCMZRxTAvu9m27YqvGQjGYctwhjjT2qvpJ0qZeIbjGUzoA1P/kRRHIAGHLWu6/k5nNQphy/Lcl5zBdiqBzcKp9D8nstUykBSCsKNwvMM4HMOjg0IBVwArcFw1lhYkhohK+AdD5gLwiwgdKRAodeBpjv1Cno/IuAMSi0Uoel7SuFqrZgOhhmQqNaKgXOsLbHepkRXSVcAmu245Aez4UN7gVeG070AZsJL5weYDe/aDcMN8HwvsK0TEQYxqlrw4hNRuAGu0oo5mxJctRW3bGozVzkVa4nWgOMM//7PqXlaLyFIOtSamBngAAAAAElFTkSuQmCC"/>
+  <text x="180" y="219" text-anchor="start" fill="#22303f" font-size="14" font-weight="bold">Open</text>
+  <text x="180" y="238" text-anchor="start" fill="#4d5763" font-size="13">'O'</text>
+  <rect x="330" y="40" width="150" height="64" rx="14" fill="#edf7ee" stroke="#5a9a5a" stroke-width="1.4"/>
+  <image x="348" y="58" width="32" height="32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABMklEQVR4nN2XbQ7DIAiGlXgve7O2N6snc3EbDXEqaKlN9v5ZP8AHKaIz5mHZyvM4i+9qb2K8NwZrP3N3LaMQQvWd9/79Hn97dBzHeQ2ccQJQhxK8ZCMZRxTAvu9m27YqvGQjGYctwhjjT2qvpJ0qZeIbjGUzoA1P/kRRHIAGHLWu6/k5nNQphy/Lcl5zBdiqBzcKp9D8nstUykBSCsKNwvMM4HMOjg0IBVwArcFw1lhYkhohK+AdD5gLwiwgdKRAodeBpjv1Cno/IuAMSi0Uoel7SuFqrZgOhhmQqNaKgXOsLbHepkRXSVcAmu245Aez4UN7gVeG070AZsJL5weYDe/aDcMN8HwvsK0TEQYxqlrw4hNRuAGu0oo5mxJctRW3bGozVzkVa4nWgOMM//7PqXlaLyFIOtSamBngAAAAAElFTkSuQmCC"/>
+  <image x="368" y="50" width="20" height="20" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAABEElEQVR4nK2WMQrCQBBFfwaPIKQN2KRRUniAdNYeQLC19AQ5gqWlRQ5gbZcjiJVXEASxjYUy7sYsAbOzuxmYMNmQmfeWkCSCIMoNMgA7ALleqgBsV3ucbfeSZACAo9Ecuj5IbrQOKDdYA0i4nk9V6sj0tbABAAo+xGMgnajk2rzmPcCkn6XtulEnNguS0sctdfe88Brwj97Vglzoo4VKFwvyoXexIJe974bEgnzppRbkSy+1oBB6iQWF0EssKJTeZkGh9DYLcqF/n1S6WNAQ9H0W5LL3kfGqkFrQUPT/LEYNPX9IbPHu2X8zuNft/i2T31P0eAL1C8FRv1SvJtiA/xDyyxXgHDgqNljqIYM3594fXxNQGeMUp8cAAAAASUVORK5CYII="/>
+  <text x="400" y="69" text-anchor="start" fill="#22303f" font-size="14" font-weight="bold">Locked</text>
+  <text x="400" y="88" text-anchor="start" fill="#4d5763" font-size="13">'L'</text>
+  <rect x="550" y="190" width="150" height="64" rx="14" fill="#edf7ee" stroke="#5a9a5a" stroke-width="1.4"/>
+  <image x="568" y="208" width="32" height="32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABMklEQVR4nN2XbQ7DIAiGlXgve7O2N6snc3EbDXEqaKlN9v5ZP8AHKaIz5mHZyvM4i+9qb2K8NwZrP3N3LaMQQvWd9/79Hn97dBzHeQ2ccQJQhxK8ZCMZRxTAvu9m27YqvGQjGYctwhjjT2qvpJ0qZeIbjGUzoA1P/kRRHIAGHLWu6/k5nNQphy/Lcl5zBdiqBzcKp9D8nstUykBSCsKNwvMM4HMOjg0IBVwArcFw1lhYkhohK+AdD5gLwiwgdKRAodeBpjv1Cno/IuAMSi0Uoel7SuFqrZgOhhmQqNaKgXOsLbHepkRXSVcAmu245Aez4UN7gVeG070AZsJL5weYDe/aDcMN8HwvsK0TEQYxqlrw4hNRuAGu0oo5mxJctRW3bGozVzkVa4nWgOMM//7PqXlaLyFIOtSamBngAAAAAElFTkSuQmCC"/>
+  <image x="588" y="200" width="20" height="20" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAACTElEQVR4nL2WvW8TQRDF39kbSzFwQUGBAhemQkgB0dBQRKZIEZoAqaggHc1J8G/QEMmiDg10CEwEDQUHBQ0NMkh0cMXRkIYQMMrljNHbeMLc3p3Nh8hIlvb24/d2Z2Zn7WGEtdG4AGARQAtA0xmOAIQAOgHih2UMrwRM4GoBtMwothwgDscKtNG4BeC6fB+sejhaq2LGZKeupwN8TPr43B/o7pUA8Y1SgTYa3PVVAZ+uG8yYysitr6c/8LqXaqE7AeLlnIDeebNWtfCJQgfmbXsAKxIl/dxJPOXzZwI/s8/gb+zVt4zIOcZEzr8qbvkTuDflZ765lgzNrAxT0WYL3aJt8vISDj1fy4EEPv3oLvzbNzP9itEkuzLMc6vsBtRcuwJz8oQFaRGBc2xr9nhmjAx1ikUS6X+biq49WLiIT923GREN59jjhUvY2tjIrFOsltdGw+ZX68BE7gQJBnhRN5h/ch+HT80iffNu52RD+NPzS5jrpag514mpG25u2/bIJOdCAgiSk4yDuzb6FmFHpGXquX72jYP/loA35ePI2j3rIu6cP7bZV5RdRQKR1JYi+LQKKN2i3eVml5hiRRSwFZCFaxx8rpfmYlIkolj2JnfYYrFi9MWYeu+73VxA3cBzjk5TMlTh60gt+sCbxwsy79d2J79Mv6Pn7y/MFknh+pevOGsmd4teuJmIQBQgPiZBtuWVAyxYYlxYlopyEoHTnLJtmVZg+BKtWNmkb0W4GwGVmYxxrlNJWa7DvX1w9uTJxC+R//foO0L//LflJ3AwN0HHAydqAAAAAElFTkSuQmCC"/>
+  <text x="620" y="219" text-anchor="start" fill="#22303f" font-size="14" font-weight="bold">Closed</text>
+  <text x="620" y="238" text-anchor="start" fill="#4d5763" font-size="13">'C'</text>
+  <circle cx="40" cy="222" r="8" fill="#5b5b5b"/>
+  <polyline points="48,222 108,222" fill="none" stroke="#5b5b5b" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="76" y="213" text-anchor="middle" fill="#4d5763" font-size="12">new</text>
+  <polyline points="165,190 165,58 328,58" fill="none" stroke="#5b5b5b" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="246" y="50" text-anchor="middle" fill="#4d5763" font-size="12">lock</text>
+  <polyline points="330,86 205,86 205,188" fill="none" stroke="#5b5b5b" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="268" y="104" text-anchor="middle" fill="#4d5763" font-size="12">unlock</text>
+  <polyline points="480,58 645,58 645,188" fill="none" stroke="#5b5b5b" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="562" y="50" text-anchor="middle" fill="#4d5763" font-size="12">close, if the balance is 0</text>
+  <polyline points="605,190 605,86 482,86" fill="none" stroke="#5b5b5b" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="543" y="104" text-anchor="middle" fill="#4d5763" font-size="12">lock</text>
+  <polyline points="260,208 548,208" fill="none" stroke="#5b5b5b" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="405" y="200" text-anchor="middle" fill="#4d5763" font-size="12">close, if the balance is 0</text>
+  <polyline points="550,238 262,238" fill="none" stroke="#5b5b5b" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="405" y="256" text-anchor="middle" fill="#4d5763" font-size="12">reopen</text>
+  <polyline points="700,222 806,222" fill="none" stroke="#5b5b5b" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="752" y="213" text-anchor="middle" fill="#4d5763" font-size="12">delete,</text>
+  <text x="752" y="240" text-anchor="middle" fill="#4d5763" font-size="12">if never funded</text>
+  <circle cx="818" cy="222" r="9" fill="none" stroke="#5b5b5b" stroke-width="1.5"/>
+  <circle cx="818" cy="222" r="5" fill="#5b5b5b"/>
+</svg>
