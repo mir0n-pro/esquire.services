@@ -83,7 +83,7 @@ the deploy-shape rehearsal, not just a run. Follow the steps in order. For the *
 
 ## What to expect
 
-- The same **Esquire Explorer** and demo **accounting** domain as the Docker sandbox, but running the
+- The same **Esquire Explorer** and mock domain as the Docker sandbox, but running the
   **redundant deploy shape**: each service is a StatefulSet at **x2**, exercising rolling updates and
   peer reconcile (on one Docker Desktop node — correctness rehearsal, not a real failure domain).
 - The database is a baked-seed `esquire-infra-postgres` StatefulSet; it seeds on an empty volume.
@@ -112,7 +112,7 @@ Grafana: <http://grafana.localhost> (`admin` / `admin`).
 k8s-rebuild.bat <target>
 ```
 
-`<target>` = `gateway` | `biztree` | `enyman` | `pacman` | `keysmith` | `kcmaster` | `aukeep` |
+`<target>` = `gateway` | `biztree` | `enyman` | `keysmith` | `kcmaster` | `aukeep` |
 `backend`. Rebuilds the image, stamps a fresh tag, and rolls the deployment.
 
 ---
@@ -121,14 +121,14 @@ k8s-rebuild.bat <target>
 
 Everything above deploys the **classic** shape: every service its own StatefulSet. The **compact** shape runs
 the same code and the same configuration with services grouped into fewer programs — **mesnie** holds enyMan,
-keySmith and kcMaster; **gateWard** holds the gateway and the entity-tree cache. pacMan, auKeep and the
+keySmith and kcMaster; **gateWard** holds the gateway and the entity-tree cache. auKeep and the
 browser tier stay as they are, still at x2. The Explorer, the demo data and the entry points are identical.
 
 It lives in `services\k8s-compact\` and uses the same script names:
 
 ```
 k8s-rebuild.bat                rebuild every image and stamp fresh tags
-k8s-rebuild.bat <target>       <target> = mesnie | gateward | pacman | aukeep | backend
+k8s-rebuild.bat <target>       <target> = mesnie | gateward | aukeep | backend
 k8s-up.bat                     deploy the releases
 k8s-down.bat                   uninstall them
 o11y-on.bat / o11y-off.bat     the single pane, same as classic

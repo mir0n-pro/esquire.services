@@ -1,6 +1,19 @@
 Esquire Frameworks(tm) 2.0
 Esquire services
 
+v2.0.6-2612.2621  v2.0.6 -- finalization: the docs describe the framework, the domain, and the release in two repositories
+    :Config:      the database image pin moves to v2.0.6-2612.2621, the seed without the flags of the entity types
+    :Doc:         Esquire.DevProcess.md
+                  Esquire.DevSetup.md
+                  Esquire.GitHubActions.md
+                  Esquire.Messaging.md
+                  Esquire.ObservabilityStack.md
+                  Esquire.TestingStack.md
+                  install/Docker.md
+                  install/LocalK8s.md
+                  v2.0.x.Goals.md
+                  v2.0.x.Planning.md
+
 v2.0.6-2612.2620  v2.0.6 -- T6: a release tag publishes the images and the jars
     :Config:      a pushed v2.* tag publishes the images to GHCR and the jars to GitHub Packages
     :Config:      jar-publish.bat removes the version from GitHub Packages when it is already there, then publishes it

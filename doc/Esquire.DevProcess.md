@@ -77,8 +77,9 @@ Every intermediate phase runs the SAME full cycle — not only at sprint end:
 4. **Document changes** — source history headers + per-module `changes.txt` + `release_notes.txt`.
    This is the commit-prep step; it happens HERE, right before the commit — never earlier during dev.
 5. **Commit** — to the pending branch (`pending-v1.2.x`).
-6. **GHA deploys** — the push triggers GitHub Actions: CI, then deploy to docker + local
-   Docker-Desktop k8s (self-hosted runner on `pending-**` push).
+6. **GHA**: the push starts CI in the repository. A push of esquire.pacman to a `pending-**` branch also brings the
+   system up on docker and on local Docker-Desktop k8s, through the self-hosted runner. A change of the services gets
+   there after its images are published ([Esquire.GitHubActions.md](Esquire.GitHubActions.md)).
 7. **Run e2e & smokes** — on docker AND local k8s; confirm the change is in place on both targets.
    The deploy jobs bring up whichever **deployment shape** the machine already runs (classic or compact) and
    remove the other; a change that touches the request path is worth proving on both shapes before release.
@@ -187,38 +188,36 @@ nobody moved the pin, and the build refuses. A pin that can mean two images is w
 the release stamp, rebuild, and let the values be re-pinned. If it did not change, leave it — that is the point.
 The postgres pin and the seed's `DB_VERSION` move together, since the seed is what that image carries.
 
-The cloud is the one exception to the tag, on purpose: `oke-up.bat` sets a **single release tag for the whole
-stack**, infrastructure included, so every image in a deployment is named by one release. The labels still say
-what is inside each of them.
-
+A domain takes the published infrastructure images by the version of Esquire, for example `esquire-postgres:v2.0.6`, and
+OKE runs them under that tag. The labels still say what is inside each of them. The pin of `postgres` stands in one more
+place then: the values of `k8s-compact` in the repository of the domain, raised by hand.
 
 ---
 
 ## 7b. What each pipeline builds from
 
-Esquire is three repositories -- `services`, `explorer`, `db.seed` -- and a deployment is built from all
-three, plus the Armoury and Herald jars from GitHub Packages. On the 2.0 line `services` and `explorer` are
-read from `develop2`. `db.seed` stays on `develop`, because the 2.0 line uses the 1.2 database. The postgres
-image also copies one folder of the 1.2 `services` line, `postgres/`, so the deploy pipelines check that
-folder out too.
+Esquire is five repositories: `esquire.services`, `esquire.explorer`, `esquire.db.seed`, `esquire.ui.lib`, and
+`esquire.pacman`, plus the Armoury and Herald jars from GitHub Packages. The first four have the 2.0 line on `develop2`.
+esquire.pacman has only a 2.0 line, on `develop`. The workflows are described in
+[Esquire.GitHubActions.md](Esquire.GitHubActions.md).
 
-Which branch of the other repositories a pipeline reads is decided by **when that pipeline runs**.
-
-| pipeline | runs when | reads explorer + db.seed from |
+| pipeline | runs when | builds from |
 |---|---|---|
-| **CI** (`ci.yml`) | every push | this repository only -- the reactor build and the unit tests |
-| **local deploy** (`deploy-local.yml`) | a push to `pending-**` | the **sprint branch** when it exists, else `develop2` for the explorer and `develop` for db.seed |
-| **cloud deploy** (`deploy-oke.yml`) | a `pending-*` PR **merged** into `develop2` | `develop2` for the explorer, `develop` for db.seed |
+| **CI**, each repository | every push | that repository only |
+| **Publish**, esquire.services | a pushed `v2.*` tag | esquire.services, and esquire.db.seed for the postgres image |
+| **Deploy local**, esquire.pacman | a push to `pending-**` | esquire.pacman, esquire.explorer, and the published images and jars of esquire.services |
+| **Deploy OKE**, esquire.pacman | a `pending-*` PR **merged** into `develop` | the same |
 
-**The local pipeline validates the sprint while it is still in flight**, so it has to read the sprint's own
-work in the other repositories -- an e2e spec added during a sprint lives in `explorer` and is not on
-`develop2` yet. **The cloud pipeline runs after the merge**, at the moment `develop2` IS the release, so
-`develop2` is what it reads. Both use the same lookup; after a merge the sprint branch is no longer the
-ref, so the lookup lands on the integration branch.
+**Which branch of the other repository is read** follows one rule: the branch with the same name when there is one, else
+its 2.0 line. So a sprint branch builds from the sprint branches of the others, and a release builds from the lines they
+were merged into.
 
-What holds the two together is that **the repositories are promoted together**: a services release that
-needs a seed or an explorer change reaches its integration branch alongside it. That is the condition the
-cloud pipeline's choice rests on -- part of the release, not an assumption about it.
+**The services are read as published, never as source.** A change of a service that is not published yet is not in a
+deployment of the domain. During a sprint the images and the jars are published by hand, with `ghcr-publish.bat` and
+`jar-publish.bat`; at a release the tag does it.
+
+**So the repositories are released in an order:** `esquire.db.seed`, then `esquire.services` with its tag, then
+`esquire.explorer`, and `esquire.pacman` last. The merge of esquire.pacman starts the cloud deployment.
 
 ## 8. Sprint finalization
 
@@ -248,11 +247,8 @@ At sprint end, beyond the per-commit code-change docs:
   does NOT get its own dated `release_notes` change entry. Per-commit `release_notes` entries are for the
   sprint's CODE changes, recorded when each landed; the finalization refresh only re-states them for the
   front door.
-- Put the **standing cloud demos** on the released tag. OKE is deployed by GitHub Actions and needs
-  nothing here. **AWS runs the same chain without a workflow** (`Esquire.GitHubActions.md` section 4.3a),
-  and THIS is where its trigger lives: while the demo is up, `aws-release.bat <tag>` from
-  `services/k8s-aws-compact/`, then `aws-e2e-public.bat`. Nothing turns red if this is skipped; the demo
-  simply serves the previous sprint, which is how it was found.
+- The **public demo** on OKE gets the release from the merge of esquire.pacman, after an approval. The demo on AWS is
+  down; its scripts are to be renewed on the 2.0 line.
 - Run the **release finalization** proper: version finalize, then the branch flow
   `pending -> PR -> develop2 -> tag -> archive release/ -> new pending` (the maintainer's git step; the 1.2
   line runs the same flow on `develop`). Each sprint runs this flow on **its own pending line** off its
@@ -286,7 +282,8 @@ increment of its own: no product counts for itself.
 | `services/pom.xml` | the Micro version, for every services module -- they inherit it. Bumped here so the build tag and the image tag do not lag. The root `<version>` is the reactor/parent version and is NOT this. |
 | `explorer/frontend` AND `explorer/backend` package versions | **they move TOGETHER -- touch either one and bump both.** The backend image IS the frontend's delivery: stage 1 of `explorer/backend/Dockerfile` builds `frontend/` and stage 3 bakes the result into `/public`, so a frontend change forces a backend image rebuild and one artifact ships both. Two different numbers on one delivery is the confusion this row exists to prevent. |
 | `explorer/e2e-test` package version | only when a spec or the harness was touched. It delivers nothing, so nothing couples it to the two above. |
-| `services/hauberk` | nothing to bump: it is a `services` module and inherits the services version. The harness under it, `armoury-hauberk`, versions with Armoury. |
+| `esquire.pacman/pom.xml` | the Micro version of the domain, and `esquire.version`, the version of the framework it is built on. |
+| `services/hauberk`, `pacman/hauberk` | nothing to bump: each is a module and inherits the version of its repository. The harness under it, `armoury-hauberk`, versions with Armoury. |
 | `esquire.ui.lib` -- `package.json` AND `projects/esquire.ui/package.json` | only when the library itself changed. Explorer consumes it by tarball URL, not by this number. |
 | `db.seed` `DB_VERSION` | BOTH vendors, and only when the sprint has schema work. |
 | `armoury/pom.xml`, `herald/pom.xml` `<version>` | only when that product changed. A new version is a new tag and a new publish (8b). The consumers follow it: `armoury.version` in Herald's pom, `armoury.version` and `herald.version` in `services/pom.xml`. |
@@ -296,6 +293,7 @@ increment of its own: no product counts for itself.
 | Place | Care |
 |---|---|
 | `services/k8s/values/*.yaml` and `services/k8s-compact/values/*.yaml` | **REBUILD THE LOCAL K8S STACKS FIRST, BEFORE THE RELEASE COMMIT** -- `k8s/k8s-rebuild.bat` and `k8s-compact/k8s-rebuild.bat all`. Nothing but those scripts writes these tags, and they derive the Micro from the TOP LINE of `release_notes.txt`, so a rebuild run after the version bump stamps every overlay with the release by construction. Skip it and the release commit carries the PREVIOUS release's tags -- a v1.2.16 commit whose overlays all say v1.2.15, which reads as an error and is one. `docker compose` rebuilds do NOT touch these files; only the k8s scripts do. Same shape as the 7a infra pins above: an overlay the release did not rebuild keeps the tag it had, which is why `k8s-compact/values/activemq.yaml` can sit several releases back. |
+| `<service>/Dockerfile` pins, and the postgres tag in `k8s-compact/values` of `services` and `esquire.pacman` | see 7a: only for an image whose content changed. |
 | `services/README.md` | the top callout carries the CURRENT sprint only -- the previous sprint's note is REMOVED, not collapsed. It says what the sprint delivered, so re-read it: it was written when the sprint opened and usually describes only half of what shipped. |
 | `services/Releases.md` | the new version added in FULL, with NO "More Details" link (its release branch is not archived yet); the previously-newest collapsed to one paragraph PLUS its `release/vX.Y.Z` link; a milestone-report placeholder row for every repo that had work -- a deliberately dead link that resolves when the report lands. |
 | `explorer/README.md` | same roll-down in its own shape: `## vX -- complete (date)` in full, the prior one collapsed to a sentence plus its link. |

@@ -278,7 +278,7 @@ paacMan, then the gateway, and only then waits for paacMan to be ready. Wiring: 
   deployment ships ActiveMQ only — the other sinks (`audit-ck` / `audit-d` / `audit-dk` / `audit-k`) are
   validated options, not part of the cloud topology. On k8s a bus pointed at an absent broker resolves to a
   disabled no-op, not a crash.
-- **The AWS providers run in their own sandbox.** `services/compose-aws` carries the bus on Amazon SNS, SQS
+- **The AWS providers run in their own sandbox.** `compose-aws`, in the tag `v2.0.5` of esquire.services, carries the bus on Amazon SNS, SQS
   and Kinesis against a local AWS stack. They are attached at deployment, so no service image carries the AWS
   client and a non-AWS deployment has none of it.
 

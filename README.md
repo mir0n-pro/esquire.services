@@ -31,27 +31,36 @@ message broker are settings. The same code and the same settings run as nine pro
 a laptop, on Kubernetes, or in the cloud. The shape is a deployment choice, and nothing about the framework
 changes with it.
 
-That is the claim, and it is checkable. Esquire ships a complete administrative backoffice — onboarding, profile
-maintenance, permissions, and a working accounting domain. Accounting is the deliberately familiar example, so
-the framework speaks for itself; any other hierarchy sits on the same backbone. The stack is driven **to the end
-of what it can do**: a hybrid REST-and-event engine, vendor-neutral messaging, high availability that shrugs off
-losing a machine, and full, switch-on-anywhere observability. **Released by pipeline and live in production,**
-everything the framework promises, it does — in a running deployment, on four targets, open for anyone to
-check. The live demo runs on **Oracle OKE**, and the same stack deploys to **Amazon EKS**.
+**Only the domain to develop: the proof.** The Esquire services are published as finished images. They carry no
+business domain, only a small mock one, so they start and run on their own. A domain is built on top of them, apart from
+the framework. The example is a simplified accounting, in a repository of its own,
+[esquire.pacman](https://github.com/mir0n-pro/esquire.pacman): onboarding, profile maintenance, permissions, and
+accounts. Its build takes the published images and adds the library of the domain to the services that run domain code.
+That is one extra layer for each such image, and nothing more. How to build your own, step by step:
+[Esquire domain customization](doc/Esquire.DomainCustomization.md).
 
-**See it live — [esquire.mir0n.pro](https://esquire.mir0n.pro).** Sign in, browse the tree, run the
-operations. The Amazon EKS deployment at aws-esquire.mir0n.pro is turned down — available on request.
+**What it does not do.** Esquire is a framework for developers who build platforms. It is not a no-code tool, not a
+hosted service, and not an ERP. It gives you no workflow automation, reporting dashboards, or content management. It
+does not replace your database, your message broker, or your identity server; it brings them together into one working
+system. The user interface it ships is for administration. An application for your end users is yours to write, over the
+same API.
+
+**It is running, not promised.** The stack is used to the end of what it can do: a REST and event-driven engine,
+messaging that is not tied to a vendor, every service redundant across machines, and metrics, logs, and traces that can
+be switched on in any environment. The live demo runs on **Oracle OKE**, and a pipeline releases it.
+
+**See it live: [esquire.mir0n.pro](https://esquire.mir0n.pro).** Sign in, browse the tree, run the operations. The
+framework also ran on **Amazon EKS**; that deployment is turned down until it is renewed on the 2.0 line.
 
 ---
 > 
-> **v2.0.5: the domain out of the framework.** The framework services no longer know about accounts. The
-> account domain is a library of its own, pacMan.lib, in its own repository, and the services reach it
-> through one interface. A service names the domain's class in its settings; a mock class runs them with no
-> domain at all. A call between services became a message too: the gates ask keySmith for a user's claims on
-> a request/reply bus, not over REST. The socket now refuses a bad sign-in before it opens, closes when the
-> token runs out, and takes a client certificate. The price: a new domain means a new build of the services
-> that load it, and one service runs one domain. How it works:
-> [domain customization](doc/Esquire.DomainCustomization.md).
+> **v2.0.6: a domain of your own, step by step.** The repository of the framework now holds the framework only. It runs
+> with a mock domain, and it publishes its images and its common library. The demonstration domain, pacMan, moved to
+> [esquire.pacman](https://github.com/mir0n-pro/esquire.pacman) with its services, its tests, its deployments, and the
+> pipeline that brings the whole system to the public site. pacMan reads no source of the framework: it puts its library
+> on the published images. The main result is a guide, [domain customization](doc/Esquire.DomainCustomization.md): 15 steps
+> from an empty project to a running domain, with pacMan as the example. The price is an order: a change in the
+> framework has to be published before a domain can use it.
 > 
 > The 1.2 line goes on in parallel. Its last release is
 > [v1.2.16](https://github.com/mir0n-pro/esquire.services/tree/release/v1.2.16?tab=readme-ov-file).
@@ -71,8 +80,9 @@ the same application, each with an optional one-click view of what the running s
 - **[Install & Run — Local Kubernetes](doc/install/LocalK8s.md)** (Docker Desktop) — the same
   application in its redundant deploy shape, every service running twice.
 
-Both seed a demo organization tree with a working accounting example, so there is something to click
-through the moment it is up. Background, the architecture, and the developer workflow are in
+Both seed a demo organization tree with its users, so there is something to click through the moment it is up.
+They run the mock domain: organizations and users. The system with the accounting example is started from
+[esquire.pacman](https://github.com/mir0n-pro/esquire.pacman), which has the same scripts. Background, the architecture, and the developer workflow are in
 [Developer Setup](doc/Esquire.DevSetup.md).
 
 ---
@@ -82,10 +92,10 @@ through the moment it is up. Background, the architecture, and the developer wor
 | Repository | Description |
 |---|---|
 | [esquire.services](https://github.com/mir0n-pro/esquire.services) | Backend microservices and API gateway |
-| [esquire.explorer](https://github.com/mir0n-pro/esquire.explorer) | Angular frontend: entity tree explorer and operation dialogs |
+| [esquire.explorer](https://github.com/mir0n-pro/esquire.explorer) | The browser side of the domain example: the entity tree explorer, its dialogs, and its backend |
 | [esquire.ui.lib](https://github.com/mir0n-pro/esquire.ui.lib) | Shared Angular UI library (`@mir0n-pro/esquire.ui`) |
 | [esquire.db.seed](https://github.com/mir0n-pro/esquire.db.seed) | Database schema and seed scripts (Oracle and Postgres) |
-| [esquire.pacman](https://github.com/mir0n-pro/esquire.pacman) | The demonstration domain: the account library the services load |
+| [esquire.pacman](https://github.com/mir0n-pro/esquire.pacman) | The demonstration domain: the accounts, their services, and the deployments of the whole system |
 | [armoury](https://github.com/mir0n-pro/armoury) | The utility library, the recoverable cache and the load-test harness Esquire is built on |
 | [herald](https://github.com/mir0n-pro/herald) | The messaging bus and its transports, which carry Esquire's events and commands |
 
@@ -97,7 +107,7 @@ through the moment it is up. Background, the architecture, and the developer wor
 
 **[release_notes.txt](doc/release_notes.txt)** -- the release notes, newest first: the 2.0 line, then the whole 1.2 history.
 
-**[report_v2.0.5.md](doc/reports/report_v2.0.5.md)**: the report of this release.
+**[report_v2.0.6.md](doc/reports/report_v2.0.6.md)**: the report of this release.
 
 ---
 
@@ -124,7 +134,7 @@ through the moment it is up. Background, the architecture, and the developer wor
 
 ### Deployment & Setup
 - [Developer Setup](doc/Esquire.DevSetup.md) *(local build, the docker stack, and the cloud setup for Oracle OKE and Amazon EKS)*
-- [CI/CD — Automated Build and Release Pipeline](doc/Esquire.GitHubActions.md) *(three stages: automatic build-and-test on every change, deploy to a local test cluster during development, and a human-approved cloud release deploy checked against the live site)*
+- [CI/CD — Automated Build and Release Pipeline](doc/Esquire.GitHubActions.md) *(what runs in which repository: build and test on every change, the publish of the framework, the local deployment, and the cloud release that a person approves)*
 - [Configuration Reference — every service parameter, logging, gateway routes, audit-logging modes/options](doc/services.configuring.md)
 
 ### AWS
@@ -268,7 +278,7 @@ run as a single instance here; each is a third-party platform that brings its **
       </tr>
     </table>
     Entity Manager; manages organizations and users; handles create, update, delete,
-       and move operations; publishes entity change events to the entity broadcast bus, and now also
+       and move operations; publishes entity change events to the entity broadcast bus, and also
        receives from it — a two-way link, so the redundant copies stay coordinated, each aware of the
        entity changes the other makes.
   </td></tr>
@@ -284,7 +294,7 @@ run as a single instance here; each is a third-party platform that brings its **
       </tr>
     </table>
     The access profile service; keeps each user's login, email, roles and sign-in state; serves access
-       profiles to the frontend; answers the gateway when it asks who a caller is and what they may do;
+       profiles to the frontend; answers the gates on the Request-Response Bus when they ask what a caller may do;
        publishes sign-in changes to the IAM bus, and tells the gateways over the Claim Broadcast Bus when a user's
        rights change.
   </td></tr>
@@ -343,7 +353,7 @@ run as a single instance here; each is a third-party platform that brings its **
     </table>
     Spring Cloud Gateway; the API router; routes requests to the appropriate
        backend service by path and entity kind; validates JWT tokens on every request. The token names the
-       caller; the gateway asks keySmith what that caller may see and do, keeps the answer in a cache, and
+       caller; the gateway asks keySmith over the message bus what that caller may see and do, keeps the answer in a cache, and
        passes it to the services with the request. Reachable two ways: in-cluster
        from the BFF on <code>/api/*</code>, and externally at <code>https://api.esquire.mir0n.pro</code> —
        the <code>public REST API</code> for non-browser callers.

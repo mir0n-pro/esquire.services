@@ -11,7 +11,7 @@
 # inside it.
 # The seed is what Esquire puts in here, so this pin moves when db.seed does -- and DB_VERSION with it.
 ARG BASE=postgres:17
-ARG PIN=v2.0.4-2611.2712
+ARG PIN=v2.0.6-2612.2621
 
 FROM ${BASE}
 ARG BASE
