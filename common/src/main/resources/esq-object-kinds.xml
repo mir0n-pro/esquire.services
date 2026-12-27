@@ -1,7 +1,4 @@
 <object-kinds>
-  <bizFamilies>
-    <family>acct</family>
-  </bizFamilies>
   <kinds>
 
 <!-- System -->
@@ -81,34 +78,6 @@
       </listHeaders>
       <childKinds>
         <kind>32</kind>
-      </childKinds>
-    </kind>
-
-<!-- All accounts -->
-    <kind>
-      <id>6</id>
-      <name>allaccts</name>
-      <title>All accounts</title>
-      <plural>allaccts</plural>
-      <desc>Accounts folder</desc>
-      <icon>img/folders/folder.ico</icon>
-      <detailed>false</detailed>
-      <childrenDetailed>false</childrenDetailed>
-      <treeFlags>BTb</treeFlags>
-      <listHeaders>
-        <column-header>
-          <columnDef>name</columnDef>
-          <header>Account ID</header>
-        </column-header>
-        <column-header>
-          <columnDef>desc</columnDef>
-          <header>Description</header>
-        </column-header>
-      </listHeaders>
-      <childKinds>
-        <kind>51</kind>
-        <kind>53</kind>
-        <kind>55</kind>
       </childKinds>
     </kind>
 
@@ -293,10 +262,6 @@
           <header>Description</header>
         </column-header>
       </listHeaders>      
-      <childKinds>
-        <kind>50</kind>
-        <kind>54</kind>
-      </childKinds>
       <commands>
         <command>move</command>
         <command>key</command>
@@ -346,9 +311,6 @@
           <header>Description</header>
         </column-header>
       </listHeaders>      
-      <childKinds>
-        <kind>52</kind>
-      </childKinds>
       <commands>
         <command>move</command>
         <command>key</command>
@@ -374,117 +336,6 @@
       </commands>
     </kind>
 
-<!-- Client Account -->
-    <kind>
-      <id>50</id>
-      <name>cacct</name>
-      <title>Client Account</title>
-      <plural>caccts</plural>
-      <desc>Client Account entity</desc>
-      <icon>img/acct.ico</icon>
-      <acct>true</acct>
-      <detailed>true</detailed>
-      <childrenDetailed>false</childrenDetailed>
-      <treeFlags>b</treeFlags>
-      <commands>
-        <command>acct</command>
-        <command>delete</command>
-      </commands>
-      <pathParentOnly>true</pathParentOnly>
-    </kind>
-
-<!-- Client Account Link-->
-    <kind>
-      <id>51</id>
-      <name>cacctlnk</name>
-      <title>Client Account</title>
-      <plural>acctlnks</plural>
-      <desc>Shortcut to Client Account entity</desc>
-      <icon>img/acctl.ico</icon>
-      <acct>true</acct>
-      <detailed>true</detailed>
-      <childrenDetailed>false</childrenDetailed>
-      <treeFlags>b</treeFlags>
-      <commands>
-        <command>acct</command>
-      </commands>
-      <pathParentOnly>true</pathParentOnly>
-    </kind>
-
-<!-- Merchant Account -->
-    <kind>
-      <id>52</id>
-      <name>macct</name>
-      <title>Merchant Account</title>
-      <plural>maccts</plural>
-      <desc>Merchant Account entity</desc>
-      <icon>img/macct.ico</icon>
-      <acct>true</acct>
-      <detailed>true</detailed>
-      <childrenDetailed>false</childrenDetailed>
-      <treeFlags>b</treeFlags>
-      <commands>
-        <command>acct</command>
-        <command>delete</command>
-      </commands>
-      <pathParentOnly>true</pathParentOnly>
-    </kind>
-
-<!-- Merchant Account Link-->
-    <kind>
-      <id>53</id>
-      <name>macctlnk</name>
-      <title>Merchant Account</title>
-      <plural>macctlnks</plural>
-      <desc>Shortcut to Merchant Account entity</desc>
-      <icon>img/macctl.ico</icon>
-      <acct>true</acct>
-      <detailed>true</detailed>
-      <childrenDetailed>false</childrenDetailed>
-      <treeFlags>b</treeFlags>
-      <commands>
-        <command>acct</command>
-      </commands>
-      <pathParentOnly>true</pathParentOnly>
-    </kind>
-
-
-<!-- Paper Client Account -->
-    <kind>
-      <id>54</id>
-      <name>pacct</name>
-      <title>Paper Client Account</title>
-      <plural>paccts</plural>
-      <desc>Paper Client  Account entity</desc>
-      <icon>img/pacct.ico</icon>
-      <acct>true</acct>
-      <detailed>true</detailed>
-      <childrenDetailed>false</childrenDetailed>
-      <treeFlags>b</treeFlags>
-      <commands>
-        <command>acct</command>
-        <command>delete</command>
-      </commands>
-      <pathParentOnly>true</pathParentOnly>
-    </kind>
-
-<!-- Paper Client Account Link-->
-    <kind>
-      <id>55</id>
-      <name>pacctlnk</name>
-      <title>Paper Client Account</title>
-      <plural>pacctlnks</plural>
-      <desc>Shortcut to Paper Client Account entity</desc>
-      <icon>img/pacctl.ico</icon>
-      <acct>true</acct>
-      <detailed>true</detailed>
-      <childrenDetailed>false</childrenDetailed>
-      <treeFlags>b</treeFlags>
-      <commands>
-        <command>acct</command>
-      </commands>
-      <pathParentOnly>true</pathParentOnly>
-    </kind>
 
 <!-- Role/Permissions kind: Admin -->
     <kind>

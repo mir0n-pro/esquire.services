@@ -72,17 +72,19 @@ The `explorer` repo also holds the **e2e** (Playwright) suite and the **hauberk*
 
 The services talk over the **Esquire Messaging Bus**. The whole layout is one external **catalog**
 (`compose/topology/esquire-topology.yml`, bind-mounted at `/etc/esquire/topology.yml` and loaded by
-every service via `spring.config.import`). Three logical buses ship:
+every service via `spring.config.import`). Five logical buses ship:
 
 | bus | kind | who / where |
 |---|---|---|
-| `esquire.entity` | broadcast (topic) | publishers post entity updates on `esquire.entity.broadcast`; `bizTree` + `kcMaster` consume and apply |
-| `esquire.kc`     | request / response | two nodes `esquire.kc.request` + `esquire.kc.response`; `enyMan` / `keySmith` are the CLIENT, `kcMaster` the SERVER |
+| `esquire.entity` | broadcast (topic) | publishers post entity updates on `esquire.entity.broadcast`; `bizTree` consumes and applies, and `enyMan` hears its other copies |
+| `esquire.claims` | broadcast (topic) | `keySmith` and `enyMan` publish on `esquire.claims.broadcast`; every copy of the gateway and of `blinkyPostern` drops the user from its claims cache |
+| `esquire.kc`     | request / response | two nodes `esquire.kc.request` + `esquire.kc.response`; `keySmith` is the CLIENT, `kcMaster` the SERVER |
+| `esquire.rr`     | request / response | two nodes `esquire.rr.request` + `esquire.rr.response`, with two slots: `biz`, the commands to the domain's service (`paacMan`), and `claims`, the claims lookup to `keySmith` |
 | `audit-*`        | sink | the audit feed — `auKeep` consumes and writes the log. One `audit` slot, several transports: `audit-c` (ActiveMQ, the default), `audit-ck` (Kafka), `audit-k` (Amazon Kinesis), `audit-d` (Redis stream), `audit-dk` (Kafka topic), and `audit-off` (an explicit no-op when DB triggers carry the audit instead) |
 
 The default transport is an **ActiveMQ** broker; **Kafka**, **Redis**, **Amazon SQS**, **Amazon SNS** and
 **Amazon Kinesis** providers also exist and are selected per slot in the catalog. The AWS three run in their
-own sandbox, `services/compose-aws`, against a local AWS stack. Full model (bus / slot / node / role / rod-class / transport):
+own sandbox, `compose-aws`, against a local AWS stack (it is in the tag `v2.0.5` of esquire.services). Full model (bus / slot / node / role / rod-class / transport):
 `Herald.MessagingBus.md`.
 
 ### 1.4 Backing infrastructure
@@ -134,7 +136,7 @@ in what each trims for its purpose:
 - **docker sandbox** — the fast local stack under `services/compose/` (section 5).
 - **local k8s** — Docker Desktop Kubernetes + ingress-nginx + MetalLB (section 6).
 - **cloud — OCI (OKE)** — Oracle Kubernetes Engine, the live public deployment (section 7.1).
-- **cloud — AWS (EKS)** — Amazon Elastic Kubernetes Service, brought up on request (section 7.2).
+- **cloud — AWS (EKS)** — Amazon Elastic Kubernetes Service, down until its scripts are renewed (section 7.2).
 
 | | docker sandbox | local k8s | cloud OCI (OKE) | cloud AWS (EKS) |
 |---|---|---|---|---|
@@ -205,8 +207,8 @@ C:\MyProjects\esquire\
                    hauberk load tests; compose\ and k8s\ run the classic shape, compose-compact\ and
                    k8s-compact\ the compact one)
   explorer2\       (esquire.explorer on develop2 -- the Angular SPA "Explorer", the Node BFF, the e2e suite)
-  db.seed\         (the database schema + seed data — Postgres and Oracle branches)
-  pacman\          (esquire.pacman on develop: the demonstration domain's library, a module of the services2 build)
+  db.seed2\        (esquire.db.seed on develop2: the database schema + seed data, Postgres and Oracle branches)
+  pacman\          (esquire.pacman on develop: the demonstration domain, with a build and deployments of its own)
   esquire.ui.lib\  (the reusable Angular UI library the Explorer consumes)
 ```
 
@@ -229,9 +231,9 @@ mvn -q -pl bizTree -am test             # run one module's tests (see section 9)
 
 The compose rebuild script (section 5) runs the Maven build for you.
 
-**The folder `pacman` must be next to `services2`.** The services' `pom.xml` lists `../pacman` as a module, so Maven
-builds the domain's library together with the services, after `common`. Without the folder Maven stops with
-"Child module ... does not exist". A clone of `esquire.pacman` has to be named `pacman`.
+**The services build without a domain.** The folder `pacman` is not needed for it. The domain has a repository and a
+build of its own, and its library is added to the finished images: see
+[step 14 of the domain guide](Esquire.DomainCustomization.md#step-14-build-and-deploy).
 
 **Armoury and Herald come from GitHub Packages.** Maven downloads them like any other dependency, so
 nothing has to be built or installed first. GitHub asks for a token even for a public package: put a
@@ -260,8 +262,9 @@ server ids `armoury` and `herald`:
 ## 5. Run — the docker sandbox
 
 **Database (read this first):** the docker sandbox runs Postgres AS A CONTAINER — `esq-postgres`,
-image `esquire-postgres:17`, built from the sibling `db.seed` tree via `services/postgres/Dockerfile`
-(the SAME image k8s uses). The services reach it at `postgres:5432` (the `DB_*_HOST` defaults =
+image `esquire-postgres:17`, built from the sibling `db.seed2` tree via `services/postgres/Dockerfile`
+(the SAME image k8s uses). The Dockerfile copies the seed from the folder with this name, so a clone of
+`esquire.db.seed` has to be named `db.seed2`. The services reach it at `postgres:5432` (the `DB_*_HOST` defaults =
 `postgres`), database `esq2025`. It **seeds itself on first init** (an empty data volume) — no manual
 `psql` step. Host tools reach the same DB on **`localhost:5433`** (the container maps `5433:5432`, so
 a host Postgres on `:5432` does not clash). To reseed: bring the stack down, remove the
@@ -281,8 +284,8 @@ Bring the stack up (from `services/compose/`):
 
 ```
 compose-rebuild.bat                 # build ALL service images from each service's own dir, recreate
-compose-rebuild.bat enyman          # rebuild + recreate ONE service (gateway|biztree|enyman|pacman|
-                                    #   keysmith|kcmaster|aukeep|backend|frontend)
+compose-rebuild.bat enyman          # rebuild + recreate ONE service (gateway|biztree|enyman|keysmith|
+                                    #   kcmaster|aukeep|backend|frontend)
 docker compose up -d                # (re)create containers from already-built images
 docker-compose-down.bat             # stop + remove
 ```
@@ -347,17 +350,21 @@ request. `AWS (EKS)` is the first of those and the one written up below. The met
 whichever vendor is next: the same images and the same charts, with only the deployment folder and the
 vendor's managed services changing underneath.
 
+**The cloud scripts are in [esquire.pacman](https://github.com/mir0n-pro/esquire.pacman).** The framework itself runs only on
+a local machine, with a mock domain. What goes to a cloud is a system, Esquire with a domain on it. The folder `pacman`
+below is that repository, as in section 3.
+
 That shape is deliberate. A permanent second demo would cost a second bill forever to prove something a
 temporary one proves once.
 
 ### 7.1 OCI (OKE)
 
 The live public deployment runs on **Oracle Kubernetes Engine (OKE)** at
-`https://esquire.mir0n.pro`, in the **super-compact** shape: four application programs -- Mesnie
-(enyMan + keySmith + the identity work), gateWard (the gate + the bizTree cache), pacMan and the BFF.
-It uses the SAME charts and images as local compact (`services/k8s-compact/charts/`), with a per-chart
-values overlay under `services/k8s-oci-compact/values/`. The one-time cluster and OCI account work
-lives in `services/k8s-oci/`, whose `README.md` is that runbook; the classic values overlay beside it
+`https://esquire.mir0n.pro`, in the **super-compact** shape: five application programs: Mesnie
+(enyMan + keySmith + the identity work), gateWard (the gate + the bizTree cache), paacMan, blinkyPostern, and the BFF.
+It uses the SAME charts and images as local compact (`pacman/k8s-compact/charts/`), with a per-chart
+values overlay under `pacman/k8s-oci-compact/values/`. The one-time cluster and OCI account work
+lives in `pacman/k8s-oci/`, whose `README.md` is that runbook; the classic values overlay beside it
 is the classic shape's record.
 
 **Shape.** The Oracle Always-Free envelope: four A1.Flex ARM nodes (one `tier=infra` + three
@@ -370,8 +377,9 @@ here: OKE takes audit option (a), DB triggers, so its audit ref points at `audit
 (`oci setup config`); a GHCR token with `write:packages`; Docker `buildx` (for multi-arch images);
 and the `esquire.mir0n.pro` DNS A record pointed at the OCI load-balancer IP.
 
-**Deploy flow** — the one-time cluster steps from `services/k8s-oci/` (full detail in that README),
-the deploy itself from `services/k8s-oci-compact/`:
+**Deploy flow** — the one-time cluster steps from `pacman/k8s-oci/` (full detail in that README),
+the deploy itself from `pacman/k8s-oci-compact/`. A release does the last part through GitHub
+([Esquire.GitHubActions.md](Esquire.GitHubActions.md)); by hand it is:
 
 ```
 k8s-oci\create-basic-cluster.bat        # ONE-TIME: the OKE cluster
@@ -404,6 +412,9 @@ catch a setting applied locally but missed on OKE.
 Full HA rationale and the OKE-vs-local comparison: `Esquire.HighAvailability.md`.
 
 ### 7.2 AWS (EKS)
+
+**This deployment is down, and its scripts are to be renewed on the 2.0 line.** The text below describes them as they are in
+the tag `v2.0.5` of esquire.services; `services/` in a path means that tag.
 
 A second deployment at `https://aws-esquire.mir0n.pro`, also in the **super-compact** shape. It exists
 to show Esquire runs on AWS; `esquire.mir0n.pro` on OKE remains the demo, and this one is brought up
@@ -509,7 +520,7 @@ app services with observability enabled; turning it off tears the viewing stack 
   / `o11y-off.bat` (and `o11y-log-on.bat` / `o11y-log-off.bat`); `o11y-forward.bat` /
   `o11y-forward-stop.bat` to reach the pane; `o11y-verify.bat`, `o11y-test.bat`. Grafana at
   `http://grafana.localhost` (admin/admin).
-- **cloud (OKE)** (from `services/k8s-oci-compact/`, kube-context on OKE): `oke-o11y-on.bat` /
+- **cloud (OKE)** (from `pacman/k8s-oci-compact/`, kube-context on OKE): `oke-o11y-on.bat` /
   `oke-o11y-off.bat`; reach Grafana via `oke-grafana-forward.bat`; `oke-o11y-verify.bat`,
   `oke-o11y-test.bat`. Here it is **strictly transient** — the Always-Free tier has no room to host
   it always-on, so the pattern is enable &rarr; verify &rarr; take it back down (section 7).

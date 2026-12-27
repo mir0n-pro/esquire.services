@@ -11,6 +11,7 @@
  * 10/13/2026 mir0n  v2.0.0 -- moved into services2/hauberk, the Esquire half of the harness: the
  *                   generic machinery is Armoury's armoury-hauberk, this project is the Esquire
  *                   routines over it
+ * 12/19/2026 mir0n  v2.0.6 -- ACCT_CLIENT, TX_DEPOSIT, TX_WITHDRAW and TX_TRANSFER out
  */
 package pro.mir0n.esquire.hauberk.config;
 
@@ -24,11 +25,7 @@ public final class EntityKinds {
     private EntityKinds() {}
 
     public static final int ORG          = 20;   // Organization (Office)
-    public static final int USR_CLIENT   = 34;   // Client user (carries accounts)
-    public static final int ACCT_CLIENT  = 50;   // Client account
-    public static final int TX_DEPOSIT   = 1000; // Deposit transaction
-    public static final int TX_WITHDRAW  = 1002; // Withdrawal transaction
-    public static final int TX_TRANSFER  = 1004; // Transfer transaction (debit/credit pair)
+    public static final int USR_CLIENT   = 34;   // Client user
 
     /** Root entity id -- top of the tree, parent of all top-level offices. */
     public static final String ROOT_ID = "1";

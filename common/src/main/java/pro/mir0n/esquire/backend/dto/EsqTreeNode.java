@@ -11,6 +11,7 @@
  * 02/13/2026 mir0n removed treeFlags
  * 05/14/2026 mir0n  entityPath String field added (raw ep_path / tree_entity_path; the diff axis for
  *                   the hauberk CompareTrees scenario between biztree cache and natural-FK subtree)
+ * 12/24/2026 mir0n  v2.0.6 -- entityId is a String
  */
 
 package pro.mir0n.esquire.backend.dto;
@@ -46,7 +47,7 @@ public class EsqTreeNode extends EsqThing {
     @Schema(
             description = "Entity ID", example = "1"
     )
-    private Long entityId;
+    private String entityId;
 
     @Schema(
             description = "Status Code: 0: normal, 1: deleted or closed 2: locked", example = "1"

@@ -19,7 +19,7 @@
 # ===========================================================================================
 
 param(
-    [string[]] $Kinds    = @("cache","cachesmall","read","readacct","update","tx"),
+    [string[]] $Kinds    = @("cache","cachesmall","read","update"),
     [string]   $OutDir   = "$PSScriptRoot\output\perf-pairs",
     [int]      $KindVus  = 64,
     [int]      $Duration = 120,
@@ -28,7 +28,6 @@ param(
     [int]      $MetricsVus = 8,
     [int]      $MetricsDuration = 60,
     [int]      $PrepClients = 100,
-    [int]      $PrepAccounts = 1,
     [int]      $PrepDepth = 5,
     [int]      $PoolMax = 0,
     [string[]] $Shapes = @("k8sc-x2-OFF", "k8s-x2-OFF"),   # the two cells of a pair, in run order
@@ -93,7 +92,7 @@ function Cell($cfgName, $kind) {
     & "$HAUBERK\perf-matrix.ps1" -Only $cfgName -Kinds $kind -KindVus $KindVus `
         -Runs 1 -Duration $Duration -MinLoads $MinLoads -MaxLoads $MaxLoads `
         -MetricsVus $MetricsVus -MetricsDuration $MetricsDuration -ServiceMetrics -PoolMax $PoolMax `
-        -PrepDepth $PrepDepth -PrepClients $PrepClients -PrepAccounts $PrepAccounts `
+        -PrepDepth $PrepDepth -PrepClients $PrepClients `
         -GatewayTag $GatewayTag -OutDir $OutDir
     $after = RowCount
 

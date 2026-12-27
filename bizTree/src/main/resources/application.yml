@@ -20,12 +20,15 @@ spring:
   transaction:
     default-timeout: ${ESQ_TX_TIMEOUT_S:-1}
   config:
-    import: "${TOPOLOGY_IMPORT:optional:file:/etc/esquire/topology.yml}"
+    import:
+      - "${TOPOLOGY_IMPORT:optional:file:/etc/esquire/topology.yml}"
+      #xxx: a domain jar in the library folder brings this file; without one the service runs the mock
+      - "optional:classpath:META-INF/domain/biztree.yml"
 biztree:
   # cache director + monad/taijitu knobs (read by @Value; surfaced here for env visibility -- defaults
   # match the @Value fallbacks, so behaviour is unchanged when the env var is unset).
   director: ${BIZTREE_DIRECTOR:legacy}
-  # The startup cache load (whole org/usr/acct read) opts OUT of the request-path cap: 0 = uncapped (pre-HA
+  # The startup cache load (whole org/usr/biz read) opts OUT of the request-path cap: 0 = uncapped (pre-HA
   # default). Set a positive value only to put a safety ceiling on a full-tree load.
   cache-load:
     tx-timeout-s: ${BIZTREE_CACHE_LOAD_TX_TIMEOUT_S:0}
@@ -54,11 +57,16 @@ biztree:
 # Bus TOPOLOGY (which buses exist + their transport) is the shared esquire-topology.yml imported above.
 # Here: this service's bus REF + per-service knob OVERRIDE (entity consumer).
 esquire:
-  # the domain behind the kinds file's biz families: the class of the one biz module (common's IEsqBiz)
+  # the folder with this service's own query files (the full path, META-INF included): a domain with other tables
+  # sets its own folder in its META-INF/domain file and has all of these files there
+  native:
+    queries: META-INF
+  # the domain behind the kinds file's biz families: the class of the one biz module (common's IEsqBiz);
+  # empty here, so the mock runs: a domain sets both in its META-INF/domain file
   biz:
-    module: pro.mir0n.esquire.pacMan.PacBiz
-    # the folder META-INF/<queries> with the queries of that module: biz, or biz/mock with EsqBizMock
-    queries: biz
+    module:
+    # the folder META-INF/<queries> with the queries of that module: biz/mock with the mock
+    queries: biz/mock
   # Observability umbrella (v1.2.11 O1/O2) via common.ObservabilityConfig: ONE master switch gates BOTH
   # tracing and metrics -- a service never has one without the other. Off by default = zero cost; the
   # collector endpoint + sampling ratio are set per environment (compose / k8s).
@@ -176,7 +184,7 @@ spring:
       idle-timeout: 600000
   jpa:
     mapping-resources:
-      - META-INF/oracle-entity.xml
+      - ${esquire.native.queries}/oracle-entity.xml
       - META-INF/${esquire.biz.queries}/oracle-biztree.xml
     properties:
       hibernate:
@@ -215,7 +223,7 @@ spring:
         tcpKeepAlive: ${ESQ_DB_TCP_KEEPALIVE:false}
   jpa:
     mapping-resources:
-      - META-INF/postgres-entity.xml
+      - ${esquire.native.queries}/postgres-entity.xml
       - META-INF/${esquire.biz.queries}/postgres-biztree.xml
     properties:
       hibernate:

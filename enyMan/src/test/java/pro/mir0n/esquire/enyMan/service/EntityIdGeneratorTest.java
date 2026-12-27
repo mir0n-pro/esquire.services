@@ -4,6 +4,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import pro.mir0n.esquire.backend.biz.BizLogic;
+import pro.mir0n.esquire.backend.biz.EsqBizMock;
 import pro.mir0n.esquire.common.EsqUtils;
 
 import java.lang.reflect.Method;
@@ -129,5 +131,32 @@ class EntityIdGeneratorTest {
         long id = EntityIdGenerator.generateEntityId();
         int thousandsDigit = (int) ((id / 1000L) % 10L);
         assertThat(thousandsDigit).isEqualTo(9);
+    }
+
+    // ---- the module's rule, or the service's own ----
+
+    @Test
+    @DisplayName("newEntityId: the module's id when it gives one")
+    void newEntityId_fromModule() {
+        BizLogic.getInstance().start(new EsqBizMock() {
+            @Override
+            public Long newEntityId() {
+                return 77L;
+            }
+        });
+        try {
+            assertThat(EntityIdGenerator.newEntityId()).isEqualTo(77L);
+        } finally {
+            BizLogic.getInstance().stop();
+        }
+    }
+
+    @Test
+    @DisplayName("newEntityId: the module gives null (the mock) -> the service makes the id")
+    void newEntityId_moduleHasNone_serviceMakesIt() throws Exception {
+        setInstanceNo(7);
+        long id = EntityIdGenerator.newEntityId();
+        assertThat((id / 1000L) % 10L).isEqualTo(7L);
+        assertThat(id).isGreaterThan(10000L);
     }
 }

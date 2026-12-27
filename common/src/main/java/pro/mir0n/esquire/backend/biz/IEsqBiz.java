@@ -9,6 +9,8 @@
  * 12/13/2026 mir0n  v2.0.5 -- created: the biz module interface: ownsFamily(), attach(), stop(), createEntity(),
  *                   createEntityJpa(), insert(), children(), treeNodes(), auditKey()
  * 12/13/2026 mir0n  v2.0.5 -- queries(): the folder under META-INF with the module's query files
+ * 12/23/2026 mir0n  v2.0.6 -- newEntityId(): the id of a new entity, or null when the module has no rule of its
+ *                   own; null by default
  */
 
 package pro.mir0n.esquire.backend.biz;
@@ -39,6 +41,15 @@ public interface IEsqBiz {
 
     /** Releases what {@link #attach} gave. */
     void stop();
+
+    /**
+     * The id of a new entity (an organization, a user, or an entity of this module), or null when the module has no
+     * rule of its own: the service then makes the id. An id is 20 or more, has 16 digits at most, and is unique
+     * across all entities and all instances of the service. Called from many threads at once.
+     */
+    default Long newEntityId() {
+        return null;
+    }
 
     /** An empty entity of {@code kind}, or null when the kind is not this module's. */
     EsqEntity createEntity(int kind);

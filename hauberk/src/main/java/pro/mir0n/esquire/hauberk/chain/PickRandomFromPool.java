@@ -9,6 +9,7 @@
  * 10/13/2026 mir0n  v2.0.0 -- moved into services2/hauberk, the Esquire half of the harness: the
  *                   generic machinery is Armoury's armoury-hauberk, this project is the Esquire
  *                   routines over it
+ * 12/19/2026 mir0n  v2.0.6 -- acctChain out
  */
 package pro.mir0n.esquire.hauberk.chain;
 
@@ -24,7 +25,6 @@ import static io.gatling.javaapi.core.CoreDsl.*;
  * and write it into a typed session attribute.
  *
  * - userChain: reads `userPool` (List<String>) -> writes `pickedUserId`.
- * - acctChain: reads `acctPool` (List<String>) -> writes `pickedAcctId`.
  *
  * Empty pool marks the VU as failed (the simulation expects the
  * playground to be prepared).
@@ -43,17 +43,5 @@ public final class PickRandomFromPool {
             }
             Object picked = pool.get(ThreadLocalRandom.current().nextInt(pool.size()));
             return session.set("pickedUserId", String.valueOf(picked));
-        });
-
-    public static final ChainBuilder acctChain =
-        exec(session -> {
-            List<?> pool = session.getList("acctPool");
-            if (pool == null || pool.isEmpty()) {
-                System.err.println("[PickRandomFromPool] acctPool empty -- "
-                        + "did PrepareForAnything run with accounts.per.client > 0?");
-                return session.markAsFailed();
-            }
-            Object picked = pool.get(ThreadLocalRandom.current().nextInt(pool.size()));
-            return session.set("pickedAcctId", String.valueOf(picked));
         });
 }

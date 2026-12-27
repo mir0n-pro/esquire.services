@@ -3,16 +3,22 @@ package pro.mir0n.esquire.backend.service;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import pro.mir0n.esquire.backend.dto.EsqEntityDictionary;
 import pro.mir0n.esquire.backend.dto.EsqEntityField;
 import pro.mir0n.esquire.backend.dto.EsqEntityLayer;
 import lombok.Getter;
 import lombok.Setter;
+import pro.mir0n.esquire.backend.error.InvalidValueException;
 import pro.mir0n.esquire.backend.jpa.EsqEntityJpa;
+import pro.mir0n.esquire.backend.storage.EsqEntityDictionaryStorage;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class EntityFieldUtilsTest {
 
@@ -46,12 +52,12 @@ class EntityFieldUtilsTest {
     @DisplayName("enforceDefaults: non-nullable field, null on entity -> default applied")
     void enforceDefaults_nonNullable_nullOnEntity_appliesDefault() {
         layer.getFields().add(field("status", "N", "O"));
-        SampleJpa acct = new SampleJpa();
-        acct.setStatus(null);
+        SampleJpa asset = new SampleJpa();
+        asset.setStatus(null);
 
-        EntityFieldUtils.enforceDefaults(layer, acct);
+        EntityFieldUtils.enforceDefaults(layer, asset);
 
-        assertThat(acct.getStatus()).isEqualTo("O");
+        assertThat(asset.getStatus()).isEqualTo("O");
     }
 
     // ---- enforceDefaults: non-nullable field, already set -> not overwritten ----
@@ -60,12 +66,12 @@ class EntityFieldUtilsTest {
     @DisplayName("enforceDefaults: non-nullable field, already set -> not overwritten")
     void enforceDefaults_nonNullable_alreadySet_doesNotOverwrite() {
         layer.getFields().add(field("status", "N", "O"));
-        SampleJpa acct = new SampleJpa();
-        acct.setStatus("C");
+        SampleJpa asset = new SampleJpa();
+        asset.setStatus("C");
 
-        EntityFieldUtils.enforceDefaults(layer, acct);
+        EntityFieldUtils.enforceDefaults(layer, asset);
 
-        assertThat(acct.getStatus()).isEqualTo("C");
+        assertThat(asset.getStatus()).isEqualTo("C");
     }
 
     // ---- enforceDefaults: nullable field, null on entity -> not touched ----
@@ -74,12 +80,12 @@ class EntityFieldUtilsTest {
     @DisplayName("enforceDefaults: nullable field, null on entity -> not touched")
     void enforceDefaults_nullable_nullOnEntity_doesNotApply() {
         layer.getFields().add(field("ccy", "Y", "USD"));
-        SampleJpa acct = new SampleJpa();
-        acct.setCcy(null);
+        SampleJpa asset = new SampleJpa();
+        asset.setCcy(null);
 
-        EntityFieldUtils.enforceDefaults(layer, acct);
+        EntityFieldUtils.enforceDefaults(layer, asset);
 
-        assertThat(acct.getCcy()).isNull();
+        assertThat(asset.getCcy()).isNull();
     }
 
     // ---- enforceDefaults: non-nullable, no defaultValue -> not touched ----
@@ -88,12 +94,12 @@ class EntityFieldUtilsTest {
     @DisplayName("enforceDefaults: non-nullable field with no defaultValue -> not touched")
     void enforceDefaults_nonNullable_noDefault_doesNotApply() {
         layer.getFields().add(field("ccy", "N", null));
-        SampleJpa acct = new SampleJpa();
-        acct.setCcy(null);
+        SampleJpa asset = new SampleJpa();
+        asset.setCcy(null);
 
-        EntityFieldUtils.enforceDefaults(layer, acct);
+        EntityFieldUtils.enforceDefaults(layer, asset);
 
-        assertThat(acct.getCcy()).isNull();
+        assertThat(asset.getCcy()).isNull();
     }
 
     // ---- enforceDefaults: null layer -> no exception ----
@@ -101,8 +107,8 @@ class EntityFieldUtilsTest {
     @Test
     @DisplayName("enforceDefaults: null layer -> no exception")
     void enforceDefaults_nullLayer_noException() {
-        SampleJpa acct = new SampleJpa();
-        assertThatCode(() -> EntityFieldUtils.enforceDefaults(null, acct)).doesNotThrowAnyException();
+        SampleJpa asset = new SampleJpa();
+        assertThatCode(() -> EntityFieldUtils.enforceDefaults(null, asset)).doesNotThrowAnyException();
     }
 
     // ---- enforceDefaults: null entity -> no exception ----
@@ -120,7 +126,57 @@ class EntityFieldUtilsTest {
     @DisplayName("enforceDefaults: unknown field name on entity -> silently skipped")
     void enforceDefaults_unknownField_silentlySkipped() {
         layer.getFields().add(field("nonExistentField", "N", "X"));
-        SampleJpa acct = new SampleJpa();
-        assertThatCode(() -> EntityFieldUtils.enforceDefaults(layer, acct)).doesNotThrowAnyException();
+        SampleJpa asset = new SampleJpa();
+        assertThatCode(() -> EntityFieldUtils.enforceDefaults(layer, asset)).doesNotThrowAnyException();
+    }
+
+    // ---- requireFields: a create without a required field ----
+
+    private static final int KIND = 9060;
+
+    private void dictionary(EsqEntityField field, Integer readwrite) {
+        field.setType("string");
+        field.setLabel("Price");
+        field.setReadwrite(readwrite);
+        layer.getFields().add(field);
+        EsqEntityDictionary dict = new EsqEntityDictionary();
+        dict.setKind(KIND);
+        dict.getLayers().add(layer);
+        EsqEntityDictionaryStorage.getInstance().init(dict);
+    }
+
+    @Test
+    @DisplayName("requireFields: a required field that is not sent -> InvalidValueException, value is required")
+    void requireFields_missing_throws() {
+        dictionary(field("price", "N", null), 3);
+
+        assertThatThrownBy(() -> EntityFieldUtils.requireFields(KIND, new HashMap<>(), 0))
+                .isInstanceOf(InvalidValueException.class).hasMessageContaining("value is required");
+        assertThatThrownBy(() -> EntityFieldUtils.requireFields(KIND, null, 0))
+                .isInstanceOf(InvalidValueException.class);
+    }
+
+    @Test
+    @DisplayName("requireFields: a required field that is sent -> passes")
+    void requireFields_sent_passes() {
+        dictionary(field("price", "N", null), 3);
+
+        assertThatCode(() -> EntityFieldUtils.requireFields(KIND, Map.of("price", 5), 0)).doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("requireFields: a default, an optional or a read-only field is not asked for")
+    void requireFields_notRequired_passes() {
+        dictionary(field("status", "N", "O"), 3);
+        dictionary(field("desc", "Y", null), 3);
+        dictionary(field("balance", "N", null), 1);
+
+        assertThatCode(() -> EntityFieldUtils.requireFields(KIND, new HashMap<>(), 0)).doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("requireFields: a kind without a dictionary -> passes")
+    void requireFields_noDictionary_passes() {
+        assertThatCode(() -> EntityFieldUtils.requireFields(9999, new HashMap<>(), 0)).doesNotThrowAnyException();
     }
 }

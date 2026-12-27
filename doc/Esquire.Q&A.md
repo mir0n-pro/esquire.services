@@ -21,18 +21,46 @@
 
 **And [a bad configuration stops; a bad message is recorded](#a-bad-configuration-stops-a-bad-message-is-recorded)** -- one rule that decides what a failure does.
 
-Design questions grouped by context. Each group collects the "this *sounds like* a defect -- here is why it is a deliberate choice (or a non-issue in the actual usage model)" entries for one area of the framework.
+Design questions grouped by context. Each group collects the "this *sounds like* a defect -- here is why it is a deliberate choice (or a non-issue in the actual usage model)" entries for one area of the framework. Each question has its own link below.
 
 1. [Entity model and lifecycle](#entity-model-and-lifecycle) -- How entities are edited, identified, and deleted -- and why the usual version-column / cascade prescriptions do not apply.
+   - [Q1. No optimistic locking on entity edits](#q1-no-optimistic-locking-on-entity-edits)
+   - [Q2. The entity id has room for 1000 ids per millisecond](#q2-the-entity-id-has-room-for-1000-ids-per-millisecond)
+   - [Q3. A delete does not check for children first](#q3-a-delete-does-not-check-for-children-first)
 2. [Move ordering and the bizTree cache](#move-ordering-and-the-biztree-cache) -- Re-parenting a subtree (moving a branch to a new parent), the order events apply in, and the recoverable Taijitu cache that backs it up.
+   - [Q1. A create that races a move](#q1-a-create-that-races-a-move)
+   - [Q2. What keeps the order of events up to the bizTree cache](#q2-what-keeps-the-order-of-events-up-to-the-biztree-cache)
+   - [Q3. A failed event is logged and the batch still commits](#q3-a-failed-event-is-logged-and-the-batch-still-commits)
+   - [Q4. Every move locks the same row](#q4-every-move-locks-the-same-row)
 3. [Messaging bus](#messaging-bus) -- how ESQUIRE uses the x-rod bus: delivery guarantees on its channels and rod identity in its deployment. (Generic bus-framework Q&A: `Herald.MessagingBus.Q&A.md`.)
+   - [Q1. A message is acknowledged before it is applied](#q1-a-message-is-acknowledged-before-it-is-applied)
+   - [Q2. Nothing checks that request-reply rod ids are unique](#q2-nothing-checks-that-request-reply-rod-ids-are-unique)
 4. [Audit trail](#audit-trail) -- How the *_log audit is keyed so a redelivered message still makes one row (idempotency), and what audit is on at deploy time.
+   - [Q1. Can a client hide an edit by reusing a correlation id](#q1-can-a-client-hide-an-edit-by-reusing-a-correlation-id)
+   - [Q2. Audit is off on OKE](#q2-audit-is-off-on-oke)
 5. [Security and authentication](#security-and-authentication) -- Token format and the trusted-perimeter model, onboarding credentials, and CORS.
+   - [Q1. Access tokens are signed, not encrypted](#q1-access-tokens-are-signed-not-encrypted)
+   - [Q2. Every new Keycloak user gets the same first password](#q2-every-new-keycloak-user-gets-the-same-first-password)
+   - [Q3. The services do not verify the token](#q3-the-services-do-not-verify-the-token)
+   - [Q4. CORS allows any origin in each service](#q4-cors-allows-any-origin-in-each-service)
+   - [Q5. The role name and kind come from the request](#q5-the-role-name-and-kind-come-from-the-request)
+   - [Q6. The Grafana boards have no login](#q6-the-grafana-boards-have-no-login)
+   - [Q7. The repository carries working client secrets](#q7-the-repository-carries-working-client-secrets)
+   - [Q8. A save answers 200 before Keycloak is updated](#q8-a-save-answers-200-before-keycloak-is-updated)
+   - [Q9. The realm file carries the realm keys and password hashes](#q9-the-realm-file-carries-the-realm-keys-and-password-hashes)
 6. [Accounting (the pacMan demonstration domain)](#accounting-the-pacman-demonstration-domain) -- What the demonstration accounting service deliberately simplifies, and where the line to a production ledger is.
+   - [Q1. Can a repeated request post the money twice](#q1-can-a-repeated-request-post-the-money-twice)
+   - [Q2. A transfer is two database transactions](#q2-a-transfer-is-two-database-transactions)
+   - [Q3. What "demonstration domain" means](#q3-what-demonstration-domain-means)
 7. [Database schema and migrations](#database-schema-and-migrations) -- The seed-plus-idempotent-forward-patch model, and why no migration tool is imposed on adopters.
+   - [Q1. No schema migration tool](#q1-no-schema-migration-tool)
 8. [Frontend and UI](#frontend-and-ui) -- The UI library's deliberately fixed look, and the Explorer's status as a reference example rather than a product.
+   - [Q1. The UI library has fixed colors](#q1-the-ui-library-has-fixed-colors)
+   - [Q2. What the Explorer leaves out of a production app](#q2-what-the-explorer-leaves-out-of-a-production-app)
 9. [Testing and QA](#testing-and-qa) -- Why shared types + shared constants + e2e are the effective contract at this scale.
+   - [Q1. No API contract tests](#q1-no-api-contract-tests)
 10. [Deployment shapes and naming](#deployment-shapes-and-naming) -- Why the same service answers to two workload names across the classic and compact shapes, and what has to know about it.
+    - [Q1. One service has two workload names](#q1-one-service-has-two-workload-names)
 
 ---
 
@@ -103,7 +131,9 @@ it is. A setting cannot be worked around; a message can be skipped.
 
 *How entities are edited, identified, and deleted -- and why the usual version-column / cascade prescriptions do not apply.*
 
-**Q1. There is no optimistic locking (a version check that rejects a save when the row changed since it was read) on
+### Q1. No optimistic locking on entity edits
+
+**There is no optimistic locking (a version check that rejects a save when the row changed since it was read) on
 entity edits -- no version column / ETag / `If-Match` on `ESQ_ORG` / `ESQ_USER` / `ESQ_ACCOUNT`. Two edits of the
 same entity at the same time look like a lost update: the first writer's change is silently overwritten, with no
 `409` conflict returned.**
@@ -133,7 +163,9 @@ entity field edit, so there is no lost-update case for balances either.
 
 ---
 
-**Q2. The entity-id generator (`EntityIdGenerator`) packs a per-millisecond sequence into just 3 decimal digits, so
+### Q2. The entity id has room for 1000 ids per millisecond
+
+**The entity-id generator (`EntityIdGenerator`) packs a per-millisecond sequence into just 3 decimal digits, so
 it can mint at most 1000 ids per millisecond per instance. Above that the sequence wraps and two ids collide --
 isn't that a latent duplicate-PK (primary-key) bug?**
 
@@ -170,7 +202,9 @@ non-negative so an `AtomicInteger` wrap after 2^31 mints cannot borrow into the 
 
 ---
 
-**Q3. When you delete an org or a user, the service does not first check whether it still has children (sub-orgs,
+### Q3. A delete does not check for children first
+
+**When you delete an org or a user, the service does not first check whether it still has children (sub-orgs,
 users, accounts), and the cache delete is not recursive. Doesn't that risk orphaning the children or leaving the
 tree inconsistent?**
 
@@ -202,7 +236,9 @@ provides the safe minimum (the foreign key) rather than baking one deletion poli
 
 *Re-parenting a subtree (moving a branch to a new parent), the order events apply in, and the recoverable Taijitu cache that backs it up.*
 
-**Q1. A CREATE that races a MOVE checks `inMove()` only AFTER it has inserted and broadcast. If the move finishes
+### Q1. A create that races a move
+
+**A CREATE that races a MOVE checks `inMove()` only AFTER it has inserted and broadcast. If the move finishes
 before that check, the create gets no reconcile and its path is left stale -- doesn't the bizTree night-watch heal
 it anyway?**
 
@@ -229,7 +265,9 @@ and only ever extends the window, never cuts it short.
 
 ---
 
-**Q2. The entity-broadcast bus sets `concurrency: 1` (one in-order consumer). What keeps that order all the way
+### Q2. What keeps the order of events up to the bizTree cache
+
+**The entity-broadcast bus sets `concurrency: 1` (one in-order consumer). What keeps that order all the way
 into bizTree's cache, and what happens if two events for the SAME entity arrive close together?**
 
 A. The order is kept by design at every step, and the change number guards whatever the order cannot cover.
@@ -262,7 +300,9 @@ number covering redelivery and the night watch covering the rest. That is why pe
 needed.
 ---
 
-**Q3. In bizTree's cache-apply path, `MessageHandlerHub.dispatch` catches a handler exception, logs it, and
+### Q3. A failed event is logged and the batch still commits
+
+**In bizTree's cache-apply path, `MessageHandlerHub.dispatch` catches a handler exception, logs it, and
 returns -- so the event-batch still COMMITS with that one event not applied, instead of rolling back. Why swallow
 the exception instead of handling the failure?**
 
@@ -290,7 +330,9 @@ single, already-built safety net.
 
 ---
 
-**Q4. A move (re-parenting a subtree) starts by locking a single sentinel row -- `SELECT ep_pk FROM esq_entity_path
+### Q4. Every move locks the same row
+
+**A move (re-parenting a subtree) starts by locking a single sentinel row -- `SELECT ep_pk FROM esq_entity_path
 WHERE ep_pk = 1 FOR UPDATE` -- which serializes EVERY move across all instances, even two moves in unrelated
 subtrees. Isn't that a bottleneck? Shouldn't it lock only the affected subtree?**
 
@@ -312,7 +354,9 @@ and nothing needs them to.
 These are questions about Esquire's USE of the bus; questions about the generic bus subframework itself (config
 resolution, subscriptions, the envelope, catalog validation) live in `Herald.MessagingBus.Q&A.md`.*
 
-**Q1. The bus consumers run `AUTO_ACKNOWLEDGE` (each message is acknowledged to the broker the moment it is
+### Q1. A message is acknowledged before it is applied
+
+**The bus consumers run `AUTO_ACKNOWLEDGE` (each message is acknowledged to the broker the moment it is
 received) with a catch-and-log listener -- so a failed DB apply is still acked and LOST (no nack / redelivery /
 dead-letter queue, DLQ). And the audit `INSERT .. ON CONFLICT DO NOTHING` has no explicit conflict target, so it
 silently depends on a unique index existing on every `*_log` table.**
@@ -359,7 +403,9 @@ the dedup overlay apply together -- each write produces a distinct key, so nothi
 
 ---
 
-**Q2. R&R rod-id uniqueness is unenforced -- rod-id defaults to `<app>.<instanceNo>` and there is no runtime check
+### Q2. Nothing checks that request-reply rod ids are unique
+
+**R&R rod-id uniqueness is unenforced -- rod-id defaults to `<app>.<instanceNo>` and there is no runtime check
 that two rods don't share an id. A plain Deployment gives every replica `<app>.0`, so replicas would share the
 reply selector and steal each other's replies.**
 
@@ -382,7 +428,9 @@ tracked in `Herald.MessagingBus.ContinuingDev.md`.)
 
 *How the *_log audit is keyed so a redelivered message still makes just one row (idempotency), and what audit is turned on at deploy time.*
 
-**Q1. The audit log dedups with `INSERT .. ON CONFLICT DO NOTHING`. Since the correlationId can be supplied by
+### Q1. Can a client hide an edit by reusing a correlation id
+
+**The audit log dedups with `INSERT .. ON CONFLICT DO NOTHING`. Since the correlationId can be supplied by
 the client, could a client reuse one across two real edits of the same entity and make the audit drop the second
 record -- hiding their own change history?**
 
@@ -412,7 +460,9 @@ keeps.
 
 ---
 
-**Q2. On OKE the services run with audit turned OFF (`audit-off` bus, no auKeep pod), yet the deploy notes say
+### Q2. Audit is off on OKE
+
+**On OKE the services run with audit turned OFF (`audit-off` bus, no auKeep pod), yet the deploy notes say
 "OKE audits via DB triggers." Nothing actually applies those triggers -- so does OKE audit anything at all?**
 
 A. No -- and that is a deliberate choice for the free-tier demo, not a defect. OKE runs with NO audit by design:
@@ -439,7 +489,9 @@ So "no audit on OKE" is the deliberate free-tier setup; the DB-trigger overlay s
 
 *Token format and the trusted-perimeter model (validate once at the edge, trust inside), onboarding credentials, and CORS (cross-origin browser calls).*
 
-**Q1. Access tokens are signed JWTs (JWS), not encrypted (JWE) -- so any holder can read them. Isn't a readable
+### Q1. Access tokens are signed, not encrypted
+
+**Access tokens are signed JWTs (JWS), not encrypted (JWE) -- so any holder can read them. Isn't a readable
 token a security weakness?**
 
 A. No -- because the token carries nothing a reader can use to learn a caller's position or rights. The patterns
@@ -468,7 +520,9 @@ So the token is a readable signed JWT by design, and readable is harmless becaus
 
 ---
 
-**Q2. Every interactive user that kcMaster creates in Keycloak gets the SAME hardcoded temporary password
+### Q2. Every new Keycloak user gets the same first password
+
+**Every interactive user that kcMaster creates in Keycloak gets the SAME hardcoded temporary password
 (`"changeit"`), enabled immediately, with only a "must change password" flag. Anyone who knows a not-yet-onboarded
 user's `loginId` can log in with `"changeit"` and take the account over before the owner's first login -- isn't
 that an account-takeover hole?**
@@ -497,7 +551,9 @@ So it is the framework/demo connect flow by design; hardened onboarding is the a
 
 ---
 
-**Q3. The individual services do NOT verify the token they receive -- `JwtService.extractAllClaims` base64-decodes
+### Q3. The services do not verify the token
+
+**The individual services do NOT verify the token they receive -- `JwtService.extractAllClaims` base64-decodes
 and JSON-parses the JWT payload with the signature check commented out, and the per-service filter checks only that
 the claims are PRESENT (it never checks the signature or the expiry). So a request that reaches a service directly
 with a hand-crafted, unsigned, or expired token and the right `X-Esq-*` headers is accepted. Isn't that a hole?**
@@ -528,7 +584,9 @@ inside); it is not a missing check.
 
 ---
 
-**Q4. Each service's CORS allows ANY origin (`addAllowedOriginPattern("*")`, all methods, all headers). Isn't an
+### Q4. CORS allows any origin in each service
+
+**Each service's CORS allows ANY origin (`addAllowedOriginPattern("*")`, all methods, all headers). Isn't an
 any-origin CORS policy a hole?**
 
 A. No -- it is the SAFE wildcard combination: any origin, but WITHOUT credentials. The dangerous pattern is
@@ -553,7 +611,9 @@ behind the perimeter); the strict origin list lives where it matters, at the gat
 
 ---
 
-**Q5. Assigning a user to a role takes the role's `id`, `kind` and `name` from the request body. keySmith writes
+### Q5. The role name and kind come from the request
+
+**Assigning a user to a role takes the role's `id`, `kind` and `name` from the request body. keySmith writes
 the membership row from the `id`, but the save's answer (its permission list) and the "one administrative role"
 check read the `name` and `kind` as sent. So one request could name one role by `id` and another by `name`. Why is
 the role not resolved from the id?**
@@ -581,7 +641,9 @@ tool's requirement rather than bolted onto the current path.
 
 ---
 
-**Q6. The Grafana boards have no login -- the chart sets anonymous access with the Admin role, and the
+### Q6. The Grafana boards have no login
+
+**The Grafana boards have no login -- the chart sets anonymous access with the Admin role, and the
 administrator credentials are `admin` / `admin`. Isn't that a hole?**
 
 A. Three things are being asked at once, and they have different answers.
@@ -617,7 +679,9 @@ public route is gone, because on a cloud target the port isolation the first ans
 
 ---
 
-**Q7. The repository is public and it carries working credentials -- the `esq-kcMaster` client secret sits in
+### Q7. The repository carries working client secrets
+
+**The repository is public and it carries working credentials -- the `esq-kcMaster` client secret sits in
 `keycloak/import/esquire.json`, and `deploy-oke.sh` falls back to the same literal for the OKE deployment. Isn't
 a published secret for a realm-admin service account a hole?**
 
@@ -626,7 +690,7 @@ A. It is a published DEVELOPMENT credential, and that is the deliberate posture 
 1. **What esquire.mir0n.pro is.** A demonstration of the framework, running demonstration data -- the seeded
    Test-House tree, no real people and no real money. It exists to be looked at. The credentials that bring it
    up are part of what is being shown, the same way the realm import, the seed and the `changeit` first password
-   are (section 5 Q2).
+   are ([section 5 Q2](#q2-every-new-keycloak-user-gets-the-same-first-password)).
 
 2. **Every one of them is an override, not a constant.** `deploy-oke.sh` reads `MIR0N_PWD`, `BFF_KC_SECRET`,
    `BFF_SESSION_SECRET` and `KCMASTER_ADMIN_SECRET` from the environment, and the deploy workflow passes all four
@@ -656,7 +720,9 @@ bite a real deployment -- an empty secret silently falling back -- is named here
 
 ---
 
-**Q8. keySmith answers 200 as soon as the row is committed, and the KeyCloak side is pushed afterwards over a
+### Q8. A save answers 200 before Keycloak is updated
+
+**keySmith answers 200 as soon as the row is committed, and the KeyCloak side is pushed afterwards over a
 queue that can refuse or be shut down. So the database can say a user is connected while KeyCloak has no such
 user, and the caller was told everything succeeded. Where is that caught?**
 
@@ -685,11 +751,49 @@ the caller wait for the identity provider would put an external system inside th
 boundary, which is what the asynchronous design exists to avoid.
 
 ---
+
+### Q9. The realm file carries the realm keys and password hashes
+
+**The realm file in the public repository also holds the private keys of the `esquire` realm and the password
+hashes of its users. Isn't it better to remove them from the file?**
+
+A. Esquire delivers a demonstration setup only, and for a demonstration realm, hiding them protects nothing that
+matters. For a production use of Esquire, the recommendation is to renew all of them.
+
+1. **What the file is.** `keycloak/import/esquire.json` is an export of the `esquire` realm: its clients, its
+   demonstration users, and its keys. With it, a fresh clone comes up in one command and the seeded users can sign
+   in. The data behind that realm is demonstration data ([Q7](#q7-the-repository-carries-working-client-secrets)). The price is known: whoever has the signing key can
+   sign a token for any user of this realm, on every deployment that imported the file as it is.
+
+2. **What the file does not hold.** It has nothing of Keycloak's main realm, `master`. Keycloak creates `master` at
+   its first start, with the administrator name and password of your installation, and generates new keys for it.
+   These are never in the repository. The administrator password in the local compose files is a development one.
+
+3. **The `esquire` clients cannot reach `master`.** Only one client of the realm has administrator rights,
+   `esq-kcMaster`, and they are the rights of the `esquire` realm itself: kcMaster creates and updates the users
+   there. Tested with the published secrets: `esq-kcMaster` and `esq-hauberk` get 403 when they read or change
+   `master`, read its users, clients or keys, or create a new realm. So the published file opens the demonstration
+   realm, and not the Keycloak server.
+
+4. **The recommendation for a production use: renew everything the file brings.** The production setup is yours, and
+   so is its realm. The simplest moment is before the first start, in your own copy of the file:
+   - **The keys**: remove the four `org.keycloak.keys.KeyProvider` components. Keycloak then generates new keys when
+     it imports the realm.
+   - **The client secrets**: set new ones for `esq-angular` and `esq-kcMaster`, and give the same values to the
+     deployment ([Q7](#q7-the-repository-carries-working-client-secrets)). Remove `esq-hauberk`: only the load tests and the e2e tests use it.
+   - **The users**: remove the demonstration users, or give them new passwords.
+
+   A realm that is already running does not read the file again. Renew the same things in the Keycloak administration
+   console: add new keys and remove the old ones, and regenerate the client secrets. All users then sign in again.
+
+---
 ## Accounting (the pacMan demonstration domain)
 
 *What the demonstration accounting service deliberately simplifies, and where the line to a production ledger is.*
 
-**Q1. Transaction idempotency (a retry must not post the money twice) -- `AcctTransactionProcessorSingle.generateTransId()`
+### Q1. Can a repeated request post the money twice
+
+**Transaction idempotency (a retry must not post the money twice) -- `AcctTransactionProcessorSingle.generateTransId()`
 mints a fresh `UUID.randomUUID()` per call, so a retried / timed-out transaction POST would insert a SECOND
 transaction and move the balance again. There is no client idempotency key, no dedup window, no 409 on duplicate.**
 
@@ -716,7 +820,9 @@ that dedup cheaply, on the key that is then guaranteed present, if a real duplic
 
 ---
 
-**Q2. A money transfer runs the debit (take from the source) and the credit (give to the target) as two SEPARATE
+### Q2. A transfer is two database transactions
+
+**A money transfer runs the debit (take from the source) and the credit (give to the target) as two SEPARATE
 database transactions, not one. The debit is already committed before the credit runs -- so if the credit failed,
 the source would be short and the target would never get the money. Why isn't a transfer one all-or-nothing
 transaction?**
@@ -760,7 +866,9 @@ hidden.)
 
 ---
 
-**Q3. Accounting (the pacMan service) is called Esquire's "demonstration" domain. What does that mean in practice --
+### Q3. What "demonstration domain" means
+
+**Accounting (the pacMan service) is called Esquire's "demonstration" domain. What does that mean in practice --
 what is deliberately simplified, and where is the line?**
 
 A. Accounting exists to DEMONSTRATE the framework -- entities, permissions, the messaging bus, audit -- with a
@@ -792,7 +900,9 @@ as the demonstration needs. The deliberate simplifications, each stated plainly:
 
 *The seed-plus-idempotent-forward-patch model, and why no migration tool is imposed on adopters.*
 
-**Q1. There is no schema migration tooling (Flyway / Liquibase). db.seed manages schema with hand-written
+### Q1. No schema migration tool
+
+**There is no schema migration tooling (Flyway / Liquibase). db.seed manages schema with hand-written
 `patch/v*/forward.sql` files -- ordering, rollback, and "which patches ran" are manual. Shouldn't the framework
 enforce a migration tool?**
 
@@ -825,7 +935,9 @@ adopter's choice layered on top of it.
 
 *The UI library's deliberately fixed look, and the Explorer's status as a reference example rather than a product.*
 
-**Q1. The UI library hardcodes its colors (the Windows-beveled palette -- `#ccc`, `#f0f0f0`, ... repeated across
+### Q1. The UI library has fixed colors
+
+**The UI library hardcodes its colors (the Windows-beveled palette -- `#ccc`, `#f0f0f0`, ... repeated across
 the SCSS) with no CSS custom properties, no theme file, and no dark-mode path. Shouldn't there be a theming layer
 so the look can be customized?**
 
@@ -845,7 +957,9 @@ does not owe a theming API it was never meant to provide.
 
 ---
 
-**Q2. The frontend (Esquire Explorer) has gaps a production app would close -- raw `console.*` instead of
+### Q2. What the Explorer leaves out of a production app
+
+**The frontend (Esquire Explorer) has gaps a production app would close -- raw `console.*` instead of
 structured / shippable logging, no global Angular `ErrorHandler` for unhandled exceptions, no theming layer.
 Shouldn't the framework harden these?**
 
@@ -877,7 +991,9 @@ adopter's app built on `esquire.ui.lib`).
 
 *Why shared types + shared constants + e2e are the effective contract at this scale.*
 
-**Q1. There are no API contract tests -- neither the REST (gateway-routed) nor the messaging (bus) interfaces have
+### Q1. No API contract tests
+
+**There are no API contract tests -- neither the REST (gateway-routed) nor the messaging (bus) interfaces have
 Pact / Spring Cloud Contract tests. A field renamed in one service's DTO (data transfer object -- the shape of a
 request / response) could silently break a consumer, and drift is caught only by the (late) e2e tests. Shouldn't
 the framework add contract tests?**
@@ -911,7 +1027,9 @@ is a scale-dependent add, not a gap.
 
 *Why the same service answers to two different workload names, and what has to know about it.*
 
-**Q1. On the classic profile a workload is `esquire-aukeep-aukeep`; on compact the same service is
+### Q1. One service has two workload names
+
+**On the classic profile a workload is `esquire-aukeep-aukeep`; on compact the same service is
 `esquire-aukeep`. Why two namings, and is that not asking for trouble?**
 
 A. It falls out of the charts, and it is stable -- what needs care is anything that addresses a workload BY NAME.

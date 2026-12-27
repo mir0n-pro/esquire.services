@@ -1,6 +1,112 @@
 Esquire Frameworks(tm) 2.0
 Esquire services
 
+v2.0.6-2612.2621  v2.0.6 -- finalization: the docs describe the framework, the domain, and the release in two repositories
+    :Config:      the database image pin moves to v2.0.6-2612.2621, the seed without the flags of the entity types
+    :Doc:         Esquire.DevProcess.md
+                  Esquire.DevSetup.md
+                  Esquire.GitHubActions.md
+                  Esquire.Messaging.md
+                  Esquire.ObservabilityStack.md
+                  Esquire.TestingStack.md
+                  install/Docker.md
+                  install/LocalK8s.md
+                  v2.0.x.Goals.md
+                  v2.0.x.Planning.md
+
+v2.0.6-2612.2620  v2.0.6 -- T6: a release tag publishes the images and the jars
+    :Config:      a pushed v2.* tag publishes the images to GHCR and the jars to GitHub Packages
+    :Config:      jar-publish.bat removes the version from GitHub Packages when it is already there, then publishes it
+    :Doc:         Esquire.Q&A.md,
+                  Esquire.DevProcess.md
+
+v2.0.6-2612.2613  v2.0.6 -- T5: the trace links of the gateway timer, the night-watch digest of the tree
+    :Fix:         the gateway timer has its trace links in Grafana
+    :Fix:         the night watch of the tree does not take a new account balance for a difference
+    :Fix:         the night watch of the tree does not take the folders of a new organization for a difference
+    :Doc:         Esquire.BizTree.md,
+                  Esquire.ContinuingDev.md
+    Components:   common,
+                  bizTree,
+                  gateway,
+                  gateWard
+
+v2.0.6-2612.2420  v2.0.6 -- T5: a domain brings its tree folders, ids and queries; the guide
+    :Feature:     the tree folders of an organization, with their names and descriptions, come from the kinds file
+    :Feature:     a domain can make the ids of all new entities
+    :Fix:         a create without a required field is refused
+    :Fix:         the tree sends the entity id as a string, like all other ids
+    :Config:      enyMan, bizTree, keySmith, mesnie and gateWard read their own query files from the folder in
+                  esquire.native.queries
+    :Doc:         Esquire.DomainCustomization.md,
+                  DatabaseDictionary.md,
+                  EntityDictionary.md,
+                  Esquire.Messaging.md,
+                  Esquire.DevSetup.md,
+                  Esquire.Auth.md,
+                  Esquire.BizTree.md,
+                  Esquire.AuditLoggingStack.md,
+                  Esquire.Haubergeon.md,
+                  Esquire.TestingStack.md,
+                  Esquire.ObservabilityStack.Logging.md,
+                  services.configuring.md
+    Components:   common,
+                  bizTree,
+                  enyMan,
+                  keySmith,
+                  mesnie,
+                  gateWard,
+                  hauberk
+
+v2.0.6-2612.1915  v2.0.6 -- T4: the native code, the hauberk and the test scripts free of the domain
+    :Refactoring: the API documentation of the tree reads and of the kinds names no domain
+    :Config:      the hauberk runs the native routines only; the account and socket routines stay in
+                  esquire.pacman's hauberk; the standard super-load is 136 users (read, update, create, move)
+    :Config:      health-smoke, audit-smoke and the o11y checks drive the native services only; audit-smoke counts
+                  four log tables
+    :Config:      config-parity moved to esquire.pacman
+    Components:   common,
+                  bizTree,
+                  enyMan,
+                  hauberk,
+                  test
+
+v2.0.6-2612.1722  v2.0.6 -- T3: the native images and jars published for a domain to build on
+    :Config:      the native service images are named esquire.<svc>-mock on compose, compose-compact, k8s and
+                  k8s-compact
+    :Feature:     ghcr-publish.bat publishes the eight native images, postgres, activemq and keycloak to GHCR,
+                  tagged with the version and the release stamp
+    :Config:      a CI workflow builds and tests every push; a publish workflow, run by hand, puts the parent pom
+                  and common on GitHub Packages and the images on GHCR
+    :Doc:         Esquire.DomainCustomization.md
+
+v2.0.6-2612.1623  v2.0.6 -- T1: the domain out of esquire.services; the services run the mock
+    :Refactoring: the demonstration domain (pacMan, paacMan, blinkyPostern, blinky) moved to its own repository,
+                  esquire.pacman; esquire.services no longer builds it
+    :Feature:     a domain library brings its own kinds, dictionaries and service settings (META-INF/domain); without
+                  one, the services read the native ones
+    :Feature:     a service loads the jars in its library folder (LOADER_PATH) at start
+    :Config:      the services run the mock: no biz module, the mock queries; the gateways send the biz routes to the
+                  biz bus, and the account route is gone
+    :Config:      the native kinds and dictionaries only: no account kinds, no Accounts tab, no Acct permission column
+    :Config:      compose, compose-compact, k8s and k8s-compact deploy the native services only; the domain's charts
+                  and values and the socket TLS overlays are gone
+    :Config:      the OCI deployments and the hauberk OKE files moved to esquire.pacman
+    :Config:      the AWS deployments, the AWS tests and the GitHub workflows are out of esquire.services
+    :Config:      the o11y boards and their generators draw the native services only; the o11y test scripts check
+                  the native signals only; the JaCoCo index lists the native modules only
+    :Doc:         v2.0.x.Planning.md
+    Components:   common,
+                  auKeep,
+                  bizTree,
+                  enyMan,
+                  gateway,
+                  gateWard,
+                  kcMaster,
+                  keySmith,
+                  mesnie,
+                  test
+
 v2.0.5-2612.1522  v2.0.5 -- finalization: the docs describe the domain out of the framework
     :Doc:         Esquire.ContinuingDev.md
                   Esquire.TestingStack.md

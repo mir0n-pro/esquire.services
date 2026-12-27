@@ -18,6 +18,8 @@
 #                   take an optional evaluation time
 # 11/29/2026 mir0n  v2.0.4 -- esq_postern_commands_total, esq_postern_outer_seconds, esq_postern_inner_seconds and
 #                   esq_postern_sockets in the conditional meters; blinkypostern in the conditional trace nodes
+# 12/16/2026 mir0n  v2.0.6 -- the blinkyPostern, esq_biz_acct_* and esq_svc_acct_* meters out of the conditional
+#                   meters; pacman and blinkypostern out of the conditional trace nodes
 """
 Verify the Esquire observability stack is wired end to end, LIVE.
 
@@ -120,19 +122,11 @@ METERS_EXPECTED = [        # present whenever o11y is on and the fleet has serve
                                                   # means -- so EXPECTED, like its inbound sibling.
 ]
 METERS_CONDITIONAL = [     # legitimately EMPTY until the condition happens -- WARN, never FAIL
-    "esq_biz_postern_oauth_total",                # blinkyPostern's claims cache (hit | miss | stale): only a
-                                                  # socket client fires it, and the e2e run has none
-    "esq_postern_commands_total",                 # blinkyPostern's commands, by op + status, and its two
-    "esq_postern_outer_seconds",                  # timers (frame in -> answer out; the bus round trip):
-    "esq_postern_inner_seconds",                  # socket traffic only -- the e2e run has no socket
-    "esq_postern_sockets",                        # the sockets open now: a real 0 while the postern runs, but
-                                                  # absent where it is not deployed (an option on OKE)
-    "esq_biz_move_failed_total", "esq_biz_acct_tx_total", "esq_biz_acct_close_total",
+    "esq_biz_move_failed_total",
     "esq_biz_move_refused_total",                 # the move queue would not take the command (full, or
                                                   # stopped during shutdown). The caller gets 503 and
                                                   # nothing was written -- so empty is the healthy case.
-    "esq_biz_acct_tx_duration_seconds",           # I48: twin of acct_tx_total (CONDITIONAL), was drifting
-    "esq_biz_acct_fx_apply_total", "esq_biz_dict_lookup_total", "esq_biz_tree_rebuild_total",
+    "esq_biz_dict_lookup_total", "esq_biz_tree_rebuild_total",
     "esq_biz_entity_ops_total",                   # a counter of CREATE and DELETE. Reads and saves never touch
                                                   # it, and the driver does neither -- so empty is correct until
                                                   # an e2e (or a create) has run. It reports PROVEN when it has.
@@ -159,8 +153,6 @@ METERS_CONDITIONAL = [     # legitimately EMPTY until the condition happens -- W
     "esq_svc_read_seconds", "esq_svc_save_seconds", "esq_svc_create_seconds", "esq_svc_delete_seconds",
     "esq_svc_move_seconds",
     "esq_svc_key_read_seconds", "esq_svc_key_save_seconds", "esq_svc_key_claims_seconds",
-    "esq_svc_acct_read_seconds", "esq_svc_acct_save_seconds", "esq_svc_acct_delete_seconds",
-    "esq_svc_acct_tx_seconds",
     "esq_async_seconds", "herald_keep_apply_seconds",
 ]
 # Declared, real, and NOT reachable by the config this environment runs -- so "never driven" is the wrong words:
@@ -204,8 +196,7 @@ TRACE_NODES_EXPECTED = [     # on the login+tree-load path -- traced by ANY Esqu
     "gateway", "biztree", "esq-backend",
 ]
 TRACE_NODES_CONDITIONAL = [  # traced only on their own op (a KC sync, a permission write, an audit keep) -> WARN when quiet
-    "enyman", "pacman", "keysmith", "kcmaster", "aukeep",
-    "blinkypostern",         # a span per socket command -- socket traffic only
+    "enyman", "keysmith", "kcmaster", "aukeep",
 ]
 
 # A topology-specific REPLACEMENT (v1.2.13): a trace node is a PROCESS -- the collector rewrites service.name to

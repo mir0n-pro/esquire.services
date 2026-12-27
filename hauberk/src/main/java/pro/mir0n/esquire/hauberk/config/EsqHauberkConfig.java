@@ -16,6 +16,9 @@
  * 11/28/2026 mir0n  v2.0.4 -- POSTERN_SOCKET (postern.socket, optional)
  * 12/11/2026 mir0n  v2.0.5 -- KEY_POSTERN_KEYSTORE, KEY_POSTERN_KEYSTORE_PASSWORD; POSTERN_KEYSTORE (postern.keystore,
  *                   optional)
+ * 12/19/2026 mir0n  v2.0.6 -- POSTERN_SOCKET, KEY_POSTERN_KEYSTORE, KEY_POSTERN_KEYSTORE_PASSWORD, POSTERN_KEYSTORE,
+ *                   PREPARE_ACCOUNTS_PER_CLIENT, MOVE_ACCOUNTS_PER_CLIENT, SUPER_TX_WORKERS and
+ *                   SUPER_READACCT_WORKERS out
  */
 package pro.mir0n.esquire.hauberk.config;
 
@@ -38,37 +41,23 @@ public final class EsqHauberkConfig {
     /** The BFF root -- the browser-tier login path the LoginViaBff chain walks. */
     public static final String BFF_BASE = HauberkConfig.require("bff.base");
 
-    /** The blinkyPostern socket (ws:// or wss://). Optional -- only the socket Simulations open it, so a target
-     *  without a postern needs no value. */
-    public static final String POSTERN_SOCKET = HauberkConfig.optional("postern.socket", "");
-
-    /** The keys of the certificate settings; EsqRunCommand reads them before the run. */
-    public static final String KEY_POSTERN_KEYSTORE = "postern.keystore";
-    public static final String KEY_POSTERN_KEYSTORE_PASSWORD = "postern.keystore.password";
-
-    /** The client certificate keystore (PKCS12) for the socket's certificate sign-in. Optional -- set, Gatling
-     *  presents it (EsqRunCommand hands it over) and the socket sims connect with no token, on wss://. */
-    public static final String POSTERN_KEYSTORE = HauberkConfig.optional(KEY_POSTERN_KEYSTORE, "");
-
     /** enyMan reached DIRECTLY (not via the gateway) -- the R6 HA timeout smoke hits the flag-gated /test hook. */
     public static final String ENYMAN_BASE = HauberkConfig.require("enyman.base");
 
     /**
-     * Playground parent ORG id -- where every hauberk-created office / user / account roots itself. The
+     * Playground parent ORG id -- where every hauberk-created office / user roots itself. The
      * Test Driver access profile has the root path "1.14.", so the hauberk can only create entities
      * under Test House (org 14).
      */
     public static final String PLAYGROUND_PARENT_ID = HauberkConfig.require("playground.parent.id");
 
-    // Prepare-shape knobs allow 0 (e.g. 0 accounts per client = users only).
+    // Prepare-shape knobs allow 0 users per office (offices only).
     public static final int PREPARE_OFFICES_DEPTH       = HauberkConfig.requireInt("prepare.offices.depth");
     public static final int PREPARE_CLIENTS_PER_OFFICE  = HauberkConfig.requireIntMin0("prepare.clients.per.office");
-    public static final int PREPARE_ACCOUNTS_PER_CLIENT = HauberkConfig.requireIntMin0("prepare.accounts.per.client");
 
     // Move-shape: depth must be >=3 (need L1/L2/L3 distinct positions).
     public static final int MOVE_OFFICES_DEPTH       = HauberkConfig.requireIntMin("move.offices.depth", 3);
     public static final int MOVE_CLIENTS_PER_OFFICE  = HauberkConfig.requireInt("move.clients.per.office");
-    public static final int MOVE_ACCOUNTS_PER_CLIENT = HauberkConfig.requireIntMin0("move.accounts.per.client");
 
     // SuperLoad: duration >= 1; workers >= 0 (0 disables that scenario).
     // SuperLoadSimulation enforces "at least one workers > 0" at runtime.
@@ -77,9 +66,7 @@ public final class EsqHauberkConfig {
     public static final int SUPER_UPDATE_WORKERS     = HauberkConfig.requireIntMin0("super.update.workers");
     public static final int SUPER_CREATE_WORKERS     = HauberkConfig.requireIntMin0("super.create.workers");
     public static final int SUPER_MOVE_WORKERS       = HauberkConfig.requireIntMin0("super.move.workers");
-    public static final int SUPER_TX_WORKERS         = HauberkConfig.requireIntMin0("super.tx.workers");
     public static final int SUPER_TREE_WORKERS       = HauberkConfig.requireIntMin0("super.tree.workers");
-    public static final int SUPER_READACCT_WORKERS   = HauberkConfig.requireIntMin0("super.readacct.workers");
     public static final int SUPER_TREESMALL_WORKERS  = HauberkConfig.requireIntMin0("super.treesmall.workers");
     public static final int SUPER_CACHE_WORKERS      = HauberkConfig.requireIntMin0("super.cache.workers");
     public static final int SUPER_CACHESMALL_WORKERS = HauberkConfig.requireIntMin0("super.cachesmall.workers");

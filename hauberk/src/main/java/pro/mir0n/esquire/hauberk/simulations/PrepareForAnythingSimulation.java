@@ -9,6 +9,7 @@
  * 10/13/2026 mir0n  v2.0.0 -- moved into services2/hauberk, the Esquire half of the harness: the
  *                   generic machinery is Armoury's armoury-hauberk, this project is the Esquire
  *                   routines over it
+ * 12/19/2026 mir0n  v2.0.6 -- the accounts per user (prepare.accounts.per.client) out: D offices x N users
  */
 package pro.mir0n.esquire.hauberk.simulations;
 
@@ -23,12 +24,11 @@ import pro.mir0n.esquire.hauberk.chain.*;
 import static io.gatling.javaapi.core.CoreDsl.*;
 
 /**
- * Ad-hoc setup harness with three dimensions:
+ * Ad-hoc setup harness with two dimensions:
  *   prepare.offices.depth       (D) -- nested offices L1->L2->...->Ld
  *   prepare.clients.per.office  (N) -- users per office (every level)
- *   prepare.accounts.per.client (M) -- accounts per user
  *
- * Total accounts per VU = D * N * M. Example "5 : 20 : 2" = 200.
+ * Total users per VU = D * N. Example "5 : 20" = 100.
  *
  * Tree shape (depth=D, parallel VUs):
  *   ROOT
@@ -42,32 +42,27 @@ import static io.gatling.javaapi.core.CoreDsl.*;
  * "w{vu}-l{lvl}"). All VUs find the same L1, then branch into their own
  * chain of sub-offices -- no name collisions in DB or biztree.
  *
- * Each office (including the shared L1) gets N users. Each user gets M
- * accounts. Fat-fill: CreateUser populates every applicable USR + person +
+ * Each office (including the shared L1) gets N users. Fat-fill: CreateUser populates every applicable USR + person +
  * addr + bizaddr field with deterministic strings -- read/update tests
  * downstream can assert against known content.
  *
- * No transactions, no cleanup. Run CleanHouse to scrub afterwards: it walks
+ * No cleanup. Run CleanHouse to scrub afterwards: it walks
  * the natural subtree from L1, which catches every nested level + every
  * worker chain in a single pass.
  */
-@SimulationInfo("Build playground: D nested offices x N users x M accounts (knobs in props)")
+@SimulationInfo("Build playground: D nested offices x N users (knobs in props)")
 public class PrepareForAnythingSimulation extends AEsqSimulation {
 
     private final int depth    = EsqHauberkConfig.PREPARE_OFFICES_DEPTH;
     private final int clients  = EsqHauberkConfig.PREPARE_CLIENTS_PER_OFFICE;
-    private final int accounts = EsqHauberkConfig.PREPARE_ACCOUNTS_PER_CLIENT;
 
     ScenarioBuilder scn = scenario("prepare-for-anything")
             // L1: shared root office; every VU resolves to the same id.
-            .exec(session -> session
-                    .set("officeName", "hauberk-office-smoke")
-                    .set("txAmount",   "100.00"))
+            .exec(session -> session.set("officeName", "hauberk-office-smoke"))
             .exec(EnsureOffice.chain)
-            // Populate L1 with users + accounts (each VU adds its own batch).
+            // Populate L1 with users (each VU adds its own batch).
             .repeat(clients).on(
                 exec(CreateUser.chain)
-                .repeat(accounts).on(exec(CreateAccount.chain))
             )
             // L2..Ld: this VU's private chain of sub-offices.
             // .repeat(N, "i") iterates i = 0 .. N-1; we want layers 2..depth.
@@ -80,7 +75,6 @@ public class PrepareForAnythingSimulation extends AEsqSimulation {
                 .exec(CreateSubOffice.chain)
                 .repeat(clients).on(
                     exec(CreateUser.chain)
-                    .repeat(accounts).on(exec(CreateAccount.chain))
                 )
             );
 

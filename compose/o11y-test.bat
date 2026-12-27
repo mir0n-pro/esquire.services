@@ -34,7 +34,7 @@ set LOKI_URL=http://localhost:3100
 set TEMPO_URL=http://localhost:3200
 set GRAFANA_URL=http://localhost:3009
 set LOKI_JOB=esq-docker
-set SERVICES=gateway,biztree,enyman,pacman,keysmith,kcmaster,aukeep
+set SERVICES=gateway,biztree,enyman,keysmith,kcmaster,aukeep
 
 rem Credentials come from the e2e's .env -- ONE place for the sandbox login, never a literal in a script.
 if exist "..\..\explorer2\e2e-test\.env" (

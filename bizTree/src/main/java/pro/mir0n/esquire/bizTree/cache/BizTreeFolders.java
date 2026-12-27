@@ -9,6 +9,9 @@
  * 12/13/2026 mir0n  v2.0.5 -- created: the org folders that list biz shortcut kinds, read from childKinds in the
  *                   kinds file: all(), folderKindFor(kind), linkKind(kind); a kind with no folder is logged as a
  *                   warning
+ * 12/23/2026 mir0n  v2.0.6 -- the folders that list user kinds come from the kinds file too; foldersOf(orgKind)
+ *                   in place of all(): the root org has the system admins folder only; homeFolderFor(kind): the
+ *                   folder that lists the entity kind itself; no warning for a kind whose parent is an org
  */
 package pro.mir0n.esquire.bizTree.cache;
 
@@ -27,13 +30,14 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * The folders of an org that list shortcuts to biz entities, read once from the kinds file: a folder is a kind below
- * the org kinds, and its childKinds name the shortcut kinds it lists.
+ * The folders of an org, read once from the kinds file: a folder is a kind below the org kinds, and its childKinds name
+ * the user kinds, the biz kinds, or the biz shortcut kinds it lists. Its title and description are the node's.
  */
 @Slf4j
 public class BizTreeFolders {
 
     private final List<EsqObjectKind>   folders      = new ArrayList<>();
+    private final List<EsqObjectKind>   rootFolders  = new ArrayList<>();
     private final Map<Integer, Integer> folderByLink = new HashMap<>();
 
     public BizTreeFolders(IEsqBiz biz) {
@@ -41,20 +45,22 @@ public class BizTreeFolders {
         for (int id = BizTreeConstants.KIND_ORG_MIN; id < BizTreeConstants.KIND_ORG_MAX; id++) {
             EsqObjectKind folder = kinds.get(id);
             if (folder.getChildKinds() != null) {
-                boolean listsBiz = false;
+                boolean listed = false;
                 for (Integer childId : folder.getChildKinds()) {
+                    listed = listed || kinds.get(childId).isUsr();
                     if (isServed(biz, kinds.get(childId))) {
-                        listsBiz = true;
+                        listed = true;
                         //xxx: one shortcut for an entity in an org (its key is org~entity), so the first folder wins
                         folderByLink.putIfAbsent(childId, id);
                     }
                 }
-                if (listsBiz) {
+                if (listed && id != BizTreeConstants.FOLDER_SYS_ADMIN) {
                     folders.add(folder);
-                    log.info("BizTreeFolders: folder {} lists the shortcut kinds {}", id, folder.getChildKinds());
+                    log.info("BizTreeFolders: folder {} lists the kinds {}", id, folder.getChildKinds());
                 }
             }
         }
+        rootFolders.add(kinds.get(BizTreeConstants.FOLDER_SYS_ADMIN));
         warnNoFolder(biz, kinds);
     }
 
@@ -63,7 +69,8 @@ public class BizTreeFolders {
     private void warnNoFolder(IEsqBiz biz, EsqObjectKindStorage kinds) {
         Set<Integer> entityKinds = new TreeSet<>();
         for (EsqObjectKind parent : kinds.getAll()) {
-            if (parent.isEntity() && parent.getChildKinds() != null) {
+            //xxx: under an org the entity sits in the folder itself, so it needs no shortcut
+            if (parent.isEntity() && !parent.isOrg() && parent.getChildKinds() != null) {
                 for (Integer childId : parent.getChildKinds()) {
                     if (isServed(biz, kinds.get(childId))) {
                         entityKinds.add(childId);
@@ -82,12 +89,18 @@ public class BizTreeFolders {
         return kind.inFamily(EsqConstants.FAMILY_BIZ) && biz.ownsFamily(kind.getFamily());
     }
 
-    public List<EsqObjectKind> all() {
-        return folders;
+    /** The folders of an org. The root org has the folder of the system admins only. */
+    public List<EsqObjectKind> foldersOf(int orgKind) {
+        return orgKind > 1 ? folders : rootFolders;
     }
 
     public Integer folderKindFor(int bizKind) {
         return folderByLink.get(linkKind(bizKind));
+    }
+
+    /** The folder an entity of an org sits in: the one that lists the entity kind itself. Null when there is none. */
+    public Integer homeFolderFor(int bizKind) {
+        return folderByLink.get(bizKind);
     }
 
     public static int linkKind(int kind) {

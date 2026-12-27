@@ -1,5 +1,5 @@
 image:
-  repository: esquire.aukeep
+  repository: esquire.aukeep-mock
   # tag is stamped by k8s-rebuild.bat (vMaj.Min.Micro-YYMM.DDHH) and passed via -f values/aukeep.yaml;
   # IfNotPresent + a unique stamp avoids the Docker Desktop containerd ":latest" resolution trap.
   tag: latest

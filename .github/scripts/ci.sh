@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 #
-# Esquire services -- CI build + test (phase 1).
-# Called by .github/workflows/ci.yml. Also runnable locally (needs JDK 21, Maven, Docker).
-# Design: doc/Esquire.GitHubActions.md.
+# Esquire services -- CI build + test.
+# Called by .github/workflows/ci.yml. Also runnable locally (needs JDK 24, Maven, Docker).
 #
 set -euo pipefail
 

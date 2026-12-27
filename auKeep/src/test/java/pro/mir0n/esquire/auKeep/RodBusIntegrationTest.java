@@ -100,7 +100,7 @@ class RodBusIntegrationTest {
     @Container
     static final PostgreSQLContainer<?> PG = new PostgreSQLContainer<>("postgres:17")
             .withDatabaseName("esq2025").withUsername("esq2025").withPassword("q")
-            .withInitScript("it-account-log.sql");
+            .withInitScript("it-org-log.sql");
 
     @Container
     static final GenericContainer<?> AMQ =
@@ -129,7 +129,7 @@ class RodBusIntegrationTest {
     }
 
     @Test
-    void busPathWritesAccountLogAndDedups() {
+    void busPathWritesOrgLogAndDedups() {
         TransportProvider provider = new TransportProvider();
         Consumer<RodEvent> publisher = RodTransportAdapter.publisher(provider, "esquire.rod.audit",
                 new PublishSettings(new ObjectMapper(), brokerUrl(),
@@ -139,14 +139,11 @@ class RodBusIntegrationTest {
                 PG.getJdbcUrl(), PG.getUsername(), PG.getPassword()));
 
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("name", "IT-ACC");
-        body.put("ccy", "USD");
-        body.put("balance", 4242);
-        body.put("status", "O");
+        body.put("name", "IT-ORG");
+        body.put("fullName", "IT organization");
         body.put("parentId", "1");
-        body.put("desc", "c-it");
-        body.put("negativeAllowed", "N");
-        RodEvent e = new RodEvent(RodEvent.Op.UPDATE, 50, "777", null, 7L, System.currentTimeMillis(),
+        body.put("desc", "o-it");
+        RodEvent e = new RodEvent(RodEvent.Op.UPDATE, 20, "777", null, 7L, System.currentTimeMillis(),
                 "it-crl-1", "it-req-1", "it-uid", null, BusConstants.MSG_TYPE_AUDIT, body);
 
         publisher.accept(e);
@@ -161,25 +158,25 @@ class RodBusIntegrationTest {
         // THE case the old (correlation id, pk) key could not catch: the SAME change of the SAME row,
         // re-sent under a DIFFERENT correlation id -- a re-publish from another request. The old key saw
         // two different keys and wrote two rows; the change number says it is one change, so still one row.
-        publisher.accept(new RodEvent(RodEvent.Op.UPDATE, 50, "777", null, 7L, System.currentTimeMillis(),
+        publisher.accept(new RodEvent(RodEvent.Op.UPDATE, 20, "777", null, 7L, System.currentTimeMillis(),
                 "it-crl-2", "it-req-2", "it-uid", null, BusConstants.MSG_TYPE_AUDIT, body));
         await().pollDelay(2, TimeUnit.SECONDS).atMost(6, TimeUnit.SECONDS).untilAsserted(() ->
                 assertThat(count(jdbc, 777L, 7L)).isEqualTo(1));
 
         // ... and the NEXT change of the same row is a different key, so it is a new record.
-        publisher.accept(new RodEvent(RodEvent.Op.UPDATE, 50, "777", null, 8L, System.currentTimeMillis(),
+        publisher.accept(new RodEvent(RodEvent.Op.UPDATE, 20, "777", null, 8L, System.currentTimeMillis(),
                 "it-crl-3", "it-req-3", "it-uid", null, BusConstants.MSG_TYPE_AUDIT, body));
         await().atMost(20, TimeUnit.SECONDS).untilAsserted(() ->
                 assertThat(count(jdbc, 777L, 8L)).isEqualTo(1));
 
         assertThat(jdbc.queryForObject(
-                "select accl_id from esq_account_log where accl_pk = 777 and accl_change_no = 7", String.class))
-                .isEqualTo("IT-ACC");
+                "select orgl_name from esq_org_log where orgl_pk = 777 and orgl_change_no = 7", String.class))
+                .isEqualTo("IT-ORG");
     }
 
     private static Integer count(JdbcTemplate jdbc, long pk, long changeNo) {
         return jdbc.queryForObject(
-                "select count(*) from esq_account_log where accl_pk = ? and accl_change_no = ?",
+                "select count(*) from esq_org_log where orgl_pk = ? and orgl_change_no = ?",
                 Integer.class, pk, changeNo);
     }
 }

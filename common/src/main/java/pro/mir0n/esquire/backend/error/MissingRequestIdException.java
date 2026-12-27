@@ -11,7 +11,7 @@
 
 package pro.mir0n.esquire.backend.error;
 
-// Thrown when a writeable command (entity save / new / delete / move, account transaction,
+// Thrown when a writeable command (entity save / new / delete / move, biz command,
 // access-profile save) arrives without the client-supplied X-Request-ID header. The header is
 // required so every write carries a client-controlled identity; this is a presence check only,
 // not a uniqueness / dedup check. Extends GenericRuntimeException, so the global handler maps it

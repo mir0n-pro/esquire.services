@@ -9,6 +9,7 @@
  * 10/13/2026 mir0n  v2.0.0 -- moved into services2/hauberk, the Esquire half of the harness: the
  *                   generic machinery is Armoury's armoury-hauberk, this project is the Esquire
  *                   routines over it
+ * 12/19/2026 mir0n  v2.0.6 -- CreateAccount, Deposit and ReadAccounts out: the walk is office, user, reads, cleanup
  */
 package pro.mir0n.esquire.hauberk.simulations;
 
@@ -27,20 +28,12 @@ import static io.gatling.javaapi.core.CoreDsl.*;
  * Flow:
  *   EnsureOffice    (idempotent: lookup-or-create office by name)
  *   CreateUser      (slug "hauberk-smoke-1", email "...@mir0n.pro")
- *   CreateAccount
- *   Deposit 100
  *   ReadUsers
  *   ReadUserDetails
- *   ReadAccounts
  *   CleanupOfficeByName  (stateless name-driven scrub:
  *                         GET /esq-cmd-tree + best-effort foreach delete)
- *
- * Account-delete inside CleanupOfficeByName succeeds because the
- * pacMan delete branch recognizes accounts in the Test House subtree
- * (ep_path startsWith "1.14.") and purges transactions + forces
- * status=C in memory. No explicit close / withdrawal before delete.
  */
-@SimulationInfo("End-to-end entity walk: office/user/account create + deposit + reads + cleanup")
+@SimulationInfo("End-to-end entity walk: office/user create + reads + cleanup")
 public class EntitySmokeSimulation extends AEsqSimulation {
 
     // exitHereIfFailed after each step: if a Chain returns non-2xx (or its
@@ -52,20 +45,13 @@ public class EntitySmokeSimulation extends AEsqSimulation {
     // Exception: CleanupOfficeByName is best-effort by design (no .check on
     // its deletes), and does not need exitHereIfFailed.
     ScenarioBuilder scn = scenario("entity-smoke")
-            .exec(session -> session
-                    .set("officeName", "hauberk-office-smoke")
-                    .set("txAmount",   "100.00"))
+            .exec(session -> session.set("officeName", "hauberk-office-smoke"))
             .exec(EnsureOffice.chain)        .exitHereIfFailed()
             .exec(CompareTrees.chain)
             .exec(CreateUser.chain)          .exitHereIfFailed()
             .exec(CompareTrees.chain)
-            .exec(CreateAccount.chain)       .exitHereIfFailed()
-            .exec(CompareTrees.chain)
-            .exec(Deposit.chain)             .exitHereIfFailed()
-            .exec(CompareTrees.chain)
             .exec(ReadUsers.chain)           .exitHereIfFailed()
             .exec(ReadUserDetails.chain)     .exitHereIfFailed()
-            .exec(ReadAccounts.chain)        .exitHereIfFailed()
             .exec(CleanupOfficeByName.chain)
             .exec(CompareTrees.chain);
 

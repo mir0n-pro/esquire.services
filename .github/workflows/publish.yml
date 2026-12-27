@@ -1,0 +1,186 @@
+# Esquire services -- publish what a domain builds on. It deploys nothing.
+#   jars    the parent pom and esquire-common, to GitHub Packages (Maven)
+#   images  the eight esquire.<svc>-mock natives and the infra images, to GHCR
+# The release: a pushed tag vX.Y.Z of the 2.x line publishes both. The tag, the <revision> of pom.xml and the
+# top entry of doc/release_notes.txt must name the same version, or nothing is published.
+# By hand: Actions -> Publish -> Run workflow; GitHub shows the button only when this file is on the default
+# branch. On the dev box: jar-publish.bat and ghcr-publish.bat.
+# A version that is already there is published again: the jars are removed first (GitHub Packages takes a
+# version once), the images overwrite the version tag.
+name: Publish
+
+on:
+  push:
+    tags: ["v2.*"]
+  workflow_dispatch:
+    inputs:
+      what:
+        description: "What to publish"
+        type: choice
+        options: [all, jars, images]
+        default: all
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: The tag, the pom and the release notes name one version
+        run: |
+          pom="v$(sed -n 's:.*<revision>\(.*\)</revision>.*:\1:p' pom.xml | head -1)"
+          stamp="$(grep -m1 -E '^v[0-9]' doc/release_notes.txt | awk '{print $1}')"
+          notes="${stamp%%-*}"
+          echo "ref ${GITHUB_REF_TYPE} ${GITHUB_REF_NAME}, pom ${pom}, release notes ${notes}"
+          if [ "${pom}" != "${notes}" ]; then
+            echo "::error::pom.xml says ${pom}, doc/release_notes.txt says ${notes}"
+            exit 1
+          fi
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "${pom}" ]; then
+            echo "::error::the tag is ${GITHUB_REF_NAME}, the version is ${pom}"
+            exit 1
+          fi
+
+  jars:
+    needs: version
+    if: github.event_name == 'push' || inputs.what == 'all' || inputs.what == 'jars'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up JDK 24 (Corretto) + Maven cache
+        uses: actions/setup-java@v5
+        with:
+          distribution: corretto
+          java-version: "24"
+          cache: maven
+
+      # github = this repository's registry (the publish); armoury and herald = the registries common reads.
+      # One token for all three: GHCR_TOKEN, a personal access token (classic) with the packages scope.
+      - name: Maven settings for GitHub Packages
+        run: |
+          mkdir -p ~/.m2
+          cat > ~/.m2/settings.xml <<'EOF'
+          <settings>
+            <servers>
+              <server>
+                <id>github</id>
+                <username>${env.GITHUB_ACTOR}</username>
+                <password>${env.GHCR_TOKEN}</password>
+              </server>
+              <server>
+                <id>armoury</id>
+                <username>${env.GITHUB_ACTOR}</username>
+                <password>${env.GHCR_TOKEN}</password>
+              </server>
+              <server>
+                <id>herald</id>
+                <username>${env.GITHUB_ACTOR}</username>
+                <password>${env.GHCR_TOKEN}</password>
+              </server>
+            </servers>
+          </settings>
+          EOF
+
+      # The same steps as jar-publish.bat. -pl common -am: the parent pom and common, nothing else.
+      - name: Check that the token can remove what is published
+        shell: pwsh
+        run: ./jar-remove.ps1 -Check
+        env:
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+
+      - name: Build and test the parent and common
+        run: mvn -B -ntp clean verify -pl common -am
+        env:
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+
+      - name: Remove the version when it is already there
+        shell: pwsh
+        run: ./jar-remove.ps1
+        env:
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+
+      # deployAtEnd: both or none.
+      - name: Publish the parent and common
+        run: mvn -B -ntp deploy -pl common -am -DskipTests -DdeployAtEnd=true
+        env:
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+
+  images:
+    needs: version
+    if: github.event_name == 'push' || inputs.what == 'all' || inputs.what == 'images'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout services2
+        uses: actions/checkout@v5
+        with:
+          path: services2
+
+      # db.seed2 is the postgres image's build input: the same-named branch when there is one, else develop2.
+      - name: Resolve the db.seed ref
+        id: refs
+        run: |
+          dbseed="develop2"
+          if git ls-remote --heads --exit-code https://github.com/mir0n-pro/esquire.db.seed "refs/heads/${{ github.ref_name }}" >/dev/null 2>&1; then
+            dbseed="${{ github.ref_name }}"
+          fi
+          echo "dbseed=$dbseed" >> "$GITHUB_OUTPUT"
+          echo "db.seed -> $dbseed"
+
+      - name: Checkout db.seed
+        uses: actions/checkout@v5
+        with:
+          repository: mir0n-pro/esquire.db.seed
+          ref: ${{ steps.refs.outputs.dbseed }}
+          path: db.seed2
+
+      - name: Set up JDK 24 (Corretto) + Maven cache
+        uses: actions/setup-java@v5
+        with:
+          distribution: corretto
+          java-version: "24"
+          cache: maven
+
+      - name: Maven settings for GitHub Packages
+        run: |
+          mkdir -p ~/.m2
+          cat > ~/.m2/settings.xml <<'EOF'
+          <settings>
+            <servers>
+              <server>
+                <id>armoury</id>
+                <username>${env.GITHUB_ACTOR}</username>
+                <password>${env.GHCR_TOKEN}</password>
+              </server>
+              <server>
+                <id>herald</id>
+                <username>${env.GITHUB_ACTOR}</username>
+                <password>${env.GHCR_TOKEN}</password>
+              </server>
+            </servers>
+          </settings>
+          EOF
+
+      - name: Set up QEMU (arm64 builds)
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up docker buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GHCR_TOKEN }}
+
+      - name: Build and push the images
+        run: bash services2/.github/scripts/publish-images.sh
+        env:
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}

@@ -351,7 +351,7 @@ scopes by the new path.
 
 ## 5. Dimension 2 — positional authority (roles)
 
-Where visibility bounds *what a caller can reach*, roles bound *what a caller can do* (and what tools they see).
+Where visibility bounds *what a caller can reach*, roles bound *what a caller can do* (and what tools they can use).
 
 ### 5.1 The enforcement points
 
@@ -373,7 +373,7 @@ does. Four role / permission kinds exist; three are live, one is reserved for do
 | Role kind | Code | Status | What it governs |
 |---|---|---|---|
 | **Admin** | 980 | live | what admin **functions** a holder may perform, **per entity kind** |
-| **Tools** | 982 | live | tool-side / UI behavior — e.g. the **TREE** role that filters what the Esquire Explorer shows |
+| **Tools** | 982 | live | a permission **inside an application**, to do something without an admin role; the **TREE** role lets the holder read the tree |
 | **Applications** | 984 | live | which **application** a holder may use; the **BLINKY** role lets a caller in through the blinky socket |
 | **Reports** | 986 | reserved | (future) per-report access as the domain grows |
 
@@ -400,11 +400,16 @@ demonstration kinds (org / admin / client / merchant / their accounts):
 These describe the **demonstration** domain (a back-office of offices, admins, clients, merchants, accounts); a
 real domain ships its own preset of the same shape (a role, a kind, the allowed functions).
 
-**Tool roles (982).** These govern the **tools** a user sees, not the entity commands. The one in use is the
-**TREE** role — seeded as *"Use of Esquire explorer api"* and attached across the admin / client / merchant kinds
-— a **filter for the Esquire Explorer UI** that shapes what the tree presents to a given user. Tool roles are
-deliberately **expandable**: the seed also carries a couple of placeholder tool roles, precisely because the kind
-is meant to be filled per domain — a new tool role is just a new entity of kind 982, no framework change.
+**Tool roles (982).** These govern the **tools** a user can use. A tool role is a permission inside an application: it
+lets the holder do something without an admin role. It has no function-per-kind matrix, so to have the role is enough. Esquire has one, the **TREE** role,
+seeded as *"Use of Esquire explorer api"*, permission 100. It gives access to the tree, and without it the Explorer
+does not work. The gateway checks it once, for every `/esq*` request except the list of kinds (`/esq-kinds`), and the
+services behind the gateway do not check it again.
+
+A domain can add its own tool roles: a new one is a new entity of kind 982, with no framework change. For a domain
+application the stricter way is better: the application role is checked at the access point, and the tool role inside
+the domain service, as a permission. See
+[Esquire.DomainCustomization.md](Esquire.DomainCustomization.md#the-path-decides-what-a-user-sees-the-roles-what-the-user-may-do).
 
 **Application roles (984).** One per application that reaches the money services through a gate of its own.
 The one in use is **BLINKY**, seeded as *"Use of Esquire socket interface"*, permission 110, for the admin,
@@ -419,15 +424,15 @@ right kind carries the permissions), so the expansion needs no new mechanism.
 Roles are held in an in-memory `EsqRolesStorage` (declared explicitly per service, per the no-`@Autowired` rule),
 loaded from the seed. Role **exceptions** — a per-node override of a role's default permission — layer on top.
 
-Together with Dimension 1: the role decides *whether* an operation is allowed and *what tools* appear; the path
+Together with Dimension 1: the role decides *whether* an operation is allowed and *what tools* the caller can use; the path
 decides *which entities* it can touch. A `DENY` at the gate, or an out-of-subtree target, stops the write.
 
 ### 5.2a One administrative role per user
 
 A user holds **at most one admin role**. That is the model, not a convention: the gate resolves the caller's
 permission matrix by finding the admin role among the caller's roles and reading its per-kind record, so one
-role means one matrix and one answer. A user may hold tool roles (TREE) alongside it -- those govern what the
-Explorer shows, not what a command may do.
+role means one matrix and one answer. A user may hold tool roles (TREE) and application roles
+(BLINKY) alongside it: they have no matrix, so they never change what the admin role allows.
 
 The rule is enforced twice on the way in. The **UI refuses to offer it**: `esquire.ui.lib`'s tab-list
 component will not add a second element of the admin role kind (980), so the Explorer -- and any application

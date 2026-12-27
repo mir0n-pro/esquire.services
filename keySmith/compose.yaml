@@ -2,7 +2,7 @@ services:
   keysmith:
     build:
       context: .
-    image: esquire.keysmith
+    image: esquire.keysmith-mock
     ports:
       - "3005:3005"
     environment:

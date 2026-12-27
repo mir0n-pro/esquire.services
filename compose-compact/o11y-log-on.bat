@@ -29,8 +29,8 @@ rem otel-collector / postgres-exporter stay OUT -- with tracing and metrics off
 rem they would sit there scraping and receiving nothing, and muddy the very
 rem isolation this exists to get.
 rem
-rem Mirror of compose\o11y-log-on.bat and k8s-compact\o11y-log-on.bat, over the four Java
-rem processes -- gateward, mesnie, pacman, aukeep -- and the BFF.
+rem Mirror of compose\o11y-log-on.bat and k8s-compact\o11y-log-on.bat, over the three Java
+rem processes -- gateward, mesnie, aukeep -- and the BFF.
 rem ===========================================================================
 set ESQ_OBSERVABILITY_ENABLED=false
 set ESQ_METRICS_HISTOGRAMS=false
@@ -61,7 +61,7 @@ rem goes first and the services below start against a broker that is already up.
 docker compose up -d --no-deps --force-recreate activemq || exit /b 1
 
 echo --- recreating the app services: tracing/metrics OFF, LOG_LEVEL_MIR0N=INFO...
-docker compose up -d --no-deps --force-recreate keycloak gateward mesnie pacman paacman aukeep blinky-postern backend || exit /b 1
+docker compose up -d --no-deps --force-recreate keycloak gateward mesnie aukeep backend || exit /b 1
 
 echo.
 echo LOGGING ON, tracing/metrics OFF (docker compact). Grafana: http://localhost:3009  (admin/admin)

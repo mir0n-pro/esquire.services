@@ -37,6 +37,8 @@
  * 12/10/2026 mir0n  v2.0.5 -- /esq-dict 200 documented as an array of EsqEntityLayer (the oneOf list out)
  * 12/14/2026 mir0n  v2.0.5 -- /esq-kinds returns EsqObjectKinds (EsqObjectKindStorage.getObjectKinds()) in place of
  *                   a list of EsqObjectKind
+ * 12/19/2026 mir0n  v2.0.6 -- GET /esq-cmd-tree @Operation description: esq_org/esq_user and the domain's tables in
+ *                   place of esq_account; the kind @Parameter: an org, user or biz kind
  */
 
 package pro.mir0n.esquire.enyMan.controller;
@@ -236,12 +238,12 @@ public class EnyManController {
     @GetMapping("/esq-cmd-tree")
     @Operation(
             summary = "Read the natural entity subtree under a seed entity",
-            description = "FK-based traversal of esq_org/esq_user/esq_account, independent from the biztree cache. "
+            description = "FK-based traversal of esq_org/esq_user and the domain's tables, independent from the biztree cache. "
                         + "Returns the seed entity and every descendant, leaves-first (level DESC), so callers can "
                         + "delete bottom-up without reordering. Same EsqTreeNode shape as /esq for response compatibility."
     )
     public ResponseEntity<List<EsqTreeNode>> esquireCommandTree(
-            @Parameter(description = "Seed entity kind code (ORG/USR/ACCT)")
+            @Parameter(description = "Seed entity kind code (an org, user or biz kind)")
             @RequestParam(name = "kind", required = true) Integer kind,
             @Parameter(description = "Seed entity id")
             @RequestParam(name = "id", required = true) String id

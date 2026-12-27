@@ -13,10 +13,10 @@ smoke -> validate -> record PASS/FAIL into a results table.
 ## What a cell does
 
 1. **Configure** the audit env for the cell (the vars below).
-2. **Recreate** the affected pieces: the producers (enyMan / pacMan / keySmith) always; `auKeep` for the
+2. **Recreate** the affected pieces: the producers (enyMan / keySmith) always; `auKeep` for the
    bus-consumer sinks (c / ck); the broker is already up. For a primary-DB switch, the whole stack.
 3. **Smoke** (option 1 + param check): one authenticated lifecycle through the gateway --
-   **create office -> update a custom parameter -> move -> delete** -- plus an account op (deposit). This
+   **create office -> update a custom parameter -> move -> delete**. This
    exercises the entity `*_log` AND the parameter `*_par_log` audit paths.
 4. **Validate** the audit landed, by vendor:
    - **(a) triggers / (b) / (c) / (ck):** the `esq_*_log` AND `esq_*_par_log` row counts in the **audit DB**
@@ -36,7 +36,7 @@ smoke -> validate -> record PASS/FAIL into a results table.
 | Sink | `AUDIT_BUS_ID` | `audit-b` (in-process) / `audit-c` (AMQ) / `audit-ck` (Kafka) / `audit-d` (Redis) / `audit-dk` (Kafka stream) |
 | (a) triggers | `AUDIT_BUS_ID=` *(blank -> audit off)* + apply the trigger DDL to the primary DB | DB writes the `*_log` in-transaction |
 | Audit DB (b / c / ck) | `DB_DATAKEEP_*` (the in-process keep on the producer for b; `auKeep` for c / ck) | `dev-postgres` (`postgres:5432/esq2025`) / `dev-oracle` (`host.docker.internal:1521/MIR0N`) |
-| Primary DB | `DB_<SVC>_VENDOR` / `_HOST` / `_PORT` / `_NAME` (enyman/pacman/keysmith/biztree) | `dev-postgres` (`postgres:5432/esq2025`) / `dev-oracle` (`host.docker.internal:1521/MIR0N`) |
+| Primary DB | `DB_<SVC>_VENDOR` / `_HOST` / `_PORT` / `_NAME` (enyman/keysmith/biztree) | `dev-postgres` (`postgres:5432/esq2025`) / `dev-oracle` (`host.docker.internal:1521/MIR0N`) |
 
 Creds everywhere: `esq2025` / `q`. Oracle service name `MIR0N`; Postgres db `esq2025`.
 
@@ -85,11 +85,10 @@ primary, postgres audit DB). Entity `*_log` for the in-tx (a) case lands in the 
 SELECT
   (SELECT count(*) FROM esq_org_log)     AS org_log,
   (SELECT count(*) FROM esq_user_log)    AS usr_log,
-  (SELECT count(*) FROM esq_account_log) AS acc_log,
   (SELECT count(*) FROM esq_org_par_log) AS org_par_log,
   (SELECT count(*) FROM esq_usr_par_log) AS usr_par_log;
 ```
-**Oracle** (`host.docker.internal:1521/MIR0N`, `esq2025/q`): same five counts (`SELECT count(*) FROM ESQ_*_LOG`).
+**Oracle** (`host.docker.internal:1521/MIR0N`, `esq2025/q`): same four counts (`SELECT count(*) FROM ESQ_*_LOG`).
 
 A cell PASSES when the post-smoke counts exceed the pre-smoke counts on every table the smoke touched
 (entity create/update/delete/move + the param update), or -- for d / dk -- the stream/topic grew and `*_log`

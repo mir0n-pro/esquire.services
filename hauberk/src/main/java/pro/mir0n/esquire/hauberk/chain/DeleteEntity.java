@@ -19,15 +19,12 @@ import static io.gatling.javaapi.http.HttpDsl.*;
 
 /**
  * POST /esq-cmd-del with arbitrary kind+id. Generic building block for the
- * cleanup walk: deletes accounts (kind=50/52/54), users (30/32/34/36), and
- * offices (kind=20) the same way.
+ * cleanup walk: deletes users (30/32/34/36) and offices (kind=20) the same
+ * way.
  *
  * Session inputs:
  *   delKind  -- entity kind to delete (integer)
  *   delId    -- entity id to delete (string)
- *
- * Note for accounts: this Chain assumes the account is already closed
- * (status=C, balance=0).
  */
 public final class DeleteEntity {
 

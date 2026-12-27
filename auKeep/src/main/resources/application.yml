@@ -11,15 +11,19 @@ spring:
     problemdetails:
       enabled: true
   config:
-    import: "${TOPOLOGY_IMPORT:optional:file:/etc/esquire/topology.yml}"
+    import:
+      - "${TOPOLOGY_IMPORT:optional:file:/etc/esquire/topology.yml}"
+      #xxx: a domain jar in the library folder brings this file; without one the service runs the mock
+      - "optional:classpath:META-INF/domain/aukeep.yml"
 # Bus TOPOLOGY (which buses exist + their transport) is the shared esquire-topology.yml imported above.
 # auKeep is the audit bus CONSUMER -- it drains the chosen bus audit sink (audit-c = AMQ / audit-ck = Kafka)
 # and applies it to the keep datasource (esquire.keep.datasource = the *_log tables) below. The in-process
 # (audit-b) and producer-only stream sinks (audit-d / audit-dk) have no auKeep consumer.
 esquire:
-  # the domain behind the kinds file's biz families: the class of the one biz module (common's IEsqBiz)
+  # the domain behind the kinds file's biz families: the class of the one biz module (common's IEsqBiz);
+  # empty here, so the mock runs: a domain sets it in its META-INF/domain file
   biz:
-    module: pro.mir0n.esquire.pacMan.PacBiz
+    module:
   # Observability umbrella (v1.2.11 O1/O2) via common.ObservabilityConfig: ONE master switch gates BOTH
   # tracing and metrics -- a service never has one without the other. Off by default = zero cost; the
   # collector endpoint + sampling ratio are set per environment (compose / k8s).

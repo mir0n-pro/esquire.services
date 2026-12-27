@@ -13,6 +13,7 @@
  * 10/13/2026 mir0n  v2.0.0 -- moved into services2/hauberk, the Esquire half of the harness: the
  *                   generic machinery is Armoury's armoury-hauberk, this project is the Esquire
  *                   routines over it
+ * 12/24/2026 mir0n  v2.0.6 -- the entityId of a tree node is read from a String
  */
 package pro.mir0n.esquire.hauberk.simulations;
 
@@ -62,7 +63,7 @@ import static io.gatling.javaapi.http.HttpDsl.*;
  * as the Phase 9 regression test -- pre-fix it fails, post-fix it passes.
  *
  * Run:
- *   hauberk.cmd PrepareForAnything --prep-depth 4 --prep-clients 5 --prep-accounts 0
+ *   hauberk.cmd PrepareForAnything --prep-depth 4 --prep-clients 5
  *   hauberk.cmd RaceCacheLoad --duration 30 --create 8
  *   # ... when banner shows, in another terminal:
  *   #     docker compose restart biztree
@@ -151,8 +152,8 @@ public class RaceCacheLoadSimulation extends AEsqSimulation {
                     Object e = n.get("entityId");
                     if (k instanceof Number
                             && ((Number) k).intValue() == EntityKinds.USR_CLIENT
-                            && e instanceof Number) {
-                        natUsers.add(((Number) e).longValue());
+                            && e != null) {
+                        natUsers.add(Long.valueOf(e.toString()));
                     }
                 }
                 Set<Long> bizUsers = new HashSet<>();
@@ -162,9 +163,9 @@ public class RaceCacheLoadSimulation extends AEsqSimulation {
                     Object linkId = n.get("linkId");
                     if (k instanceof Number
                             && ((Number) k).intValue() == EntityKinds.USR_CLIENT
-                            && e instanceof Number
+                            && e != null
                             && linkId == null) {
-                        bizUsers.add(((Number) e).longValue());
+                        bizUsers.add(Long.valueOf(e.toString()));
                     }
                 }
 

@@ -55,7 +55,7 @@ class BizBusRoutingFilterTest {
 
     private static MockServerWebExchange exchange(String routeUri) {
         MockServerWebExchange ret = MockServerWebExchange.from(MockServerHttpRequest
-                .post("/esq-acct?kind=52&id=a1")
+                .post("/esq-asset?kind=52&id=a1")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token())
                 .header(EsqConstants.X_ESQ_UID, "u1")
                 .header(EsqConstants.X_ESQ_ROOT_PATH, "1.2.")
@@ -64,7 +64,7 @@ class BizBusRoutingFilterTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .body("{\"typeId\":1000,\"amount\":10}"));
         ret.getAttributes().put(ServerWebExchangeUtils.GATEWAY_REQUEST_URL_ATTR,
-                URI.create(routeUri + "/esq-acct?kind=52&id=a1"));
+                URI.create(routeUri + "/esq-asset?kind=52&id=a1"));
         ret.getAttributes().put(EsqConstants.ESQ_CORRELATION_ID, "c1");
         ret.getAttributes().put(EsqConstants.ESQ_CAPTURE_METRICS, true);
         return ret;
@@ -78,7 +78,7 @@ class BizBusRoutingFilterTest {
     @Test
     @DisplayName("an http route is left to the HTTP routing filter")
     void httpRoutePassesThrough() {
-        MockServerWebExchange exchange = exchange("http://pacman:3004");
+        MockServerWebExchange exchange = exchange("http://biz-service:3004");
         filter.filter(exchange, chain).block(Duration.ofSeconds(2));
         verify(chain).filter(exchange);
         verifyNoInteractions(client);
@@ -106,7 +106,7 @@ class BizBusRoutingFilterTest {
         assertEquals("c1", c.correlationId());
         assertEquals("r1", c.requestId());
         assertEquals(BusConstants.MSG_TYPE_REQUEST, c.msgType());
-        assertEquals("esq-acct", c.body().get(EsqConstants.BIZ_KEY_OPERATION));
+        assertEquals("esq-asset", c.body().get(EsqConstants.BIZ_KEY_OPERATION));
         assertEquals("1.2.", c.body().get(EsqConstants.BIZ_KEY_ROOT_PATH));
         assertEquals(List.of("teller"), c.body().get(EsqConstants.BIZ_KEY_ROLES));
         assertEquals(Boolean.TRUE, c.body().get(EsqConstants.BIZ_KEY_CAPTURE));

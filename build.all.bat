@@ -22,11 +22,6 @@ call docker-compose-build.bat
 popd 
 rem pause
 
-pushd pacMan
-call docker-compose-build.bat
-popd 
-rem pause
-
 pushd keySmith
 call docker-compose-build.bat
 popd 

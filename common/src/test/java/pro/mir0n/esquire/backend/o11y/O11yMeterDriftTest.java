@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.fail;
  *
  * <p>{@code test/o11y/o11y-verify.py} proves the meters it DECLARES are live. It is therefore structurally
  * blind to a meter nobody declared -- and its list is hand-kept, so the list falls behind the code. It had:
- * {@code esq.biz.acct.tx.duration} and {@code herald.keep.write.duration} were being collected and verified by
+ * two timers, one of them {@code herald.keep.write.duration}, were being collected and verified by
  * NOTHING, each of them the {@code .duration} twin of a {@code .total} that IS declared. Two authors added the
  * counter and forgot the timer, independently; a third (this one) then did it again with the BFF's upstream
  * meter. A convention does not survive a new author -- the same lesson {@link NoRawGaugeBuilderTest} exists for.
@@ -155,7 +155,7 @@ class O11yMeterDriftTest {
             // REPO VISIBILITY, not spelling, so it is now written as such and cannot be re-broken by a rename.
             //
             // v2.0.0 adds the keep meters to the same rule, for the same reason: the keep writer moved to the
-            // Herald repository (herald-datakeep), and it still RUNS inside enyMan / keySmith / mesnie / pacMan as
+            // Herald repository (herald-datakeep), and it still RUNS inside enyMan / keySmith / mesnie and a domain's service as
             // the in-process keep, so the meters are alive on a live stack -- they are simply not scannable from
             // here any more. They stay DECLARED, because the sweep checks a running stack, not this source tree.
             boolean ours = (declared.startsWith("esq_") || declared.startsWith("messaging_"))

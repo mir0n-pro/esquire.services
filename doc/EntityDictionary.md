@@ -194,7 +194,7 @@ Three levels: **dictionary -> layers -> fields**.
 | `nullable` | `N` = a value is required |
 | `default` | Value used at creation when the request does not carry one -- see [Defaults](#defaults----filling-a-value-that-was-not-given) |
 | `validation` | Regular expression the value must match; the same rule is applied on the server |
-| `minmax` | Length or size limit |
+| `minmax` | The size. For a `string` it is the greatest length: the server cuts a longer text and saves it. For a `number` it is `min,max`, and a value outside is refused. For the other types, like `tabstring` and `text`, the server does not check it |
 | `listvalues` | The allowed values. Either bare (`USD`) or code and label together (`O~Open`) |
 | `format` | For numbers, the display pattern (`#,##0.00`). For a `subentity` field, the kind of the nested dictionary |
 | `nullmeaning` | What to show when the value is empty (`(n/a)`, `[inherited]`) |
@@ -322,7 +322,7 @@ A kind in a family is an entity, or a link to one. That gives it a fixed set of 
 
 ### What has no family
 
-The system folders (2-10) are tree nodes, but only for navigation: they have no row and no path.
+The tree folders (2-10) are tree nodes, but only for navigation: they have no row and no path.
 The sub-entities (988-996) live inside a user. The access profile (998), the permission kinds
 (980-986), the parameter kinds (970-972) and the operations (1000-1004) are dictionary or routing
 keys. None of them is created on its own as a node of the tree.
@@ -335,8 +335,10 @@ set of handlers. What differs between them is decided by the kind, in the domain
 `acct` example, a client account and a paper account differ that way.
 
 That has a price on each side. A rule that must differ inside a family is written against kinds,
-and the framework gives no help with it. A new family is the larger step: its own table, its create
-route, its path and subtree queries, its handlers in bizTree and its audit table.
+and the framework gives no help with it. A new family is the larger step: its own table, its log table
+for the audit, its path and subtree queries, and its class behind the biz interface. The Esquire services
+are not changed: the create route and the handlers in bizTree are the same for every family of a domain.
+See [Esquire.DomainCustomization.md](Esquire.DomainCustomization.md).
 
 ---
 
@@ -351,9 +353,9 @@ sub-entity of the user is meant. There is no kind column in that table.
 
 | (sub)entity | object | kind(s) | identity in the database | identity in the object | change number |
 |---|---|---|---|---|---|
-| `esq_org` | `EsqOrg` | any kind with `ET_ORG_FLG='Y'` | `ORG_PK` | `entity.id` | `ORG_CHANGE_NO` |
-| `esq_user` | `EsqUsr` | any kind with `ET_USR_FLG='Y'` | `USR_PK` | `entity.id` | `USR_CHANGE_NO` |
-| `esq_account` | `EsqAcct` | any kind with `ET_ACC_FLG='Y'` | `ACC_PK` | `entity.id` | `ACC_CHANGE_NO` |
+| `esq_org` | `EsqOrg` | any kind marked `<org>true</org>` in the kinds file | `ORG_PK` | `entity.id` | `ORG_CHANGE_NO` |
+| `esq_user` | `EsqUsr` | any kind marked `<usr>true</usr>` in the kinds file | `USR_PK` | `entity.id` | `USR_CHANGE_NO` |
+| `esq_account` (pacMan) | `EsqAcct` (pacMan.lib) | any kind marked `<acct>true</acct>` in the domain's kinds file | `ACC_PK` | `entity.id` | `ACC_CHANGE_NO` |
 | `esq_auth` | `EsqAccessProfile` | 998 access profile (virtual) | `AU_USR_PK` | `entity.id` + `entity.kind` | `AU_CHANGE_NO` |
 | `esq_person` | `EsqPerson` | 992 primary, 994 secondary, 996 joint -- a REAL column, `PE_KIND` | `PE_USR_PK` + `PE_KIND` | `entity.id` + `entity.kind` | `PE_CHANGE_NO` |
 | `esq_address` | `EsqAddress` | 988 postal, 990 business (virtual) | `AD_PK` | `entity.id` + `entity.kind` | `AD_CHANGE_NO` |
@@ -506,7 +508,7 @@ The explorer holds no knowledge of any entity. Everything on the screen comes fr
 - **Choices** -- `listvalues` becomes a drop-down; the `code~Label` form shows the label and sends
   the code.
 - **Empty values** -- `nullmeaning` is shown instead of a blank.
-- **Checking before sending** -- `validation`, `minmax` and `nullable` are applied in the dialog.
+- **Checking before sending** -- `validation`, `nullable`, and the `minmax` of a number are applied in the dialog.
   The server applies the same rules again; the browser copy only saves a round trip.
 - **Tree refresh** -- if a changed field is marked `affects3`, the tree is reloaded after the save,
   because the change is visible in the tree itself.
@@ -593,8 +595,9 @@ description of the UI, alongside the entity dictionary: the dictionary describes
 kind describes the *list*.
 
 On a folder, `childKinds` has a second meaning: the kinds the folder lists. Kind 6, "All accounts", lists 51,
-53, and 55, the shortcut kinds of the accounts. bizTree reads it to decide which folder gets the shortcut of a
-domain's entity.
+53, and 55, the shortcut kinds of the accounts, and kind 8, "All clients", lists 34, the clients themselves. bizTree makes
+the folders of every organization from it, with the `title` and the `desc` of the folder kind. It also decides which
+folder a user goes to, and which one gets the shortcut of a domain's entity.
 
 ### Even / odd rule
 
@@ -660,13 +663,13 @@ Commands listed in the kind definition are offered in the tree context menu:
 |---|---|---|---|---|---|
 | 0 | system | System | BT | 20 | Root node; `org=true` |
 
-**System folder nodes (2-10).** Virtual folders -- not real entities, used for tree navigation only.
+**Tree folders (2-10).** Virtual folders: not real entities, used for tree navigation only.
 
 | Kind | Name | Title | Flags | Child kinds |
 |---|---|---|---|---|
 | 2 | sysadmins | Sys Admin-s | BTb | 30, 32 |
 | 4 | alladmins | All Admin-s | BTb | 32 |
-| 6 | allaccts | All accounts | BTb | -- |
+| 6 | allaccts | All accounts | BTb | 51, 53, 55 |
 | 8 | allclients | All clients | BTb | 34 |
 | 10 | allmerchants | All merchants | BTb | 36 |
 
@@ -720,7 +723,7 @@ by keySmith.
 |---|---|---|---|
 | 980 | admin | Admin permissions | Active (`KIND_ADMIN_ROLE`) |
 | 982 | tools | Tool permissions | Active |
-| 984 | -- | Application permissions | Reserved |
+| 984 | -- | Application permissions | Active, for example `BLINKY` |
 | 986 | -- | Report permissions | Reserved |
 
 **Sub-entity kinds (988-998).** Not tree nodes. Dictionary keys for the sub-entity forms drawn
@@ -759,7 +762,7 @@ on the odd codes.
 | Range | Holds | In tree |
 |---|---|---|
 | 0 | The system root -- a real entity (`esq_org` row `org_pk=1`) | Yes |
-| 2-10 | System folders -- navigation only, not entities | Yes |
+| 2-10 | Tree folders: navigation only, not entities | Yes |
 | 20 | Organization -- a real entity | Yes |
 | 30-37 | User entities (even) and their links (odd) | Yes |
 | 50-55 | Account entities (even) and their links (odd) | Yes |

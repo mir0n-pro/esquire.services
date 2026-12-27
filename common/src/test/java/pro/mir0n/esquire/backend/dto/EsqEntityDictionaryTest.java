@@ -160,9 +160,9 @@ class EsqEntityDictionaryTest {
     @Test
     @DisplayName("findChildListField -> the name of the tab-ikn-list field")
     void findChildListField_found() {
-        EsqEntityField list = makeField("accounts", "Account ID");
+        EsqEntityField list = makeField("assets", "Asset ID");
         list.setType("tab-ikn-list");
-        dict.getLayers().add(makeLayer(6, "Accounts", List.of(list)));
-        assertThat(dict.findChildListField()).isEqualTo("accounts");
+        dict.getLayers().add(makeLayer(6, "Assets", List.of(list)));
+        assertThat(dict.findChildListField()).isEqualTo("assets");
     }
 }

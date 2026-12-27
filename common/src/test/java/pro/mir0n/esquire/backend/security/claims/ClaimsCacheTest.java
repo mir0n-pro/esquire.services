@@ -24,7 +24,7 @@ class ClaimsCacheTest {
     private static final Duration WAIT = Duration.ofSeconds(2);
     private static final String METER = "esq.biz.test.oauth.total";
     private static final EsqUserClaims ADMIN =
-            new EsqUserClaims("mainadmin", "5", "1.", List.of("SUPERVIZOR", "BLINKY"), 1L);
+            new EsqUserClaims("mainadmin", "5", "1.", List.of("SUPERVIZOR", "ASSETS"), 1L);
 
     private static class CountingClient implements IUserClaimsClient {
         private final AtomicInteger calls = new AtomicInteger();
@@ -83,7 +83,7 @@ class ClaimsCacheTest {
     @Test
     @DisplayName("cache: evict by uid removes the user under every login id it is held by, and no one else")
     void cache_evictByUidScans() {
-        EsqUserClaims other = new EsqUserClaims("teller", "9", "1.3.", List.of("BLINKY"), 1L);
+        EsqUserClaims other = new EsqUserClaims("teller", "9", "1.3.", List.of("ASSETS"), 1L);
         IUserClaimsClient client = (loginId, span) -> Mono.just("teller".equals(loginId) ? other : ADMIN);
         ClaimsCache cache = new ClaimsCache(client, 60_000L, METER);
         cache.claimsOf("mainadmin", null).block(WAIT);
@@ -111,7 +111,7 @@ class ClaimsCacheTest {
     @Test
     @DisplayName("cache: an answer asked for before an eviction is not stored -- keySmith is asked again")
     void cache_evictedWhileAsked() {
-        EsqUserClaims moved = new EsqUserClaims("mainadmin", "5", "1.2.", List.of("SUPERVIZOR", "BLINKY"), 1L);
+        EsqUserClaims moved = new EsqUserClaims("mainadmin", "5", "1.2.", List.of("SUPERVIZOR", "ASSETS"), 1L);
         AtomicInteger calls = new AtomicInteger();
         AtomicReference<ClaimsCache> holder = new AtomicReference<>();
         IUserClaimsClient client = (loginId, span) -> Mono.fromCallable(() -> {

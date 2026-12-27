@@ -42,7 +42,7 @@ import static org.mockito.Mockito.when;
  * The move's destination is checked on the request thread and used later on the queue worker. If it is deleted
  * or moved out of the caller's subtree in between, the path lookup returns null -- and the regular-user branch
  * used to concatenate that into "null&lt;id&gt;.", a path no rootPath matches, leaving the user and every
- * account under it unreachable through the API.
+ * asset under it unreachable through the API.
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)

@@ -16,7 +16,6 @@ COPY common/ common/
 COPY gateway/ gateway/
 COPY bizTree/ bizTree/
 COPY enyMan/ enyMan/
-COPY pacMan/ pacMan/
 COPY keySmith/ keySmith/
 
 # Build common first (dependency), then gateway

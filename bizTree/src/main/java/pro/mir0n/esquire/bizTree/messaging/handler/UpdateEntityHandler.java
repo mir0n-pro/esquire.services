@@ -33,7 +33,7 @@ public class UpdateEntityHandler implements IBizTreeEventHandler {
     public void handle(String entityId, int entityKind, JsonNode textNode) throws Exception {
         boolean hasName    = textNode.has(EsqConstants.TEXT_NAME)    && !textNode.get(EsqConstants.TEXT_NAME).isNull();
         boolean hasDesc    = textNode.has(EsqConstants.TEXT_DESC);  // can be null
-        boolean hasStatus  = textNode.has(EsqConstants.TEXT_STATUS)  && !textNode.get(EsqConstants.TEXT_STATUS).isNull();   // acc_status (pacMan/ACCT)
+        boolean hasStatus  = textNode.has(EsqConstants.TEXT_STATUS)  && !textNode.get(EsqConstants.TEXT_STATUS).isNull();   // the status of a biz entity
         boolean hasDeleted = textNode.has(EsqConstants.TEXT_DELETED) && !textNode.get(EsqConstants.TEXT_DELETED).isNull();  // usr_deleted_flg (enyMan/USR)
         if (hasName || hasDesc || hasStatus || hasDeleted) {
             long    pk         = Long.parseLong(entityId);

@@ -2,7 +2,7 @@ services:
   enyman:
     build:
       context: .
-    image: esquire.enyman
+    image: esquire.enyman-mock
     ports:
       - "3003:3003"
     environment:

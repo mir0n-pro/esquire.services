@@ -26,6 +26,7 @@
  * 08/26/2026 mir0n  findPathScoped(id, rootPath) added -- the path lookup bounded by the caller root path
  * 12/13/2026 mir0n  v2.0.5 -- insertAcctNode() renamed to insertBizNode(); moveAcctNode(acctPk, path) replaced by
  *                   moveBizNode(bizPk, kind, path)
+ * 12/23/2026 mir0n  v2.0.6 -- insertBizNode(): the parameter usrPk renamed to parentPk, a user or an org
  */
 package pro.mir0n.esquire.bizTree.cache;
 
@@ -107,9 +108,7 @@ public interface IBizTreeCacheRepository {
      * Inserts a new user entity node into the cache under the correct folder.
      * Folder selection mirrors BizTreeCacheLoader.buildUserRows():
      *   orgPk == 1  -> folder type 2 (sys admins)
-     *   etPk  == 34 -> folder type 8 (clients)
-     *   etPk  == 36 -> folder type 10 (merchants)
-     *   else        -> folder type 4 (admins)
+     *   else        -> the folder that lists etPk in the kinds file, folder type 4 (admins) if none does
      *
      * @param usrPk      the new user's primary key
      * @param etPk       entity type (30/32/34/36)
@@ -124,7 +123,8 @@ public interface IBizTreeCacheRepository {
     /**
      * Inserts the cache nodes of a new biz entity: the main node under its user, and a shortcut in the org's
      * folder that lists its shortcut kind, if there is one. Mirrors BizTreeCacheLoader.buildBizRows().
-     *   Main node:     tree_pk = bizPk,           parent = usrPk,                etPk = etPk,     linkPk = null
+     * An entity of an org gets the main node only, in the org's folder that lists its own kind.
+     *   Main node:     tree_pk = bizPk,           parent = parentPk,             etPk = etPk,     linkPk = null
      *   Shortcut node: tree_pk = orgPk+"~"+bizPk, parent = orgPk+"~"+folder kind, etPk = etPk+1, linkPk = bizPk
      * orgPk is derived from the user's tree path (second-to-last dot-segment contains orgPk~folderType).
      *
@@ -132,11 +132,11 @@ public interface IBizTreeCacheRepository {
      * @param etPk       entity kind
      * @param name       display name
      * @param desc       description (may be null)
-     * @param usrPk      parent user's primary key
-     * @param entityPath the entity path: the same as its user's
+     * @param parentPk   the parent's primary key: a user, or an org that has a folder for the kind
+     * @param entityPath the entity path: the same as its parent's
      * @param statusCode 0=ok, 1=deleted/closed, 2=locked
      */
-    void insertBizNode(long bizPk, int etPk, String name, String desc, long usrPk, String entityPath, int statusCode);
+    void insertBizNode(long bizPk, int etPk, String name, String desc, long parentPk, String entityPath, int statusCode);
 
     /**
      * Removes all cache nodes associated with the given entity id string.
@@ -160,7 +160,8 @@ public interface IBizTreeCacheRepository {
     void moveUsrNode(long usrPk, int kind, String newEntityPath);
 
     /**
-     * Moves a biz entity's main node and its shortcut node to the new entity path.
+     * Moves a biz entity's main node and its shortcut node to the new entity path. An entity of an org goes to
+     * the org's folder for its kind.
      *
      * @param kind entity kind (used for folder routing)
      */

@@ -9,7 +9,10 @@ spring:
     problemdetails:
       enabled: true
   config:
-    import: "${TOPOLOGY_IMPORT:optional:file:/etc/esquire/topology.yml}"
+    import:
+      - "${TOPOLOGY_IMPORT:optional:file:/etc/esquire/topology.yml}"
+      #xxx: a domain jar in the library folder brings this file; without one the service runs the mock
+      - "optional:classpath:META-INF/domain/kcmaster.yml"
 keycloak:
   admin:
     base-url: ${KC_BASE_URL:http://localhost:8080}

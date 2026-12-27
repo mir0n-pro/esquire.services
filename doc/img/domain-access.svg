@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300" width="900" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="ar" markerWidth="8" markerHeight="8" refX="6.5" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L7,3 L0,6 z" fill="#5b5b5b"/>
+    </marker>
+  </defs>
+  <rect width="900" height="300" fill="#ffffff"/>
+  <rect x="16" y="70" width="130" height="60" rx="8" fill="#eef2f7" stroke="#7b8aa0" stroke-width="1.4"/>
+  <text x="81" y="95.5" text-anchor="middle" fill="#22303f" font-size="13" font-weight="bold">User</text>
+  <text x="81" y="113.5" text-anchor="middle" fill="#4d5763" font-size="13">a request</text>
+  <rect x="196" y="60" width="200" height="80" rx="8" fill="#dde9f6" stroke="#3f6ea5" stroke-width="1.4"/>
+  <text x="296" y="86.5" text-anchor="middle" fill="#22303f" font-size="13" font-weight="bold">Gateway</text>
+  <text x="296" y="104.5" text-anchor="middle" fill="#4d5763" font-size="13">of the application</text>
+  <text x="296" y="122.5" text-anchor="middle" fill="#4d5763" font-size="13">application role?</text>
+  <rect x="446" y="40" width="300" height="120" rx="8" fill="#edf7ee" stroke="#5a9a5a" stroke-width="1.4"/>
+  <text x="596" y="77.5" text-anchor="middle" fill="#22303f" font-size="13" font-weight="bold">Domain service</text>
+  <text x="596" y="95.5" text-anchor="middle" fill="#4d5763" font-size="13">1. admin role: is the flag Y?</text>
+  <text x="596" y="113.5" text-anchor="middle" fill="#4d5763" font-size="13">2. tool role, if there is one</text>
+  <text x="596" y="131.5" text-anchor="middle" fill="#4d5763" font-size="13">3. path: can the user see it?</text>
+  <rect x="796" y="70" width="90" height="60" rx="8" fill="#eef2f7" stroke="#7b8aa0" stroke-width="1.4"/>
+  <text x="841" y="104.5" text-anchor="middle" fill="#22303f" font-size="13" font-weight="bold">Done</text>
+  <rect x="206" y="216" width="180" height="52" rx="8" fill="#fdeceb" stroke="#b8504a" stroke-width="1.4"/>
+  <text x="296" y="237.5" text-anchor="middle" fill="#22303f" font-size="13" font-weight="bold">Refused</text>
+  <text x="296" y="255.5" text-anchor="middle" fill="#4d5763" font-size="13">no request gets in</text>
+  <rect x="446" y="216" width="140" height="52" rx="8" fill="#fdeceb" stroke="#b8504a" stroke-width="1.4"/>
+  <text x="516" y="237.5" text-anchor="middle" fill="#22303f" font-size="13" font-weight="bold">No permission</text>
+  <text x="516" y="255.5" text-anchor="middle" fill="#4d5763" font-size="13">fails check 1 or 2</text>
+  <rect x="606" y="216" width="140" height="52" rx="8" fill="#fdeceb" stroke="#b8504a" stroke-width="1.4"/>
+  <text x="676" y="237.5" text-anchor="middle" fill="#22303f" font-size="13" font-weight="bold">Not found</text>
+  <text x="676" y="255.5" text-anchor="middle" fill="#4d5763" font-size="13">fails check 3</text>
+  <polyline points="146,100 194,100" fill="none" stroke="#5b5b5b" stroke-width="1.5" marker-end="url(#ar)"/>
+  <polyline points="396,100 444,100" fill="none" stroke="#5b5b5b" stroke-width="1.5" marker-end="url(#ar)"/>
+  <polyline points="746,100 794,100" fill="none" stroke="#5b5b5b" stroke-width="1.5" marker-end="url(#ar)"/>
+  <polyline points="296,140 296,214" fill="none" stroke="#5b5b5b" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#ar)"/>
+  <polyline points="516,160 516,214" fill="none" stroke="#5b5b5b" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#ar)"/>
+  <polyline points="676,160 676,214" fill="none" stroke="#5b5b5b" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#ar)"/>
+</svg>

@@ -22,11 +22,11 @@ class EntityKindRoutePredicateFactoryTest {
             new EsqObjectKind(10, "org", "Org", "orgs", "",
                 true, false, "", false, false, "", null, null, null, false, false, null)
         );
-        EsqObjectKind acct = new EsqObjectKind(50, "cl_acct", "Client Account", "cl_accts", "",
+        EsqObjectKind asset = new EsqObjectKind(50, "cl_asset", "Client Asset", "cl_assets", "",
                 false, false, "", false, false, "", null, null, null, false, false, null);
-        EsqObjectKind.declareBizFamily("acct");
-        acct.setFamily("acct", "true");
-        EsqObjectKindStorage.getInstance().init(acct);
+        EsqObjectKind.declareBizFamily("asset");
+        asset.setFamily("asset", "true");
+        EsqObjectKindStorage.getInstance().init(asset);
     }
 
     // ---- helpers ----
@@ -49,38 +49,38 @@ class EntityKindRoutePredicateFactoryTest {
         );
     }
 
-    // ---- a trait: acct ----
+    // ---- a trait: asset ----
 
     @Test
-    void trait_acctKind_returnsTrue() {
-        assertThat(predicate("acct").test(exchangeWithKind("50"))).isTrue();
+    void trait_assetKind_returnsTrue() {
+        assertThat(predicate("asset").test(exchangeWithKind("50"))).isTrue();
     }
 
     @Test
     void trait_orgKind_returnsFalse() {
-        assertThat(predicate("acct").test(exchangeWithKind("10"))).isFalse();
+        assertThat(predicate("asset").test(exchangeWithKind("10"))).isFalse();
     }
 
     @Test
     void trait_unknownKind_returnsFalse() {
-        assertThat(predicate("acct").test(exchangeWithKind("999"))).isFalse();
+        assertThat(predicate("asset").test(exchangeWithKind("999"))).isFalse();
     }
 
     @Test
     void trait_missingKindParam_returnsFalse() {
-        assertThat(predicate("acct").test(exchangeWithoutKind())).isFalse();
+        assertThat(predicate("asset").test(exchangeWithoutKind())).isFalse();
     }
 
     @Test
     void trait_nonNumericKind_returnsFalse() {
-        assertThat(predicate("acct").test(exchangeWithKind("abc"))).isFalse();
+        assertThat(predicate("asset").test(exchangeWithKind("abc"))).isFalse();
     }
 
     // ---- a trait the kind does not carry ----
 
     @Test
     void family_fromYamlText_isInterned() {
-        assertThat(predicate(new String("acct")).test(exchangeWithKind("50"))).isTrue();
+        assertThat(predicate(new String("asset")).test(exchangeWithKind("50"))).isTrue();
     }
 
     @Test

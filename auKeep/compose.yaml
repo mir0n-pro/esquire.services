@@ -2,7 +2,7 @@ services:
   aukeep:
     build:
       context: .
-    image: esquire.aukeep
+    image: esquire.aukeep-mock
     ports:
       - "3007:3007"
     environment:

@@ -66,6 +66,8 @@
  * 12/13/2026 mir0n  v2.0.5 -- AcctService out of the constructor; the child nodes come from the biz module's
  *                   children()
  * 12/13/2026 mir0n  v2.0.5 -- ICommitBridge (herald-messaging) in place of AuditBusBridge
+ * 12/23/2026 mir0n  v2.0.6 -- newEntityId() in place of generateEntityId(); requireFields() at a create, for the user
+ *                   and the person
  */
 
 package pro.mir0n.esquire.enyMan.service.impl;
@@ -303,12 +305,12 @@ public class UsrService  extends AEnyManService {
             }
             String newPath = null;
             if (eek.isPathParentOnly()) {
-                // Admin users own no entities -- ep_path has only one row (no ACCT cascade).
+                // Admin users own no entities -- ep_path has only one row (no biz entity cascade).
                 // Multiple admins under the same org share the same ep_path value, so update and query by pk.
                 usrRepository.moveAdminPath(id, destPath);
             } else {
                 // Regular user: ep_path = dest org path + user PK.
-                // Equality update covers the user row and all their ACCT rows (same ep_path value).
+                // Equality update covers the user row and all their biz entity rows (same ep_path value).
                 String currentPath = usrRepository.usrPath(id, rootPath);
                 newPath = destPath + id + ".";
                 usrRepository.moveUsrPaths(currentPath, newPath);
@@ -339,7 +341,7 @@ public class UsrService  extends AEnyManService {
             throw new ResourceNotFoundException("createUsr", "parentId", parentId);
         }
         sleepCreateWindow();
-        long newId = EntityIdGenerator.generateEntityId();
+        long newId = EntityIdGenerator.newEntityId();
         String idStr = String.valueOf(newId);
         EsqObjectKind eek = EsqObjectKindStorage.getInstance().get(kind);
         String path = eek.isPathParentOnly() ? parentPath : parentPath + newId + ".";
@@ -355,6 +357,7 @@ public class UsrService  extends AEnyManService {
         kfl = dictUser.fillKindFieldLayer(EsqConstants.SUBENTITY_PERSON, kfl);
         EsqEntityLayer prsnLayer = dictUser.findLayer(kfl.getLayer());
         if (prsnLayer != null) prsnLayer.injectDefaults(mprsn);
+        EntityFieldUtils.requireFields(prsn.getKind(), mprsn, kfl.getLayer());
         EntityFieldUtils.applyFields(prsn, mprsn, false, kfl.getLayer(), null);
         String name    = prsn.getName();
         String email   = prsn.getEmail();
@@ -373,6 +376,7 @@ public class UsrService  extends AEnyManService {
         usr.setKind(kind);
         EsqEntityLayer usrLayer = dictUser.findLayer(1);
         if (usrLayer != null) usrLayer.injectDefaults(fields);
+        EntityFieldUtils.requireFields(kind, fields, 0);
         EntityFieldUtils.applyFields(usr, fields, false, 0, USR_WRITABLE);
         if (usrLayer != null) EntityFieldUtils.enforceDefaults(usrLayer, usr);
 

@@ -8,7 +8,7 @@ rem      Grafana + Prometheus -- the "o11y" compose profile), and
 rem   2. recreate the app services with observability ON (ESQ_OBSERVABILITY_ENABLED=true).
 rem The base stack keeps running; only the app services are recreated. Opt-in --
 rem the everyday stack default is observability OFF. Mirror of compose\o11y-on.bat,
-rem over the four Java processes -- gateward, mesnie, pacman, aukeep -- and the BFF.
+rem over the three Java processes -- gateward, mesnie, aukeep -- and the BFF.
 rem
 rem   Grafana: http://localhost:3009  (admin/admin) -> Explore
 rem ===========================================================================
@@ -27,7 +27,7 @@ rem the services below then start against a broker that is already up.
 docker compose up -d --no-deps --force-recreate activemq || exit /b 1
 
 echo --- recreating the app services with observability ON...
-docker compose up -d --no-deps --force-recreate keycloak gateward mesnie pacman paacman aukeep blinky-postern backend || exit /b 1
+docker compose up -d --no-deps --force-recreate keycloak gateward mesnie aukeep backend || exit /b 1
 
 echo.
 echo o11y ON (docker compact). Grafana: http://localhost:3009  (admin/admin)

@@ -115,7 +115,7 @@ public class GateWardApplication {
     }
 
     /** One registrar for the process, over its two buses: entity broadcasts feeding the cache, and the gate's
-     *  biz bus to paacMan. */
+     *  biz bus to the biz service. */
     public static class MessagingBusLifecycleRegistrar implements ApplicationListener<ApplicationEvent>, Ordered {
 
         @Override

@@ -39,7 +39,7 @@ public class EsqTreeNodeMapper {
         // duplicate of tree_entity_path in the cache row mapping. The result
         // matches esq_entity_path.ep_path for kinds that follow the default
         // path semantics (orgs, regular USRs); for kinds with
-        // isPathParentOnly=true (admins, accounts) it diverges and callers
+        // isPathParentOnly=true (admins, path-parent-only biz kinds) it diverges and callers
         // should rely on the enyMan-side entityPath for those.
         nodeDto.setEntityPath(stripVirtualSegments(node.getPath()));
         return nodeDto;

@@ -2,7 +2,7 @@ services:
   kcmaster:
     build:
       context: .
-    image: esquire.kcmaster
+    image: esquire.kcmaster-mock
     ports:
       - "3006:3006"
     environment:

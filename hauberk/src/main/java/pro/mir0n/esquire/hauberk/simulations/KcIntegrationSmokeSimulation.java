@@ -25,9 +25,8 @@ import static io.gatling.javaapi.core.CoreDsl.*;
  * (logon handshake only). Validates that a freshly-created client user can
  * actually log in through the production-style auth path.
  *
- * Deliberately excludes the account workflow (CreateAccount / Deposit /
- * etc.) -- those are covered by EntitySmokeSimulation. This sim is the
- * identity path only.
+ * Deliberately leaves the entity walk to EntitySmokeSimulation. This sim
+ * is the identity path only.
  *
  * Flow:
  *   EnsureOffice    -- find-or-create test office

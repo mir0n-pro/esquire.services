@@ -44,15 +44,16 @@ class BizTreeCacheLoaderTest {
 
     @BeforeAll
     static void seedKindStorage() {
-        EsqObjectKind clientFolder = new EsqObjectKind();
-        clientFolder.setId(BizTreeConstants.FOLDER_CLIENT);
-        clientFolder.setChildKinds(List.of(34));
-        EsqObjectKindStorage.getInstance().init(clientFolder);
-
-        EsqObjectKind merchantFolder = new EsqObjectKind();
-        merchantFolder.setId(BizTreeConstants.FOLDER_MERCHANT);
-        merchantFolder.setChildKinds(List.of(36));
-        EsqObjectKindStorage.getInstance().init(merchantFolder);
+        for (int id : new int[]{32, 34, 36, 38}) {
+            EsqObjectKind usr = new EsqObjectKind();
+            usr.setId(id);
+            usr.setUsr(true);
+            EsqObjectKindStorage.getInstance().init(usr);
+        }
+        bizFolder(BizTreeConstants.FOLDER_SYS_ADMIN, "Sys Admin-s", List.of(32));
+        bizFolder(BizTreeConstants.FOLDER_ADMIN, "All Admin-s", List.of(32));
+        bizFolder(8, "All clients", List.of(34));
+        bizFolder(10, "All merchants", List.of(36));
 
         EsqObjectKind.declareBizFamily(FAMILY);
         for (int id : new int[]{50, 51, 52, 53, 54, 55}) {
@@ -77,6 +78,7 @@ class BizTreeCacheLoaderTest {
         BizLogic.getInstance().stop();
         bizFolder(6, null, null);
         bizFolder(12, null, null);
+        bizFolder(14, null, null);
     }
 
     @BeforeEach
@@ -170,6 +172,7 @@ class BizTreeCacheLoaderTest {
         assertThat(rows.get(0)[0]).isEqualTo("1");      // org pk
         assertThat(rows.get(1)[0]).isEqualTo("1~2");    // sys-admin folder pk
         assertThat(rows.get(1)[1]).isEqualTo(2);        // folder etPk
+        assertThat(rows.get(1)[2]).isEqualTo("Sys Admin-s");
     }
 
     // ---- org: non-root org (etPk > 1) generates org node + 4 folder nodes ----
@@ -250,11 +253,11 @@ class BizTreeCacheLoaderTest {
         assertThat(rows.get(0)[10]).isEqualTo(1);   // STATUS_DELETED
     }
 
-    // ---- account: generates direct node + shortcut node ----
+    // ---- asset: generates direct node + shortcut node ----
 
     @Test
-    @DisplayName("account -> 2 nodes: direct (under user) + shortcut (under org~6)")
-    void account_generates2Nodes_directAndShortcut() {
+    @DisplayName("asset -> 2 nodes: direct (under user) + shortcut (under org~6)")
+    void asset_generates2Nodes_directAndShortcut() {
         when(orgRepo.findAllForTree()).thenReturn(List.of());
         when(usrRepo.findAllForTree()).thenReturn(List.of(usr("10", 4, "2", "1.2.10.", null)));
         biz.nodes = List.of(leaf("100", 50, "10", "1.2.10.100.", "A"));
@@ -262,7 +265,7 @@ class BizTreeCacheLoaderTest {
         loader.load();
 
         List<Object[]> rows = captureNodes();
-        // user node + 2 account nodes
+        // user node + 2 asset nodes
         assertThat(rows).hasSize(3);
         Object[] direct   = rows.get(1);
         Object[] shortcut = rows.get(2);
@@ -271,17 +274,17 @@ class BizTreeCacheLoaderTest {
         assertThat(direct[4]).isEqualTo("10");          // parent = user pk
         assertThat(direct[5]).isNull();                 // no link
 
-        assertThat(shortcut[0]).isEqualTo("2~100");     // shortcut pk = orgPk~accPk
+        assertThat(shortcut[0]).isEqualTo("2~100");     // shortcut pk = orgPk~assetPk
         assertThat(shortcut[1]).isEqualTo(51);          // etPk + 1
-        assertThat(shortcut[4]).isEqualTo("2~6");       // parent = org accounts folder
+        assertThat(shortcut[4]).isEqualTo("2~6");       // parent = org assets folder
         assertThat(shortcut[5]).isEqualTo("100");       // link = direct pk
     }
 
-    // ---- account: status L -> STATUS_LOCKED ----
+    // ---- asset: status L -> STATUS_LOCKED ----
 
     @Test
-    @DisplayName("locked account -> status = 2 on both nodes")
-    void account_locked_statusIsLocked() {
+    @DisplayName("locked asset -> status = 2 on both nodes")
+    void asset_locked_statusIsLocked() {
         when(orgRepo.findAllForTree()).thenReturn(List.of());
         when(usrRepo.findAllForTree()).thenReturn(List.of(usr("10", 4, "2", "1.2.10.", null)));
         biz.nodes = List.of(leaf("100", 50, "10", "1.2.10.100.", "L"));
@@ -293,11 +296,11 @@ class BizTreeCacheLoaderTest {
         assertThat(rows.get(2)[10]).isEqualTo(2);   // shortcut STATUS_LOCKED
     }
 
-    // ---- account: status Y -> STATUS_DELETED ----
+    // ---- asset: status Y -> STATUS_DELETED ----
 
     @Test
-    @DisplayName("closed account (Y) -> status = 1 on both nodes")
-    void account_closed_statusIsDeleted() {
+    @DisplayName("closed asset (Y) -> status = 1 on both nodes")
+    void asset_closed_statusIsDeleted() {
         when(orgRepo.findAllForTree()).thenReturn(List.of());
         when(usrRepo.findAllForTree()).thenReturn(List.of(usr("10", 4, "2", "1.2.10.", null)));
         biz.nodes = List.of(leaf("100", 50, "10", "1.2.10.100.", "Y"));
@@ -339,9 +342,26 @@ class BizTreeCacheLoaderTest {
 
         List<Object[]> rows = captureNodes();
         assertThat(rows).extracting(r -> r[0])
-                .containsExactly("2", "2~4", "2~6", "2~12", "2~8", "2~10", "10", "100", "2~100", "101", "2~101",
+                .containsExactly("2", "2~4", "2~6", "2~8", "2~10", "2~12", "10", "100", "2~100", "101", "2~101",
                         "102", "2~102");
         assertThat(rows).filteredOn(r -> r[5] != null).extracting(r -> r[4]).containsExactly("2~6", "2~6", "2~12");
+    }
+
+    @Test
+    @DisplayName("a user kind of the domain with a folder of its own: the org gets the folder, the user is in it")
+    void userKindWithItsOwnFolder() {
+        bizFolder(14, "All partners", List.of(38));
+        loader = newLoader(biz);
+        when(orgRepo.findAllForTree()).thenReturn(List.of(org("2", 3, "1", "1.2.")));
+        when(usrRepo.findAllForTree()).thenReturn(List.of(usr("10", 38, "2", "1.2.10.", null)));
+
+        loader.load();
+
+        List<Object[]> rows = captureNodes();
+        assertThat(rows).extracting(r -> r[0]).containsExactly("2", "2~4", "2~6", "2~8", "2~10", "2~14", "10");
+        assertThat(rows.get(5)[2]).isEqualTo("All partners");
+        assertThat(rows.get(5)[3]).isEqualTo("All partners folder");
+        assertThat(rows.get(6)[4]).isEqualTo("2~14");
     }
 
     @Test

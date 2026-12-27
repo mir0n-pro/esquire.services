@@ -33,7 +33,7 @@ class BizLogicLifecycleRegistrarTest {
     @Test
     @DisplayName("the module runs through the context's close event and is stopped with the beans")
     void stopsAfterTheCloseEvent() {
-        pro.mir0n.esquire.backend.dto.EsqObjectKind.declareBizFamily("acct");
+        pro.mir0n.esquire.backend.dto.EsqObjectKind.declareBizFamily("asset");
         ConfigurableApplicationContext ctx = run(EsqBizMock.class.getName());
         IEsqBiz started = BizLogic.getInstance().getBiz();
         AtomicBoolean aliveOnClose = new AtomicBoolean();

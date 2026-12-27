@@ -1,5 +1,9 @@
 Esquire Gateway Microservice
 
+12/26/2026 mir0n  v2.0.6 -- T5: the trace links of the gateway timer, the night-watch digest of the tree
+filters.ResponseTraceFilter
+  - v2.0.6 -- esq.gw.outer is recorded with EsqReactiveTrace.record(), in the scope of the request's observation
+
 12/13/2026 mir0n  v2.0.5 -- T8: the domain behind one biz interface, the folder by kind
 config.ResilienceConfig
   - v2.0.5 -- the slow breaker pacman-acct-cb renamed to biz-trx-cb

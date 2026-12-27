@@ -491,10 +491,9 @@ The statements are read when the keep is created, and a key may be in one file o
 the service that writes the audit does not start, and the error names both files. The price is that one wrong line in
 a domain's file stops the service. Without this check, either statement could win, and nothing would show which.
 
-**Why a spec folder (deploy-time toggle):** the loader tolerates an absent resource (no file → empty map),
-so audit is opt-in at **packaging/deploy time**, not only via the `enabled` flag — a setup that does not
-need audit omits the `META-INF/audit/` files of both libraries (no code change). The same seam swaps dialect or
-restricts which tables are logged. SQL stays a **deployable spec artifact**, decoupled from the code.
+**Why a spec folder:** the SQL can be changed without a change in the code, for example for another dialect. The
+folder is not a switch for the audit. To run without the audit, set `AUDIT_BUS_ID=audit-off`. If a file or a
+statement is missing, the service starts, and every audit write that needs it fails with `no keep SQL for key`. SQL stays a **deployable spec artifact**, decoupled from the code.
 
 ---
 
@@ -598,7 +597,7 @@ Everything is external — which audit style runs is decided entirely by config 
 framework code change. Four layers compose the choice: **(1) the bus catalog** (the shared external
 `topology.yml` defining every audit bus, plus the one env var `AUDIT_BUS_ID` selecting which bus the
 audit sink binds — §A.3), **(2) DB deploy** (`db.seed`: the `*_log` tables, triggers, dedup indexes), **(3)
-SQL spec artifacts** (`META-INF/audit/{dialect}.xml` in `esquire-audit` and in the domain's library, shipped or omitted at packaging), **(4) infra**
+SQL spec artifacts** (`META-INF/audit/{dialect}.xml` in `esquire-audit` and in the domain's library), **(4) infra**
 (ActiveMQ + auKeep, or Redis, or Kafka — plus the matching `tp-*` module on the deployable). Full recipe per
 option + the env reference: [services.configuring.md](services.configuring.md).
 

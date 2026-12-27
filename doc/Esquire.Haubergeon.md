@@ -55,7 +55,9 @@ Gatling's terminology, used verbatim across the harness:
 ## Where it lives
 
 `hauberk/` -- a Maven module of `services`, next to the services it drives. It holds the Esquire
-Simulations and Chains. The harness under them is Armoury's `armoury-hauberk`, which Maven takes from
+Simulations and Chains. pacMan has a copy of its own, `hauberk/` in
+[esquire.pacman](https://github.com/mir0n-pro/esquire.pacman), with the Simulations and Chains for the accounts added.
+The harness under them is Armoury's `armoury-hauberk`, which Maven takes from
 GitHub Packages like the other Armoury and Herald jars.
 
 ## Build
@@ -123,7 +125,7 @@ other gateways; Esquire's hauberk leaves it at the default.
 
 ## Simulation catalog
 
-The hauberk ships 21 Simulations. Discover at runtime via
+The hauberk of Esquire has 19 Simulations. The one of pacMan has the same 19, and two more for the accounts: 21. Discover at runtime via
 `hauberk.cmd list`; each is a Java class under
 `src/main/java/.../hauberk/simulations/`.
 
@@ -132,7 +134,7 @@ The hauberk ships 21 Simulations. Discover at runtime via
 | Simulation | What it exercises |
 |---|---|
 | `SmokeSimulation` | Trivial single GET; verifies KC token + gateway routing |
-| `EntitySmokeSimulation` | End-to-end entity walk: ensure office, create user, create account, deposit, reads, cleanup |
+| `EntitySmokeSimulation` | End-to-end entity walk: ensure office, create user, reads, cleanup. In pacMan's hauberk also: create account, deposit |
 | `MoveSmokeSimulation` | `/esq-move` for USR + ORG re-parenting on a 4-deep office chain |
 | `KcIntegrationSmokeSimulation` | BFF / OIDC code+PKCE handshake -- enyMan + keySmith + kcMaster + KC + BFF login |
 | `CompareTreesSimulation` | Diffs bizTree cache against the natural FK tree -- catches cache drift |
@@ -145,15 +147,15 @@ The hauberk ships 21 Simulations. Discover at runtime via
 | `UpdateLoadSimulation` | Random `POST /esq-cmd-save` postal-address updates |
 | `CreateLoadSimulation` | `CreateUser + DeleteEntity` at the deepest office in the playground |
 | `MoveLoadSimulation` | Oscillates `w1-l3` between L1 and `w1-l2` (move-concurrency stress) |
-| `TxLoadSimulation` | Deposit, a transfer A -> B -> A, and a withdrawal, on random accounts (net-zero per iter) |
-| `SocketTxLoadSimulation` | The `tx-load` cycle over the blinkyPostern WebSocket: one socket per worker, signed in as the Test Driver, one command in flight per socket. Needs `postern.socket` in the target's properties. See [Esquire.WebSocket.md](Esquire.WebSocket.md#the-load-test) |
+| `TxLoadSimulation` | Only in pacMan's hauberk. Deposit, a transfer A -> B -> A, and a withdrawal, on random accounts (net-zero per iter) |
+| `SocketTxLoadSimulation` | Only in pacMan's hauberk. The `tx-load` cycle over the blinkyPostern WebSocket: one socket per worker, signed in as the Test Driver, one command in flight per socket. Needs `postern.socket` in the target's properties. See [Esquire.WebSocket.md](Esquire.WebSocket.md#the-load-test) |
 | `SuperLoadSimulation` | Runs the REST load scenarios above in parallel against a shared playground (a "super" sim that orchestrates them; per-scenario output). The socket sim is not part of it |
 
 ### Setup / teardown
 
 | Simulation | Purpose |
 |---|---|
-| `PrepareForAnythingSimulation` | Builds the Load playground: D nested offices x N users x M accounts (knobs in `hauberk.properties`) |
+| `PrepareForAnythingSimulation` | Builds the Load playground: D nested offices x N users, and in pacMan's hauberk x M accounts (knobs in `hauberk.properties`) |
 | `CleanHouseSimulation` | Stateless playground purge -- finds `hauberk-office-smoke` by name and deletes the subtree |
 | `ResidueCleanupSimulation` | Targeted purge of leftover offices matching the hauberk naming convention |
 | `KcCleanupSimulation` | Standalone teardown: DELETE `hauberk-*` KC users via the master-realm admin REST API |
@@ -202,13 +204,13 @@ One config file per run.
 `hauberk-k8s.properties` -- overlay for local k8s (Docker Desktop)
 endpoints. Inherits everything else from `hauberk.properties`.
 
-`hauberk-oke.properties` -- overlay for OKE endpoints. Inherits
-everything else from `hauberk.properties`.
+`hauberk-oke.properties` -- overlay for OKE endpoints, only in pacMan's
+hauberk. Inherits everything else from `hauberk.properties`.
 
 `hauberk-compact.properties` and `hauberk-k8s-compact.properties` -- the
 same overlays for the compact shape, on docker and on local k8s.
 
-Each target sets `postern.socket`, the blinkyPostern socket's address
+In pacMan's hauberk each target sets `postern.socket`, the blinkyPostern socket's address
 (`wss://blinky.esquire.mir0n.pro/socket` on OKE). Only the socket sim reads it.
 
 The utility has no per-client flags.
@@ -221,9 +223,9 @@ The utility has no per-client flags.
 | `--output <FOLDER>` | Output base; each run goes into `<output>/<sim>-<timestamp>/` (default `./output`). Holds Gatling's report + the perf matrices side-by-side. |
 | `--config <FILE>` | Load a properties overlay on top of `hauberk.properties` |
 | `--duration <N>` | Override `super.duration.seconds` |
-| `--read / --update / --create / --move / --tx <N>` | Per-scenario worker counts for SuperLoad |
-| `--prep-depth / --prep-clients / --prep-accounts <N>` | PrepareForAnything shape knobs |
-| `--move-depth / --move-clients / --move-accounts <N>` | MoveSmoke shape knobs |
+| `--read / --update / --create / --move / --tx <N>` | Per-scenario worker counts for SuperLoad; `--tx` only in pacMan's hauberk |
+| `--prep-depth / --prep-clients / --prep-accounts <N>` | PrepareForAnything shape knobs; `--prep-accounts` only in pacMan's hauberk |
+| `--move-depth / --move-clients / --move-accounts <N>` | MoveSmoke shape knobs; `--move-accounts` only in pacMan's hauberk |
 | `--times <N>` | Run the sim N times sequentially (each gets its own report) |
 | `--no-health-check` | Skip the pre-flight health probes (KC + GW + auth path) |
 
@@ -420,7 +422,7 @@ Three layers in `src/main/java/pro/mir0n/esquire/hauberk/`:
 - **`chain/`** -- atomic `ChainBuilder` building blocks. Each Chain is
   one HTTP call (or a small composite) with session-attribute inputs and
   outputs. Reused across many Simulations. Examples: `CreateUser`,
-  `Deposit`, `MoveEntity`, `CompareTrees`, `EnsureOffice`,
+  `Deposit` (pacMan's), `MoveEntity`, `CompareTrees`, `EnsureOffice`,
   `CleanupOfficeByName`, `LoginViaBff`.
 - **`simulations/`** -- `Simulation` subclasses (Gatling). Each composes
   Chains into one or more `ScenarioBuilder` instances and wires
