@@ -6,12 +6,16 @@ rem
 rem Usage:
 rem   jar-publish.bat
 rem
-rem Run by hand, once per services2 version. GitHub Packages takes a version ONCE: a second publish of the same
-rem version is refused. To publish it again, delete that version of both packages on GitHub first.
-rem Needs GHCR_TOKEN, a GitHub token with write:packages (the token ghcr-publish.bat uses).
+rem Run by hand, once per services2 version, and again when the code of common changes in the same version.
+rem GitHub Packages takes a version ONCE, so a version that is already there is removed first (jar-remove.ps1).
+rem Needs GHCR_TOKEN, a GitHub token with write:packages (the token ghcr-publish.bat uses), and delete:packages
+rem when the version is already there.
 rem
-rem What it does: mvn deploy -pl common -am, so the parent and common only. The tests run first, and with
-rem deployAtEnd nothing is published unless the whole build passed.
+rem What it does, for the parent and common only (-pl common -am):
+rem   1. checks that the token can remove what is published
+rem   2. mvn clean verify: the build and the tests; when they fail, nothing is removed
+rem   3. removes the version from GitHub Packages
+rem   4. mvn deploy, without the tests; deployAtEnd: both or none
 rem   esquire-parent   https://maven.pkg.github.com/mir0n-pro/esquire.services   (pom.xml distributionManagement)
 rem   esquire-common
 rem
@@ -36,12 +40,20 @@ set "SETTINGS=%TEMP%\esq-jar-publish-settings.xml"
 
 echo === [jar-publish] esquire-parent and esquire-common to GitHub Packages ===
 pushd "%S2%"
-call mvn -B -s "%SETTINGS%" deploy -pl common -am -DdeployAtEnd=true
-set RC=%ERRORLEVEL%
+powershell -nop -ExecutionPolicy Bypass -File "%S2%\jar-remove.ps1" -Check || goto :stopped
+call mvn -B -s "%SETTINGS%" clean verify -pl common -am || goto :stopped
+powershell -nop -ExecutionPolicy Bypass -File "%S2%\jar-remove.ps1" || goto :failed
+call mvn -B -s "%SETTINGS%" deploy -pl common -am -DskipTests -DdeployAtEnd=true || goto :failed
 popd
-if not "%RC%"=="0" (
-  echo jar-publish failed. If the version is already published, delete it on GitHub first.
-  exit /b 1
-)
 echo Done. esquire-parent and esquire-common are on https://maven.pkg.github.com/mir0n-pro/esquire.services
 exit /b 0
+
+:stopped
+popd
+echo jar-publish stopped. Nothing was removed and nothing was published.
+exit /b 1
+
+:failed
+popd
+echo jar-publish FAILED after the build. The version may be missing on GitHub Packages: run jar-publish.bat again.
+exit /b 1

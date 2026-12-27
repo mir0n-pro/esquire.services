@@ -333,6 +333,11 @@ changed one of them releases it first, and the services build only once it is th
   **Actions -> Publish -> Run workflow**. Changing a branch or merging does not start it.
 - **A version publishes once.** The registry refuses the same version a second time, so a fix ships as a
   new version, never as a re-run of the old one.
+- **`esquire.services` publishes for a domain, on the same tag.** A pushed `v2.*` tag publishes its images to GHCR and
+  its jars (the parent pom and `esquire-common`) to GitHub Packages; the workflow deploys nothing. The tag, the
+  `<revision>` of `pom.xml` and the top entry of `doc/release_notes.txt` must name the same version, or it stops. Here a
+  version can be published again: the jars are removed first. During a sprint the same is done by hand, with
+  `jar-publish.bat` and `ghcr-publish.bat`. The deployment of a domain comes after it, because it builds on these images.
 - **The token.** GitHub's Maven registry wants a token even for a public package, and a workflow's own
   token reaches only its own repository's packages. Herald, which reads Armoury, and esquire.services,
   which reads both, use the repository secret `GHCR_TOKEN`: the classic personal access token the image

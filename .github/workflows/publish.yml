@@ -1,13 +1,17 @@
-# Esquire services -- publish what a domain builds on, BY HAND (Actions -> Publish -> Run workflow).
+# Esquire services -- publish what a domain builds on. It deploys nothing.
 #   jars    the parent pom and esquire-common, to GitHub Packages (Maven)
 #   images  the eight esquire.<svc>-mock natives and the infra images, to GHCR
-# Both at the version of the top entry of doc/release_notes.txt. GitHub Packages takes a jar version
-# ONCE: publishing the same version again is refused, so the jars are published when the version is
-# final. The images can be published again; a re-publish overwrites the version tag.
-# The by-hand fallback for the images, on the dev box: ghcr-publish.bat.
+# The release: a pushed tag vX.Y.Z of the 2.x line publishes both. The tag, the <revision> of pom.xml and the
+# top entry of doc/release_notes.txt must name the same version, or nothing is published.
+# By hand: Actions -> Publish -> Run workflow; GitHub shows the button only when this file is on the default
+# branch. On the dev box: jar-publish.bat and ghcr-publish.bat.
+# A version that is already there is published again: the jars are removed first (GitHub Packages takes a
+# version once), the images overwrite the version tag.
 name: Publish
 
 on:
+  push:
+    tags: ["v2.*"]
   workflow_dispatch:
     inputs:
       what:
@@ -21,8 +25,30 @@ permissions:
   packages: write
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: The tag, the pom and the release notes name one version
+        run: |
+          pom="v$(sed -n 's:.*<revision>\(.*\)</revision>.*:\1:p' pom.xml | head -1)"
+          stamp="$(grep -m1 -E '^v[0-9]' doc/release_notes.txt | awk '{print $1}')"
+          notes="${stamp%%-*}"
+          echo "ref ${GITHUB_REF_TYPE} ${GITHUB_REF_NAME}, pom ${pom}, release notes ${notes}"
+          if [ "${pom}" != "${notes}" ]; then
+            echo "::error::pom.xml says ${pom}, doc/release_notes.txt says ${notes}"
+            exit 1
+          fi
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "${pom}" ]; then
+            echo "::error::the tag is ${GITHUB_REF_NAME}, the version is ${pom}"
+            exit 1
+          fi
+
   jars:
-    if: inputs.what == 'all' || inputs.what == 'jars'
+    needs: version
+    if: github.event_name == 'push' || inputs.what == 'all' || inputs.what == 'jars'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -62,15 +88,33 @@ jobs:
           </settings>
           EOF
 
-      # -pl common -am: the parent pom and common, nothing else. deployAtEnd: a run that fails midway
-      # publishes nothing, so it never leaves a half-published version behind.
-      - name: Build, test and deploy the parent and common
-        run: mvn -B -ntp deploy -pl common -am -DdeployAtEnd=true
+      # The same steps as jar-publish.bat. -pl common -am: the parent pom and common, nothing else.
+      - name: Check that the token can remove what is published
+        shell: pwsh
+        run: ./jar-remove.ps1 -Check
+        env:
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+
+      - name: Build and test the parent and common
+        run: mvn -B -ntp clean verify -pl common -am
+        env:
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+
+      - name: Remove the version when it is already there
+        shell: pwsh
+        run: ./jar-remove.ps1
+        env:
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+
+      # deployAtEnd: both or none.
+      - name: Publish the parent and common
+        run: mvn -B -ntp deploy -pl common -am -DskipTests -DdeployAtEnd=true
         env:
           GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
 
   images:
-    if: inputs.what == 'all' || inputs.what == 'images'
+    needs: version
+    if: github.event_name == 'push' || inputs.what == 'all' || inputs.what == 'images'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout services2

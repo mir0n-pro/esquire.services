@@ -1,6 +1,12 @@
 Esquire Frameworks(tm) 2.0
 Esquire services
 
+v2.0.6-2612.2620  v2.0.6 -- T6: a release tag publishes the images and the jars
+    :Config:      a pushed v2.* tag publishes the images to GHCR and the jars to GitHub Packages
+    :Config:      jar-publish.bat removes the version from GitHub Packages when it is already there, then publishes it
+    :Doc:         Esquire.Q&A.md,
+                  Esquire.DevProcess.md
+
 v2.0.6-2612.2613  v2.0.6 -- T5: the trace links of the gateway timer, the night-watch digest of the tree
     :Fix:         the gateway timer has its trace links in Grafana
     :Fix:         the night watch of the tree does not take a new account balance for a difference
