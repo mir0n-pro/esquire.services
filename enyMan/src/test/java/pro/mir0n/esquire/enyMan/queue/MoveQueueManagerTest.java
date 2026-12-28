@@ -78,10 +78,10 @@ class MoveQueueManagerTest {
         EsqObjectKindStorage oks = EsqObjectKindStorage.getInstance();
         // asset kind (path-parent-only): ep_path equals parent USR path
         oks.init(new EsqObjectKind(50, "clAsset", "Client Asset", "clAssets", "Test asset",
-                false, false, "", false, false, "", null, null, null, false, true, "asset"));
+                false, false, "", false, false, "", null, null, null, false, true, false, "New", "Delete", "asset"));
         // org kind (not path-parent-only): ep_path = parent + ownId + "."
         oks.init(new EsqObjectKind(20, "org", "Org", "orgs", "Test org",
-                true, false, "", false, false, "", null, null, null, false, false, null));
+                true, false, "", false, false, "", null, null, null, false, false, false, "New", "Delete", null));
     }
 
     @AfterEach

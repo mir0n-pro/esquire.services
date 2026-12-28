@@ -16,6 +16,7 @@
  *                   families and the kinds
  * 12/16/2026 mir0n  v2.0.6 -- init(null): META-INF/domain/esq-object-kinds.xml from the class path when present,
  *                   else esq-object-kinds.xml
+ * 12/27/2026 mir0n  v2.0.7 -- UNKNOWN on the new EsqObjectKind constructor
  */
 
 package pro.mir0n.esquire.backend.storage;
@@ -47,7 +48,7 @@ public class EsqObjectKindStorage {
     private static EsqObjectKindStorage itSelf = new EsqObjectKindStorage();
     private static Map<Integer, EsqObjectKind> storage = new HashMap<>();
     public static EsqObjectKind UNKNOWN = new EsqObjectKind(-1, "unknown", "Unknown", "unknown", "Unknown entity", false, false, "", false, false, "", null, null, null,
-            false, false, null);
+            false, false, false, "New", "Delete", null);
     //private EsqEntityDictionaryStorage() {};
 
      public static EsqObjectKindStorage getInstance() {

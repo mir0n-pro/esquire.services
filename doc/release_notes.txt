@@ -1,6 +1,12 @@
 Esquire Frameworks(tm) 2.0
 Esquire services
 
+v2.0.7-2612.2718  v2.0.7 -- T3: a kind says how its list is maintained
+    :Feature:     the kinds dictionary says that an entity only lists what it holds, and how the menu names New and
+                  Delete for its list
+    :Doc:         EntityDictionary.md
+    Components:   common
+
 v2.0.7-2612.2714  v2.0.7 -- T2: the domain gives the status of its entities
     :Feature:     the biz module of a domain says which status the tree shows for an entity
     :Doc:         Esquire.EntityStatus.md  (new),

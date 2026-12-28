@@ -20,10 +20,10 @@ class EntityKindRoutePredicateFactoryTest {
     static void initStorage() {
         EsqObjectKindStorage.getInstance().init(
             new EsqObjectKind(10, "org", "Org", "orgs", "",
-                true, false, "", false, false, "", null, null, null, false, false, null)
+                true, false, "", false, false, "", null, null, null, false, false, false, "New", "Delete", null)
         );
         EsqObjectKind asset = new EsqObjectKind(50, "cl_asset", "Client Asset", "cl_assets", "",
-                false, false, "", false, false, "", null, null, null, false, false, null);
+                false, false, "", false, false, "", null, null, null, false, false, false, "New", "Delete", null);
         EsqObjectKind.declareBizFamily("asset");
         asset.setFamily("asset", "true");
         EsqObjectKindStorage.getInstance().init(asset);

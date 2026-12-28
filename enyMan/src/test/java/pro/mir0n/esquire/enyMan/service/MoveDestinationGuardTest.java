@@ -66,9 +66,9 @@ class MoveDestinationGuardTest {
     static void initStorage() {
         EsqObjectKindStorage oks = EsqObjectKindStorage.getInstance();
         oks.init(new EsqObjectKind(20, "org", "Org", "orgs", "Test org",
-                true, false, "", false, false, "", null, null, null, false, false, null));
+                true, false, "", false, false, "", null, null, null, false, false, false, "New", "Delete", null));
         oks.init(new EsqObjectKind(34, "usr", "Usr", "usrs", "Test usr",
-                false, true, "", false, false, "", null, null, null, false, false, null));
+                false, true, "", false, false, "", null, null, null, false, false, false, "New", "Delete", null));
     }
 
     @AfterEach

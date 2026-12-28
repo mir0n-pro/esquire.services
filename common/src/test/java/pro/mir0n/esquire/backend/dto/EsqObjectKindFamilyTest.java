@@ -71,6 +71,22 @@ class EsqObjectKindFamilyTest {
     }
 
     @Test
+    @DisplayName("listOnly, newAction and deleteAction are read from the file, and have defaults")
+    void listActions_areFields() throws Exception {
+        EsqObjectKind plain = read("");
+        assertThat(plain.isListOnly()).isFalse();
+        assertThat(plain.getNewAction()).isEqualTo("New");
+        assertThat(plain.getDeleteAction()).isEqualTo("Delete");
+
+        EsqObjectKind kind = read("<listOnly>true</listOnly><newAction>Add</newAction>"
+                + "<deleteAction>Remove</deleteAction>");
+        assertThat(kind.isListOnly()).isTrue();
+        assertThat(kind.getNewAction()).isEqualTo("Add");
+        assertThat(kind.getDeleteAction()).isEqualTo("Remove");
+        assertThat(kind.isEntity()).isFalse();
+    }
+
+    @Test
     @DisplayName("pathParentOnly is a known element, not a biz family")
     void pathParentOnly_isField() throws Exception {
         EsqObjectKind kind = read("<pathParentOnly>true</pathParentOnly>");

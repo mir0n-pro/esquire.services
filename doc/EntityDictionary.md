@@ -586,6 +586,8 @@ A kind is more than a number and a name. Each definition in `esq-object-kinds.xm
 | `treeFlags` | Behavior in the tree (see below) |
 | `childKinds` | Which kinds may be created under it: the tree's shape rules. For a folder (kinds 2 to 10), the kinds it lists |
 | `commands` | Which operations the context menu offers |
+| `listOnly` | Whether the entity only lists what it holds: nothing can be created in its list or deleted from it. See [How a kind maintains its list](#how-a-kind-maintains-its-list) |
+| `newAction`, `deleteAction` | What the menu calls "New" and "Delete" for that list |
 | `listHeaders` | The columns of the list view: which field feeds each column and what its heading reads |
 
 Two of these are worth stopping at, because they carry business rules rather than decoration:
@@ -594,7 +596,8 @@ organization because kind 20 does not list it -- and **`listHeaders`** is a seco
 description of the UI, alongside the entity dictionary: the dictionary describes the *form*, the
 kind describes the *list*.
 
-On a folder, `childKinds` has a second meaning: the kinds the folder lists. Kind 6, "All accounts", lists 51,
+On a folder, `childKinds` says which kinds the folder lists. It does not say that they can be created there: a
+folder with `listOnly` only shows them. Kind 6, "All accounts", lists 51,
 53, and 55, the shortcut kinds of the accounts, and kind 8, "All clients", lists 34, the clients themselves. bizTree makes
 the folders of every organization from it, with the `title` and the `desc` of the folder kind. It also decides which
 folder a user goes to, and which one gets the shortcut of a domain's entity.
@@ -654,6 +657,66 @@ Commands listed in the kind definition are offered in the tree context menu:
 | `delete` | Delete entity |
 | `key` | View / edit access profile (keySmith) |
 | `acct` | Accounting operations (deposit, withdrawal, transfer) |
+
+"New" is not in this list. It belongs to the entity that holds the new one, and the next section describes it.
+
+### How a kind maintains its list
+
+An organization holds other organizations, a folder holds users, a user holds accounts. Most of them maintain what they
+hold: a client is created in "All clients", and deleted there. Some only list. "All accounts" shows every account of the
+organization, but an account is created under its user, not there.
+
+Three properties of the holding kind say it:
+
+| Element | What it says | Default |
+|---|---|---|
+| `listOnly` | `true`: the kind only lists, and nothing can be created in its list or deleted from it | `false` |
+| `newAction` | the name of "New" in the menu | `New` |
+| `deleteAction` | the name of "Delete" in the menu | `Delete` |
+
+A kind can call the two actions by better words. An example is a user group: it holds users that already exist, so a user is
+added to it and removed from it.
+
+| Holding kind | `listOnly` | `newAction` | `deleteAction` | The menu |
+|---|---|---|---|---|
+| All clients (8) | not written | not written | not written | New, Delete |
+| All accounts (6) | `true` | not written | not written | New and Delete, both grey |
+| a user group | not written | `Add` | `Remove` | Add, Remove |
+
+```xml
+<kind>
+  <id>6</id>
+  <title>All accounts</title>
+  <listOnly>true</listOnly>
+  ...
+</kind>
+```
+
+**Who is asked.** "New" asks the entity under which something is created. "Delete" asks the parent of the
+selected entity. So the same user is deleted in "All clients" and removed in a user group.
+
+**The other checks stay.** An item is active only when all of them say yes:
+
+- "New": the holder is not `listOnly`, and its `childKinds` is not empty. In the submenu, each kind is active only when the
+  role of the user allows to create it.
+- "Delete": the parent is not `listOnly`, the kind of the selected entity has `delete` in its `commands`, and the role of
+  the user allows to delete it.
+
+**The explorer decides whether it uses these names.** It defines its menu items in `app-shell.ts`, each with a label, an
+icon, and a command. The label `*` means: take the name from the dictionary. Any other label is shown as it is.
+
+```ts
+new EsqCommandMenuItem("*", "cancel",     EsqExplorerCallApi.CMD_DELETE),
+new EsqCommandMenuItem("*", "add_circle", EsqExplorerCallApi.CMD_NEW),
+```
+
+The items under "New" have the same word: "New client", "Add client".
+
+**An item is never hidden.** When one of the checks says no, the item is grey, in the menu and on the toolbar, and keeps its
+icon and its name. So the toolbar has the same icons all the time.
+
+The name changes only the menu. What the command does is the work of the service behind it: "Remove" in a user group has to
+take the user out of the group, and leave the user as it is.
 
 ### The kind codes
 

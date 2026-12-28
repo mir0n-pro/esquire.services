@@ -1,5 +1,11 @@
 Esquire Backend common microservice classes
 
+12/27/2026 mir0n  v2.0.7 -- T3: a kind says how its list is maintained
+dto.EsqObjectKind
+  - v2.0.7 -- listOnly (false), newAction (New), deleteAction (Delete)
+storage.EsqObjectKindStorage
+  - v2.0.7 -- UNKNOWN on the new EsqObjectKind constructor
+
 12/27/2026 mir0n  v2.0.7 -- T2: the biz module gives the status of an entity
 biz.IEsqBiz
   - v2.0.7 -- encodeStatus(kind, status): the number the tree shows for a status letter; by default 1 for a user with

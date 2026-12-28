@@ -17,6 +17,7 @@
  *                   isBizFamilyDeclared() replaced by getDeclaredBizFamilies(); @Schema description of childKinds:
  *                   for a folder, the kinds it lists
  * 12/19/2026 mir0n  v2.0.6 -- the @Schema example of listHeaders: [[name,Name], [desc,Description]]
+ * 12/27/2026 mir0n  v2.0.7 -- listOnly (false), newAction (New), deleteAction (Delete)
  */
 
 package pro.mir0n.esquire.backend.dto;
@@ -142,6 +143,24 @@ public class EsqObjectKind {
     )
     @JacksonXmlProperty(localName = "pathParentOnly")
     private boolean pathParentOnly = false;
+
+    @Schema(
+            description = "The entity only lists its children: none is created in its list or deleted from it", example = "false"
+    )
+    @JacksonXmlProperty(localName = "listOnly")
+    private boolean listOnly = false;
+
+    @Schema(
+            description = "Name of the menu action that creates an entity in the list", example = "New"
+    )
+    @JacksonXmlProperty(localName = "newAction")
+    private String newAction = "New";
+
+    @Schema(
+            description = "Name of the menu action that deletes an entity from the list", example = "Delete"
+    )
+    @JacksonXmlProperty(localName = "deleteAction")
+    private String deleteAction = "Delete";
 
     //xxx: an element common does not know (a domain's own) names the kind's biz family: one per kind at most, and
     // never with org or usr, and declared first (the kinds file lists them above the kinds). The declared ones are
