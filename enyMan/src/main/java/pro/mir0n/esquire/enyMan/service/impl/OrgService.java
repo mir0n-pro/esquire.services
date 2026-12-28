@@ -51,6 +51,7 @@
  * 12/13/2026 mir0n  v2.0.5 -- ICommitBridge (herald-messaging) in place of AuditBusBridge
  * 12/23/2026 mir0n  v2.0.6 -- newEntityId() in place of generateEntityId(); requireFields() at a create, which reads
  *                   the dictionary with the custom fields
+ * 12/27/2026 mir0n  v2.0.7 -- moveOrg(): calls IEsqBiz.moved() with the new path
  */
 
 package pro.mir0n.esquire.enyMan.service.impl;
@@ -61,6 +62,7 @@ import java.util.*;
 
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.LoggerFactory;
+import pro.mir0n.esquire.backend.biz.BizLogic;
 import pro.mir0n.esquire.backend.dto.*;
 import pro.mir0n.esquire.backend.jpa.*;
 import pro.mir0n.esquire.backend.jpa.entity.EsqOrgJpa;
@@ -250,6 +252,7 @@ public class OrgService  extends AEnyManService {
             String newEntityPath = destPath + id + ".";
             orgRepository.moveOrgPaths(currentPath, newEntityPath);
             orgRepository.moveOrgParent(id, distId, org.bumpChangeNo(), uid, correlationId, requestId);
+            BizLogic.getInstance().getBiz().moved(newEntityPath);
             //xxx: read AFTER the parent write -- the row carries the number that write just raised
             rows = orgRepository.listMovedPaths(newEntityPath);
             // x-Rod audit: move is one parent-ref UPDATE (org_org_pk); path rewrites are not audited.

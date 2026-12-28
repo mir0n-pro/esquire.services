@@ -462,17 +462,17 @@ holds, the node kinds, how it is loaded, and where the SQL lives.
 
 ### The tree table
 
-One row per tree node. Real entities, virtual folders, and account shortcuts all share the same
+One row per tree node. Real entities, virtual folders, and shortcuts all share the same
 table, distinguished by which columns are set.
 
 | Column | Type | Meaning |
 |---|---|---|
-| `TREE_PK` | VARCHAR(33), PK | Node id. Real entity = the entity id; virtual folder = `<parentPk>~<kind>`; account shortcut = its own pk. |
+| `TREE_PK` | VARCHAR(33), PK | Node id. Real entity = the entity id; virtual folder = `<parentPk>~<kind>`; shortcut = `<orgPk>~<entityPk>` in a folder, `<parentPk>~<entityPk>` under an entity. |
 | `TREE_ET_PK` | INTEGER | Entity-type / kind code (e.g. org=20, client user=34, account=50; the folder kinds are below 20, like 8, "All clients"). |
 | `TREE_NAME` | VARCHAR(50) | Display name. |
 | `TREE_DESC` | VARCHAR(1024) | Description. |
 | `TREE_TREE_PK_PARENT` | VARCHAR(33) | Parent node's `TREE_PK` -- the tree edge. |
-| `TREE_TREE_PK_LINK` | VARCHAR(33) | Set on an **account shortcut** node; links it back to the real account row. |
+| `TREE_TREE_PK_LINK` | VARCHAR(33) | Set on a **shortcut** node; links it back to the row of the real entity. |
 | `TREE_ENTITY_PK` | BIGINT | The business entity id. **NULL for virtual folder nodes.** |
 | `TREE_LEVEL` | INTEGER | Depth from the root. |
 | `TREE_PATH` | VARCHAR(2000) | Materialized path of `TREE_PK`s -- fast subtree queries via prefix `LIKE`. |
@@ -491,11 +491,17 @@ by the `{table}` token so multiple monad tables coexist in one H2 instance witho
   file: each folder kind that lists kinds of users or of a domain, with its title and description.
 - **Account shortcut node** -- `TREE_TREE_PK_LINK` set; a second placement of an account under
   the owning org's accounts folder, linked back to the real account row.
+- **Shortcut node of the domain**: `TREE_TREE_PK_LINK` set. The biz module gives it (`IEsqBizNode.isShortcut`), with any
+  parent. The users of a user group are such nodes. The parent and the entity make the key, so one user can be under many
+  groups.
+
+An entity whose parent is an organization goes to the folder that lists its kind. When no folder lists it, it is right under
+the organization, as a user group is.
 
 ### Loading and staying current
 
 - **Startup load.** `BizTreeCacheLoader` bulk-reads the canonical entity tables (org / user /
-  account repositories), inserts one node per entity plus the virtual folders and account
+  account repositories), inserts one node per entity plus the virtual folders and the
   shortcuts, then computes `TREE_LEVEL` / `TREE_PATH` in a second pass (`update-path`). There is
   no tree seed script -- the tree is derived from the live entity data on every load.
 - **Live updates.** The cache stays current by consuming the entity-broadcast bus:
@@ -538,13 +544,13 @@ so they are documented here beside the cache that depends on them.
 A move rewrites `ep_path` for the **whole moved subtree** in one prefix rewrite, then lists the moved
 nodes and broadcasts one `EVENT_UPDATE_PATH` per node. bizTree applies each event by rebuilding that
 node's cached `tree_path` **from its parent's already-updated cached path** (`moveOrgNode` /
-`moveUsrNode` / `moveAcctNode`). A child processed before its parent would rebuild off the parent's
+`moveUsrNode` / `moveBizNode`). A child processed before its parent would rebuild off the parent's
 *old* path and corrupt the cache. So the broadcast must be ordered **parents first**.
 
 The order is `ORDER BY ep_et_pk, ep_path` (`EsqOrgJpa.listMovedPaths`):
 
 - **Kind first (`ep_et_pk`).** The entity kinds are numbered in tree order -- org `20` < admin
-  `30/32` < user `34/36` < account `50/52/54` -- and a child's kind is always **at least** its
+  `30/32` < user `34/36` < the domain's kinds (account `50/52/54`, user group `60`) -- and a child's kind is always **at least** its
   parent's. So ordering by kind puts every parent's kind-group ahead of its children's, by
   construction. This is what breaks the **parent-only tie**: an admin shares its org's `ep_path` and
   an account shares its user's `ep_path` (`isPathParentOnly`), so they would tie on path or depth --
@@ -552,6 +558,16 @@ The order is `ORDER BY ep_et_pk, ep_path` (`EsqOrgJpa.listMovedPaths`):
   ep_et_pk`: its subtree is the user plus its accounts, and user `<` account settles it.)
 - **`ep_path` second** orders org-under-org (all kind `20`, no parent-only among orgs): a parent
   org's path is a prefix of its descendants', so a lexicographic sort places the parent ahead.
+
+**The shortcuts under a move.** The user groups show the two cases:
+
+- **A group moves with its organization.** Its shortcuts follow it.
+- **A user moves.** A shortcut stays when the new path of the user has the organization of the group in it, and takes the new
+  entity path. If not, the shortcut is deleted. The ID of the organization is compared, not the path of the group: the users'
+  events come before the group's, so the group can still have its old path at that moment.
+
+The database does the same. enyMan calls the biz module after a move, `IEsqBiz.moved(newPath)`, in the same transaction, and
+the module deletes its rows that the move made wrong. So a load from the database gives the same tree as the events.
 
 This replaced an earlier `ORDER BY length(ep_path)`, which was a weak string-length proxy: it
 mis-weighted same-depth nodes (`1.2.` length 4 vs `1.14.` length 5) and, fatally, could not separate

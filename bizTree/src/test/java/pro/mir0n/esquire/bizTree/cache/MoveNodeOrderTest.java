@@ -90,7 +90,7 @@ class MoveNodeOrderTest {
         BizTreeCacheSql templates = new BizTreeCacheSql(
                 new BizTreeCacheSql.Ddl("", "", ""),
                 new BizTreeCacheSql.Repo("", "", "", "", "FIND_PATH", "", "", "", "", "", "MOVE_NODE",
-                        "MOVE_BIZ_LINK", "FIND_FOLDER_PKS", "", "", "", "", "", ""),
+                        "MOVE_BIZ_LINK", "", "", "", "FIND_FOLDER_PKS", "", "", "", "", "", ""),
                 new BizTreeCacheSql.Loader("", "", "")
         );
         repository = new BizTreeCacheRepository(cache, CacheSqlSet.forTable(templates, "ESQ_TREE"), new BizTreeFolders(biz));

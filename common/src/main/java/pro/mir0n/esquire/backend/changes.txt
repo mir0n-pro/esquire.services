@@ -1,5 +1,13 @@
 Esquire Backend common microservice classes
 
+12/28/2026 mir0n  v2.0.7 -- T4: a shortcut and a move, for the biz module of a domain
+biz.IEsqBiz
+  - v2.0.7 -- moved(newPath): called by enyMan in the transaction of a move, after the paths are written; nothing by
+    default
+biz.IEsqBizNode
+  - v2.0.7 -- isShortcut(): the node is a shortcut under its parent to an entity that is in the tree already; false
+    by default
+
 12/27/2026 mir0n  v2.0.7 -- T3: a kind says how its list is maintained
 dto.EsqObjectKind
   - v2.0.7 -- listOnly (false), newAction (New), deleteAction (Delete)

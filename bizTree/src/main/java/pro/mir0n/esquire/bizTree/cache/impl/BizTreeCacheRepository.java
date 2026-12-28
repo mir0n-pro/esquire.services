@@ -37,6 +37,9 @@
  * 12/24/2026 mir0n  v2.0.6 -- the node mapper reads the entity id as a String
  * 12/25/2026 mir0n  v2.0.6 -- row(): a folder is inserted with no change numbers
  * 12/27/2026 mir0n  v2.0.7 -- STATUS_OK from IEsqBiz
+ * 12/27/2026 mir0n  v2.0.7 -- moveUsrNode(): the shortcuts to the user under the entities of an organization the user
+ *                   has left are deleted, the others take the new entity path; moveBizNode(): an entity right under
+ *                   an organization moves with it, and the shortcuts under an entity follow it
  */
 package pro.mir0n.esquire.bizTree.cache.impl;
 
@@ -358,6 +361,8 @@ public class BizTreeCacheRepository implements IBizTreeCacheRepository {
             String newUsrPath = orgPath + folderPk + "." + usrPkStr + ".";
             int    usrLevel   = countDots(orgPath) + 1;
             int updated = cache.update(sql.moveNode(), newUsrPath, newEntityPath, usrLevel, folderPk, usrPkStr);
+            cache.update(sql.dropUsrLinks(), usrPkStr, newEntityPath);
+            cache.update(sql.moveUsrLinks(), newEntityPath, usrPkStr);
             devLog.debug("BizTreeCacheRepository: moveUsrNode pk={} newPath={} updated={}",
                     usrPk, newUsrPath, updated);
         } else {
@@ -372,13 +377,16 @@ public class BizTreeCacheRepository implements IBizTreeCacheRepository {
     public void moveBizNode(long bizPk, int kind, String newEntityPath) {
         String   bizPkStr = String.valueOf(bizPk);
         String[] segs     = newEntityPath.substring(0, newEntityPath.length() - 1).split("\\.");
-        String   homeFolderPk = findHomeFolder(segs[segs.length - 1], kind);
-        if (homeFolderPk != null) {
-            //xxx: the folder's path comes from the event: the org's own move may not be applied yet
-            String folderPath = newEntityPath + homeFolderPk + ".";
-            cache.update(sql.moveNode(), folderPath + bizPkStr + ".", newEntityPath, countDots(folderPath),
-                    homeFolderPk, bizPkStr);
-            devLog.debug("BizTreeCacheRepository: moveBizNode pk={} folder={}", bizPk, homeFolderPk);
+        String   ownerPk      = segs[segs.length - 1];
+        String   homeFolderPk = findHomeFolder(ownerPk, kind);
+        if (homeFolderPk != null || isOrg(ownerPk)) {
+            //xxx: the parent's path comes from the event: the org's own move may not be applied yet
+            String parentPk   = homeFolderPk != null ? homeFolderPk : ownerPk;
+            String parentPath = homeFolderPk != null ? newEntityPath + homeFolderPk + "." : newEntityPath;
+            String bizPath    = parentPath + bizPkStr + ".";
+            cache.update(sql.moveNode(), bizPath, newEntityPath, countDots(parentPath), parentPk, bizPkStr);
+            cache.update(sql.moveLinksOf(), bizPath, countDots(bizPath), bizPkStr);
+            devLog.debug("BizTreeCacheRepository: moveBizNode pk={} parent={}", bizPk, parentPk);
         } else if (segs.length >= 3) {
             String orgPkStr = segs[segs.length - 2];
             String usrPkStr = segs[segs.length - 1];
@@ -416,6 +424,12 @@ public class BizTreeCacheRepository implements IBizTreeCacheRepository {
             devLog.error("BizTreeCacheRepository: moveBizNode: entity path too short to apply, path={}, pk={}",
                     newEntityPath, bizPk);
         }
+    }
+
+    //xxx: a user is always in a folder, an org never is
+    private boolean isOrg(String pk) {
+        String path = findPath(pk);
+        return path != null && !path.contains("~");
     }
 
     private static int countDots(String s) {

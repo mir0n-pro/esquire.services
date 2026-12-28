@@ -95,7 +95,7 @@ class BizTreeCacheLoaderTest {
         BizLogic.getInstance().start(module);
         BizTreeCacheSql templates = new BizTreeCacheSql(
                 new BizTreeCacheSql.Ddl("", "", ""),
-                new BizTreeCacheSql.Repo("", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""),
+                new BizTreeCacheSql.Repo("", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""),
                 new BizTreeCacheSql.Loader("INSERT", "UPDATE", "SELECT")
         );
         CacheSqlSet sql = CacheSqlSet.forTable(templates, "ESQ_TREE");
@@ -368,5 +368,44 @@ class BizTreeCacheLoaderTest {
 
         List<Object[]> rows = captureNodes();
         assertThat(rows).extracting(r -> r[0]).containsExactly("2", "2~4", "2~8", "2~10", "10");
+    }
+
+    @Test
+    @DisplayName("an entity of an org goes to the folder that lists its kind, a shortcut under the entity leads to the user")
+    void orgEntityInFolder_withShortcut() {
+        bizFolder(12, "Sets", List.of(54));
+        loader = newLoader(biz);
+        when(orgRepo.findAllForTree()).thenReturn(List.of(org("2", 20, "1", "1.2.")));
+        when(usrRepo.findAllForTree()).thenReturn(List.of(usr("30", 34, "2", "1.2.30.", "Y")));
+        IEsqBizNode set    = leaf("60", 54, "2", "1.2.", null);
+        IEsqBizNode member = leaf("30", 34, "60", "1.2.30.", "Y");
+        biz.nodes = List.of(set, new Shortcut(member));
+
+        loader.load();
+
+        List<Object[]> rows = captureNodes();
+        Object[] setRow  = rows.stream().filter(r -> "60".equals(r[0])).findFirst().orElseThrow();
+        Object[] linkRow = rows.stream().filter(r -> "60~30".equals(r[0])).findFirst().orElseThrow();
+        assertThat(setRow[4]).isEqualTo("2~12");
+        assertThat(setRow[5]).isNull();
+        assertThat(linkRow[1]).isEqualTo(35);
+        assertThat(linkRow[4]).isEqualTo("60");
+        assertThat(linkRow[5]).isEqualTo("30");
+        assertThat(linkRow[6]).isEqualTo(30L);
+        assertThat(linkRow[9]).isEqualTo("1.2.30.");
+        assertThat(linkRow[10]).isEqualTo(1);
+    }
+
+    private record Shortcut(IEsqBizNode to) implements IEsqBizNode {
+        @Override public String getId() { return to.getId(); }
+        @Override public Integer getKind() { return to.getKind(); }
+        @Override public String getName() { return to.getName(); }
+        @Override public String getDesc() { return to.getDesc(); }
+        @Override public String getParentId() { return to.getParentId(); }
+        @Override public String getPath() { return to.getPath(); }
+        @Override public String getStatus() { return to.getStatus(); }
+        @Override public Long getChangeNo() { return to.getChangeNo(); }
+        @Override public Long getPathChangeNo() { return to.getPathChangeNo(); }
+        @Override public boolean isShortcut() { return true; }
     }
 }

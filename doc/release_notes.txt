@@ -1,6 +1,18 @@
 Esquire Frameworks(tm) 2.0
 Esquire services
 
+v2.0.7-2612.2800  v2.0.7 -- T4: a domain's entity under an organization, and shortcuts to users
+    :Feature:     an entity of a domain can be right under an organization, and it moves with the organization
+    :Feature:     a biz module can put a shortcut to a user under an entity of the domain
+    :Feature:     a biz module is told about every move of a user or an organization
+    :Config:      the database image pin moves to v2.0.7-2612.2800, the seed with the user group
+    :Doc:         EntityDictionary.md,
+                  DatabaseDictionary.md,
+                  Esquire.BizTree.md
+    Components:   common,
+                  bizTree,
+                  enyMan
+
 v2.0.7-2612.2718  v2.0.7 -- T3: a kind says how its list is maintained
     :Feature:     the kinds dictionary says that an entity only lists what it holds, and how the menu names New and
                   Delete for its list

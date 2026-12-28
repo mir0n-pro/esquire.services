@@ -1,5 +1,23 @@
 Esquire BizTree Microservice
 
+12/28/2026 mir0n  v2.0.7 -- T4: an entity under an organization, and shortcuts to users
+cache.BizTreeCacheLoader
+  - v2.0.7 -- buildBizRows(): a shortcut of the biz module is a node parent~id with the link kind; an entity of an
+    organization goes to the folder that lists its kind, or right under the organization; buildOrgRows() returns the
+    keys of the folders
+cache.BizTreeCacheSql
+  - v2.0.7 -- dropUsrLinks, moveUsrLinks and moveLinksOf added to the repo SQL record
+cache.CacheSqlSet
+  - v2.0.7 -- forSet carries dropUsrLinks, moveUsrLinks and moveLinksOf through the per-table substitution
+cache.impl.BizTreeCacheRepository
+  - v2.0.7 -- moveUsrNode(): the shortcuts to the user under the entities of an organization the user has left are
+    deleted, the others take the new entity path; moveBizNode(): an entity right under an organization moves with
+    it, and the shortcuts under an entity follow it
+h2.BizTreeH2Config
+  - v2.0.7 -- reads biztree.cache.sql.repo.drop-usr-links, move-usr-links and move-links-of into the SQL set
+resources/META-INF/h2-cache-sql.properties
+  - v2.0.7 -- drop-usr-links, move-usr-links and move-links-of added
+
 12/27/2026 mir0n  v2.0.7 -- T2: the biz module gives the status of an entity
 BizTreeConstants
   - v2.0.7 -- decodeStatus(), the STATUS_* and the FLAG_* constants removed

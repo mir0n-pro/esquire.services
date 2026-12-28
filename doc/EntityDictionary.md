@@ -297,9 +297,9 @@ with an element of the same name. The common library does not know what a biz fa
 domain's own library does. The load stops on a kind that names an undeclared family, a second
 family, or `org` or `usr` as a biz family.
 
-The demonstration ships one biz family, `acct`, as an example: the accounts (kinds 50-55, table
-`esq_account`), declared as `<family>acct</family>` and joined with `<acct>true</acct>`. pacMan.lib
-says what it means.
+The demonstration ships two biz families as examples. `acct` is the accounts (kinds 50-55, table
+`esq_account`), declared as `<family>acct</family>` and joined with `<acct>true</acct>`. `ugrp` is the
+user groups (kind 60, table `esq_user_group`). pacMan.lib says what they mean.
 
 ### What a family gives an entity
 
@@ -356,6 +356,7 @@ sub-entity of the user is meant. There is no kind column in that table.
 | `esq_org` | `EsqOrg` | any kind marked `<org>true</org>` in the kinds file | `ORG_PK` | `entity.id` | `ORG_CHANGE_NO` |
 | `esq_user` | `EsqUsr` | any kind marked `<usr>true</usr>` in the kinds file | `USR_PK` | `entity.id` | `USR_CHANGE_NO` |
 | `esq_account` (pacMan) | `EsqAcct` (pacMan.lib) | any kind marked `<acct>true</acct>` in the domain's kinds file | `ACC_PK` | `entity.id` | `ACC_CHANGE_NO` |
+| `esq_user_group` (pacMan) | not yet: the group is view only | any kind marked `<ugrp>true</ugrp>` in the domain's kinds file | `USG_PK` | `entity.id` | `USG_CHANGE_NO` |
 | `esq_auth` | `EsqAccessProfile` | 998 access profile (virtual) | `AU_USR_PK` | `entity.id` + `entity.kind` | `AU_CHANGE_NO` |
 | `esq_person` | `EsqPerson` | 992 primary, 994 secondary, 996 joint -- a REAL column, `PE_KIND` | `PE_USR_PK` + `PE_KIND` | `entity.id` + `entity.kind` | `PE_CHANGE_NO` |
 | `esq_address` | `EsqAddress` | 988 postal, 990 business (virtual) | `AD_PK` | `entity.id` + `entity.kind` | `AD_CHANGE_NO` |
@@ -553,6 +554,7 @@ the same tree, the same authorization, the same screens built the same way.
 | 50 | Client Account | Generic, Description |
 | 52 | Merchant Account | Generic, Description |
 | 54 | Paper Client Account | Generic, Description |
+| 60 | User Group | Generic, Description |
 | 988 | Postal Address *(sub-entity)* | Postal Address |
 | 990 | Business Address *(sub-entity)* | Biz Address |
 | 992 | Primary Contact *(sub-entity)* | Details |
@@ -580,7 +582,7 @@ A kind is more than a number and a name. Each definition in `esq-object-kinds.xm
 | `org`, `usr` | The framework family the kind belongs to: organization or user. See [Families](#families-what-puts-an-entity-on-the-tree) |
 | a biz family name | The domain's family (a biz family, declared in `<bizFamilies>`). The demonstration's example is `acct`, the accounts. See [Families](#families-what-puts-an-entity-on-the-tree) |
 | `address` | Whether entities of this kind carry postal and business addresses |
-| `pathParentOnly` | Whether an entity's path is its parent's, with no key of its own appended (the admins and the accounts) |
+| `pathParentOnly` | Whether an entity's path is its parent's, with no key of its own appended (the admins, the accounts and the user groups) |
 | `detailed` | Whether the node has a details dialog |
 | `childrenDetailed` | Whether its children have one |
 | `treeFlags` | Behavior in the tree (see below) |
@@ -630,6 +632,9 @@ home node under its owning user, and a link node -- kind `+1`, keyed by `org~acc
 org's **All accounts** folder, its link column pointing back at the real account. That is how the
 All accounts folder is filled: one link node per account, each referring to an account that lives, as
 its home, under a user.
+
+A biz module can give links of its own. A user group lists its users that way: one link node per user, keyed by
+`group~user`, its parent the group. One user can be in many groups, and has one link node in each of them.
 
 Example -- an omnibus account. A client account's home is under its owner, the client. The same
 account is also part of an omnibus account run by a managing broker for a hedge fund; a link node
@@ -768,6 +773,20 @@ account** (54) is a demonstration account -- it holds no real money.
 | 54 | pacct | Paper Client Account | b | acct, delete |
 | 55 | pacctlnk | Paper Client Account *(link)* | b | acct |
 
+**User group (60).** The biz family `ugrp`, the second example of a domain family. A group is right under its organization,
+and it has the path of that organization. It lists links to users who are under the organization, any kind of user except a
+system administrator.
+
+| Kind | Name | Title | Flags | Child kinds | Commands |
+|---|---|---|---|---|---|
+| 60 | usergroup | User Group | BTb | 33, 35, 37 | none |
+
+- A group is view only now: the kind has `listOnly`, and the group has no commands.
+- A group does not move to another organization. It moves together with its own.
+- A user who leaves the organization of the group leaves the group. A user who moves to a place under the same organization
+  stays in it.
+- Kind 61 is kept for a link to a group.
+
 **Parameter audit routing kinds (970-978).** Not tree nodes, not in the XML -- synthetic kinds
 defined in `EsqConstants`, used only to route a custom-parameter change to its `*_par_log` table in
 the x-rod audit feed. The event's `entity_id` is the owning entity (`usr_pk` / `org_pk`), `sub_id` is
@@ -829,6 +848,7 @@ on the odd codes.
 | 20 | Organization -- a real entity | Yes |
 | 30-37 | User entities (even) and their links (odd) | Yes |
 | 50-55 | Account entities (even) and their links (odd) | Yes |
+| 60 | User group: a real entity; 61 is kept for its link | Yes |
 | 970-978 | Parameter audit routing keys -- not entities | No |
 | 980-986 | Role / permission keys -- not entities | No |
 | 988-998 | Sub-entity keys -- not tree nodes | No |

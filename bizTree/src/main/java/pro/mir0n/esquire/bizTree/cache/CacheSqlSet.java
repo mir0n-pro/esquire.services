@@ -16,6 +16,8 @@
  * 08/11/2026 mir0n  v1.2.12 -- the three change-number statements added to the per-table substitution set
  * 08/26/2026 mir0n  forSet carries findPathScoped through the per-table substitution
  * 12/13/2026 mir0n  v2.0.5 -- moveAcctLink renamed to moveBizLink
+ * 12/27/2026 mir0n  v2.0.7 -- forSet carries dropUsrLinks, moveUsrLinks and moveLinksOf through the per-table
+ *                   substitution
  */
 package pro.mir0n.esquire.bizTree.cache;
 
@@ -47,6 +49,9 @@ public record CacheSqlSet(
         String deleteNode,
         String moveNode,
         String moveBizLink,
+        String dropUsrLinks,
+        String moveUsrLinks,
+        String moveLinksOf,
         String findFolderPks,
         String clearAll,
         String checksum,
@@ -84,6 +89,9 @@ public record CacheSqlSet(
                 sub(t.repo.deleteNode(),     table),
                 sub(t.repo.moveNode(),       table),
                 sub(t.repo.moveBizLink(),   table),
+                sub(t.repo.dropUsrLinks(),  table),
+                sub(t.repo.moveUsrLinks(),  table),
+                sub(t.repo.moveLinksOf(),   table),
                 sub(t.repo.findFolderPks(),  table),
                 sub(t.repo.clearAll(),       table),
                 sub(t.repo.checksum(),       table),

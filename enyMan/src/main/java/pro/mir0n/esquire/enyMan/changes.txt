@@ -1,5 +1,11 @@
 Esquire enyMan Microservice
 
+12/28/2026 mir0n  v2.0.7 -- T4: the biz module is told about a move
+service.impl.OrgService
+  - v2.0.7 -- moveOrg(): calls IEsqBiz.moved() with the new path
+service.impl.UsrService
+  - v2.0.7 -- moveUsr(): calls IEsqBiz.moved() with the new path
+
 12/24/2026 mir0n  v2.0.6 -- T5: the tree folders from the kinds file; a domain's own ids and native queries
 jpa.EsqSubtreeRow
   - v2.0.6 -- entityId is a String

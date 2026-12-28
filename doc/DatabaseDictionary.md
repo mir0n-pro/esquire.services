@@ -16,7 +16,7 @@ the bizTree service and is described separately in
 
 The tables fall in two parts. Sections 1 to 8 are Esquire's own: they stay whatever the domain is. Section 9,
 [Domain Tables](#9-domain-tables), holds the tables of the domain, here the demonstration domain pacMan (its
-accounts and their transactions). A domain brings tables of its own in their place.
+accounts with their transactions, and its user groups). A domain brings tables of its own in their place.
 
 Source scripts: `esquire.db.seed / postgres|oracle /` — `create` (tables, keys and indexes),
 `create.log` (the audit-log tables, deployable on their own), `dedup` and `patch`
@@ -731,11 +731,11 @@ Mirrors ESQ_ORG_PAR. Prefix `OPRL_`.
 ## 9. Domain Tables
 
 These tables belong to the domain, not to Esquire. The seed ships them for the demonstration domain, pacMan:
-its accounts, their transactions, and the transaction types. A domain names its own tables. What ties them
+its accounts, their transactions, the transaction types, and the user groups. A domain names its own tables. What ties them
 to Esquire is shown by the account below: its owner is an Esquire user (`ACC_USR_PK`), it has a path row in
 ESQ_ENTITY_PATH with the same key, and its kind is an Esquire kind code.
 
-The account history goes to the log table at the end of this section, under the same rules as
+The history of the accounts and of the user groups goes to the log tables at the end of this section, under the same rules as
 [Audit Logs](#8-audit-logs).
 
 ---
@@ -838,9 +838,60 @@ it existed has no honest value to carry.
 
 ---
 
+### ESQ_USER_GROUP
+
+A named group of users under an organization.
+
+Primary key: `USG_PK`  
+Foreign keys:
+- `USG_ORG_PK` -> ESQ_ORG (the organization of the group; an organization with a group cannot be deleted)
+- `USG_PK` -> ESQ_ENTITY_PATH (shared-PK, path satellite). The path of a group is the path of its organization
+
+Child tables: ESQ_USR_USG (CASCADE)
+
+| Column | Postgres | Oracle | Description |
+|---|---|---|---|
+| USG_PK | BIGINT | NUMBER(16,0) | User group primary key |
+| USG_ET_PK | INT | NUMBER(5,0) | User group kind -> ESQ_ENTITY_TYPE |
+| USG_NAME | VARCHAR(50) | VARCHAR2(50) | User group name |
+| USG_ORG_PK | BIGINT | NUMBER(16,0) | Organization -> ESQ_ORG |
+| USG_DESC | VARCHAR(1024) | VARCHAR2(1024) | Description |
+| USG_CREATED_TS | TIMESTAMP | TIMESTAMP | Entity created timestamp (UTC; set by the DB default when the row is created) |
+| USG_CHANGE_NO | BIGINT NOT NULL | NUMBER(16,0) NOT NULL | Change number, raised by one on every update of this row |
+| USG_CRL_ID | VARCHAR(64) | VARCHAR2(64) | Correlation ID |
+| USG_REQ_ID | VARCHAR(64) | VARCHAR2(64) | Request ID |
+| USG_UID | VARCHAR(16) | VARCHAR2(16) | Update initiator user ID |
+
+---
+
+### ESQ_USR_USG
+
+The members of the user groups. A user can be in many groups, and a group can have many users.
+
+Primary key: `UU_USG_PK`, `UU_USR_PK`  
+Foreign keys:
+- `UU_USR_PK` -> ESQ_USER (CASCADE)
+- `UU_USG_PK` -> ESQ_USER_GROUP (CASCADE)
+
+| Column | Postgres | Oracle | Description |
+|---|---|---|---|
+| UU_USR_PK | BIGINT | NUMBER(16,0) | User -> ESQ_USER |
+| UU_USG_PK | BIGINT | NUMBER(16,0) | User group -> ESQ_USER_GROUP |
+
+A member is any user under the organization of the group, except a system administrator. A user who moves to a place that
+is not under that organization leaves the group: the row is deleted in the transaction of the move.
+
+---
+
 ### ESQ_ACCOUNT_LOG
 
 Mirrors ESQ_ACCOUNT. Prefix `ACCL_`.
+
+---
+
+### ESQ_USER_GROUP_LOG
+
+Mirrors ESQ_USER_GROUP. Prefix `USGL_`.
 
 ---
 

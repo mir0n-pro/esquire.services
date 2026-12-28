@@ -30,6 +30,9 @@
  *                   BizTreeFolders.foldersOf()
  * 12/27/2026 mir0n  v2.0.7 -- buildUserRows() and buildBizRows(): the status comes from the biz module's
  *                   encodeStatus()
+ * 12/27/2026 mir0n  v2.0.7 -- buildBizRows(): a shortcut of the biz module is a node parent~id with the link kind; an
+ *                   entity of an organization goes to the folder that lists its kind, or right under the
+ *                   organization; buildOrgRows() returns the keys of the folders
  */
 package pro.mir0n.esquire.bizTree.cache;
 
@@ -110,9 +113,9 @@ public class BizTreeCacheLoader {
             // The whole-tree entity reads run together in the uncapped read-only transaction (see ctor); the H2
             // cache writes below are on the separate cache datasource and stay outside it.
             readTx.executeWithoutResult(status -> {
-                buildOrgRows(rows);
+                Set<String> folderPks = buildOrgRows(rows);
                 Map<String, Long> usrOrgMap = buildUserRows(rows);
-                buildBizRows(rows, usrOrgMap);
+                buildBizRows(rows, usrOrgMap, folderPks);
             });
 
             int[] counts = cacheDb.batchUpdate(sql.insertNode(), rows);
@@ -126,7 +129,8 @@ public class BizTreeCacheLoader {
         }
     }
 
-    private void buildOrgRows(List<Object[]> rows) {
+    private Set<String> buildOrgRows(List<Object[]> rows) {
+        Set<String>     ret  = new HashSet<>();
         List<EsqOrgJpa> orgs = orgRepo.findAllForTree();
         for (EsqOrgJpa o : orgs) {
             String pk         = o.getId();
@@ -141,9 +145,12 @@ public class BizTreeCacheLoader {
                           o.getChangeNo(), o.getPathChangeNo()));
 
             for (EsqObjectKind folder : bizFolders.foldersOf(etPk)) {
-                rows.add(node(pk + "~" + folder.getId(), folder.getId(), folder.getTitle(), folder.getDesc(), pk, null, null, entityPath, IEsqBiz.STATUS_OK));
+                String folderPk = pk + "~" + folder.getId();
+                rows.add(node(folderPk, folder.getId(), folder.getTitle(), folder.getDesc(), pk, null, null, entityPath, IEsqBiz.STATUS_OK));
+                ret.add(folderPk);
             }
         }
+        return ret;
     }
 
     private Map<String, Long> buildUserRows(List<Object[]> rows) {
@@ -174,28 +181,37 @@ public class BizTreeCacheLoader {
         return ret;
     }
 
-    private void buildBizRows(List<Object[]> rows, Map<String, Long> usrOrgMap) {
+    private void buildBizRows(List<Object[]> rows, Map<String, Long> usrOrgMap, Set<String> folderPks) {
         IEsqBiz biz = BizLogic.getInstance().getBiz();
         for (IEsqBizNode b : biz.treeNodes()) {
             String pk         = b.getId();
             int    etPk       = b.getKind();
             String name       = b.getName();
             String desc       = b.getDesc();
-            String usrPk      = b.getParentId();
+            String parentPk   = b.getParentId();
             String entityPath = b.getPath();
             long   entityPk   = Long.parseLong(pk);
             int    status     = biz.encodeStatus(etPk, b.getStatus());
 
-            rows.add(node(pk, etPk, name, desc, usrPk, null, entityPk, entityPath, status,
-                          b.getChangeNo(), b.getPathChangeNo()));
-
-            Integer folderKind = bizFolders.folderKindFor(etPk);
-            if (folderKind != null) {
-                long   orgPk          = usrOrgMap.getOrDefault(usrPk, 0L);
-                String shortcutPk     = orgPk + "~" + pk;
-                String shortcutParent = orgPk + "~" + folderKind;
-                rows.add(node(shortcutPk, BizTreeFolders.linkKind(etPk), name, desc, shortcutParent, pk, entityPk, entityPath, status,
+            String homeFolderPk = parentPk + "~" + bizFolders.homeFolderFor(etPk);
+            if (b.isShortcut()) {
+                rows.add(node(parentPk + "~" + pk, BizTreeFolders.linkKind(etPk), name, desc, parentPk, pk, entityPk, entityPath, status,
                               b.getChangeNo(), b.getPathChangeNo()));
+            } else if (folderPks.contains(homeFolderPk)) {
+                rows.add(node(pk, etPk, name, desc, homeFolderPk, null, entityPk, entityPath, status,
+                              b.getChangeNo(), b.getPathChangeNo()));
+            } else {
+                rows.add(node(pk, etPk, name, desc, parentPk, null, entityPk, entityPath, status,
+                              b.getChangeNo(), b.getPathChangeNo()));
+
+                Integer folderKind = bizFolders.folderKindFor(etPk);
+                if (folderKind != null) {
+                    long   orgPk          = usrOrgMap.getOrDefault(parentPk, 0L);
+                    String shortcutPk     = orgPk + "~" + pk;
+                    String shortcutParent = orgPk + "~" + folderKind;
+                    rows.add(node(shortcutPk, BizTreeFolders.linkKind(etPk), name, desc, shortcutParent, pk, entityPk, entityPath, status,
+                                  b.getChangeNo(), b.getPathChangeNo()));
+                }
             }
         }
     }

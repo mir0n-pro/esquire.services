@@ -27,6 +27,7 @@ class BizNodeInOrgFolderTest {
     private static final String FAMILY = "asset";
     private static final int    ASSET  = 960;
     private static final int    DEED   = 962;
+    private static final int    SET    = 964;
     private static final int    FOLDER = 16;
     private static final int    LINKS  = 18;
     private static final int    ADMIN  = 932;
@@ -42,6 +43,7 @@ class BizNodeInOrgFolderTest {
         kind(ASSET, true, null);
         kind(DEED, true, null);
         kind(DEED + 1, true, null);
+        kind(SET, true, null);
         usrKind(ADMIN);
         usrKind(USR);
         kind(BizTreeConstants.FOLDER_ADMIN, false, List.of(ADMIN));
@@ -167,5 +169,123 @@ class BizNodeInOrgFolderTest {
 
         assertNode("102", "40", "1.5.5~4.40.102.", "1.5.40.", 4);
         assertNode("5~102", "5~18", "1.5.5~18.5~102.", "1.5.40.", 3);
+    }
+
+    private void shortcut(String parentPk, int usrPk, String parentPath, String entityPath, int level) {
+        cache.update("INSERT INTO ESQ_TREE (TREE_PK, TREE_ET_PK, TREE_NAME, TREE_TREE_PK_PARENT, TREE_TREE_PK_LINK,"
+                + " TREE_ENTITY_PK, TREE_LEVEL, TREE_PATH, TREE_ENTITY_PATH) VALUES (?, ?, 'U', ?, ?, ?, ?, ?, ?)",
+                parentPk + "~" + usrPk, USR + 1, parentPk, usrPk, usrPk, level, parentPath + parentPk + "~" + usrPk + ".",
+                entityPath);
+    }
+
+    private int countRows(int usrPk) {
+        return cache.queryForObject("SELECT COUNT(*) FROM ESQ_TREE WHERE TREE_ENTITY_PK = ?", Integer.class, usrPk);
+    }
+
+    @Test
+    @DisplayName("a user with shortcuts under two entities: a move under the same org, a new name, and a delete reach every shortcut")
+    void shortcutsFollowTheUser() {
+        repository.insertUsrNode(41, USR, "U41", null, 5, "1.5.41.", 0);
+        repository.insertBizNode(100, ASSET, "A100", null, 5, "1.5.", 0);
+        repository.insertBizNode(101, ASSET, "A101", null, 5, "1.5.", 0);
+        shortcut("100", 41, "1.5.5~16.100.", "1.5.41.", 4);
+        shortcut("101", 41, "1.5.5~16.101.", "1.5.41.", 4);
+
+        repository.insertOrgNodes(9, 20, "Office 9", null, "5", "1.5.9.");
+        repository.moveUsrNode(41, USR, "1.5.9.41.");
+        assertNode("41", "9~14", "1.5.9.9~14.41.", "1.5.9.41.", 4);
+        assertNode("100~41", "100", "1.5.5~16.100.100~41.", "1.5.9.41.", 4);
+        assertNode("101~41", "101", "1.5.5~16.101.101~41.", "1.5.9.41.", 4);
+
+        repository.updateNode(41, "New name", "d", 0);
+        assertThat(cache.queryForList("SELECT DISTINCT TREE_NAME FROM ESQ_TREE WHERE TREE_ENTITY_PK = 41", String.class))
+                .containsExactly("New name");
+
+        repository.deleteNodes("100");
+        assertThat(countRows(41)).isEqualTo(2);
+        repository.deleteNodes("41");
+        assertThat(countRows(41)).isZero();
+    }
+
+    @Test
+    @DisplayName("a user leaves the org of an entity: that shortcut goes, a shortcut under the new org stays")
+    void shortcutGoes_whenTheUserLeavesTheOrg() {
+        repository.insertUsrNode(41, USR, "U41", null, 5, "1.5.41.", 0);
+        repository.insertBizNode(100, ASSET, "A100", null, 5, "1.5.", 0);
+        repository.insertBizNode(170, ASSET, "A170", null, 7, "1.7.", 0);
+        shortcut("100", 41, "1.5.5~16.100.", "1.5.41.", 4);
+        shortcut("170", 41, "1.7.7~16.170.", "1.5.41.", 4);
+
+        repository.moveUsrNode(41, USR, "1.7.41.");
+
+        assertThat(cache.queryForList("SELECT TREE_PK FROM ESQ_TREE WHERE TREE_ENTITY_PK = 41", String.class))
+                .containsExactlyInAnyOrder("41", "170~41");
+    }
+
+    @Test
+    @DisplayName("the org moves with its entity and its user: the shortcut stays, whichever event comes first")
+    void shortcutStays_whenTheOrgMoves() {
+        for (boolean userFirst : new boolean[]{true, false}) {
+            int asset = userFirst ? 100 : 101;
+            int usr   = userFirst ? 41 : 42;
+            String oldPath = userFirst ? "1.5." : "1.7.5.";
+            String newPath = userFirst ? "1.7.5." : "1.5.";
+            repository.insertUsrNode(usr, USR, "U", null, 5, oldPath + usr + ".", 0);
+            repository.insertBizNode(asset, ASSET, "A", null, 5, oldPath, 0);
+            shortcut(String.valueOf(asset), usr, oldPath + "5~16." + asset + ".", oldPath + usr + ".", 4);
+
+            repository.moveOrgNode(5, newPath);
+            if (userFirst) {
+                repository.moveUsrNode(usr, USR, newPath + usr + ".");
+                repository.moveBizNode(asset, ASSET, newPath);
+            } else {
+                repository.moveBizNode(asset, ASSET, newPath);
+                repository.moveUsrNode(usr, USR, newPath + usr + ".");
+            }
+
+            assertNode(asset + "~" + usr, String.valueOf(asset), newPath + "5~16." + asset + "." + asset + "~" + usr + ".",
+                    newPath + usr + ".", userFirst ? 5 : 4);
+        }
+    }
+
+    @Test
+    @DisplayName("an entity moves: the shortcuts under it follow, and keep the entity path of the user")
+    void shortcutsFollowTheirParent() {
+        repository.insertBizNode(100, ASSET, "A100", null, 5, "1.5.", 0);
+        shortcut("100", 41, "1.5.5~16.100.", "1.5.41.", 4);
+
+        repository.moveBizNode(100, ASSET, "1.7.5.");
+
+        assertNode("100~41", "100", "1.7.5.5~16.100.100~41.", "1.5.41.", 5);
+    }
+
+    @Test
+    @DisplayName("a kind in no folder: right under the org, it moves with the org, and its shortcuts follow or go")
+    void rightUnderTheOrg() {
+        repository.insertUsrNode(41, USR, "U41", null, 5, "1.5.41.", 0);
+        repository.insertBizNode(103, SET, "S103", null, 5, "1.5.", 0);
+        assertNode("103", "5", "1.5.103.", "1.5.", 2);
+        shortcut("103", 41, "1.5.103.", "1.5.41.", 3);
+
+        repository.moveBizNode(103, SET, "1.7.5.");
+        repository.moveOrgNode(5, "1.7.5.");
+        repository.moveUsrNode(41, USR, "1.7.5.41.");
+        assertNode("103", "5", "1.7.5.103.", "1.7.5.", 3);
+        assertNode("103~41", "103", "1.7.5.103.103~41.", "1.7.5.41.", 4);
+
+        repository.moveUsrNode(41, USR, "1.7.41.");
+        assertThat(countRows(41)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("a shortcut under an entity of a user stays when the user it leads to moves")
+    void underAUser_theShortcutStays() {
+        repository.insertUsrNode(41, USR, "U41", null, 5, "1.5.41.", 0);
+        repository.insertBizNode(102, DEED, "D102", null, 40, "1.5.40.", 0);
+        shortcut("102", 41, "1.5.5~4.40.102.", "1.5.41.", 5);
+
+        repository.moveUsrNode(41, USR, "1.7.41.");
+
+        assertThat(countRows(41)).isEqualTo(2);
     }
 }

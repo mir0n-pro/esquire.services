@@ -13,6 +13,8 @@
  *                   own; null by default
  * 12/27/2026 mir0n  v2.0.7 -- encodeStatus(kind, status): the number the tree shows for a status letter; by default
  *                   1 for a user with Y, else 0; STATUS_OK and STATUS_DELETED added
+ * 12/27/2026 mir0n  v2.0.7 -- moved(newPath): called by enyMan in the transaction of a move, after the paths are
+ *                   written; nothing by default
  */
 
 package pro.mir0n.esquire.backend.biz;
@@ -71,6 +73,13 @@ public interface IEsqBiz {
      * persistence context is cleared.
      */
     void insert(EsqEntityJpa entity, String uid, String correlationId, String requestId);
+
+    /**
+     * A user or an organization has moved: every path that starts with {@code newPath} is written already. Called in
+     * the transaction of the move, for the module's own rows that depend on the place of a user. Nothing by default.
+     */
+    default void moved(String newPath) {
+    }
 
     /** The entities right under {@code parentId} that {@code rootPath} lets the caller see. */
     List<EsqEntityJpa> children(String parentId, String rootPath);

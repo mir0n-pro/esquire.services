@@ -68,6 +68,7 @@
  * 12/13/2026 mir0n  v2.0.5 -- ICommitBridge (herald-messaging) in place of AuditBusBridge
  * 12/23/2026 mir0n  v2.0.6 -- newEntityId() in place of generateEntityId(); requireFields() at a create, for the user
  *                   and the person
+ * 12/27/2026 mir0n  v2.0.7 -- moveUsr(): calls IEsqBiz.moved() with the new path
  */
 
 package pro.mir0n.esquire.enyMan.service.impl;
@@ -303,7 +304,7 @@ public class UsrService  extends AEnyManService {
             if (destPath == null) {
                 throw new ResourceNotFoundException("moveUsr", "dist_id", distId);
             }
-            String newPath = null;
+            String newPath = destPath;
             if (eek.isPathParentOnly()) {
                 // Admin users own no entities -- ep_path has only one row (no biz entity cascade).
                 // Multiple admins under the same org share the same ep_path value, so update and query by pk.
@@ -316,6 +317,7 @@ public class UsrService  extends AEnyManService {
                 usrRepository.moveUsrPaths(currentPath, newPath);
             }
             usrRepository.moveUsrParent(id, distId, usr.bumpChangeNo(), uid, correlationId, requestId);
+            BizLogic.getInstance().getBiz().moved(newPath);
             if (eek.isPathParentOnly()) {
                 rows = usrRepository.listAdminMovedPath(id);
             } else {
