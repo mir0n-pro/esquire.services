@@ -37,16 +37,29 @@ table.
 ### The compact shape reads the same configuration
 
 Grouping services into fewer programs changes **which** services run in a program, not **how** they are
-configured. Every knob in this document keeps its name and its default. Three things are worth knowing when
+configured. Every knob in this document keeps its name and its default. Four things are worth knowing when
 reading a compact deployment:
 
 - **A program carries the env of every service inside it.** `mesnie` sets the enyMan, keySmith and kcMaster
   variables together (`ENYMAN_*`, `KEYSMITH_*`, `KCMASTER_*`); `gateward` sets the gateway and bizTree ones
   (`GW_*`, `BIZTREE_*`). A service knob keeps the service prefix. Only what belongs to the program itself
   takes the program name: its port and its datasource — `MESNIE_PORT`, `DB_MESNIE_*`, `GATEWARD_*`.
-- **The KeyCloak request/response bus is defined but unused.** `esquire.kc` stays in the compact catalog,
-  and no participant references it: identity work is served inside `mesnie` through the identity gateway
-  rather than over the bus. There is no leg to configure and none to watch.
+- **`mesnie` runs the services its configuration names.** `esquire.modules` in its `application.yml` is a list of class
+  names, one for each service: `EnyManModule`, `KeySmithModule`, `KcMasterModule`. A module class implements the common
+  library's `IMicromodule` and says what the program needs to know: the name, the Spring configuration, the bus keys, the
+  validators, and which meters and routes are its own. The program needs no code for one more service, only its jar and its
+  line in the list. A wrong class name, a service named twice or an empty list stops the start with a message.
+  How a service joins is in [Esquire.Aggregation.md](Esquire.Aggregation.md).
+  - Services that do not talk to each other need nothing more.
+  - A client and a server of one request/response bus need the in-process rod, as `kc-bus` below.
+  - **The limit:** two services that serve the same bus cannot share one program, because a program has one rod for each bus
+    key.
+  - Services share the host and the port, and each has its own URL paths. For two services with the same path the program has
+    to choose between them, and `mesnie` does not do it yet.
+- **The KeyCloak request/response bus stays inside `mesnie`.** keySmith is its client and kcMaster its server, as in the
+  classic shape, but `mesnie` points the key `kc-bus` at its own bus `kc-in`. The rod of that bus is `XRodRRInProcess`: a
+  queue in memory, no broker. `esquire.kc` stays in the compact catalog, and no program references it. The bus has one
+  worker on purpose, so the requests are served in their order. `KC_BUS_ID` and `KC_REQUEST_POOL_SIZE` have no effect here.
 - **The cloud profile trims the catalog to two buses.** `k8s-oci-compact` defines `esquire.entity` and
   `audit-off` only, because those are the two its services reference. `audit-off` is a DEFINED bus that means
   "no audit bus": a blank or missing `AUDIT_BUS_ID` fails fast at startup, so switching audit off has to be

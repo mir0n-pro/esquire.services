@@ -22,6 +22,9 @@
  *                   empty; esq.pure-oauth no longer read; KcRequestHandler and KcIdentityService built without
  *                   the flag and the park
  * 11/24/2026 mir0n  v2.0.3 -- the empty postMessage() out
+ * 12/29/2026 mir0n  v2.0.7 -- no queue inside and no longer an IIdentityGateway: serve() is the only way in; it
+ *                   answers a REJECT when the work fails and throws the failure on; onError(), postRequest() and
+ *                   start() out
  */
 package pro.mir0n.esquire.kcMaster.identity;
 
@@ -36,7 +39,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.core.env.Environment;
 import jakarta.ws.rs.client.Client;
 import jakarta.ws.rs.client.ClientBuilder;
-import pro.mir0n.esquire.backend.identity.IIdentityGateway;
 import pro.mir0n.esquire.backend.identity.AuthSyncRequest;
 import pro.mir0n.esquire.backend.identity.KcConnectionSettings;
 import pro.mir0n.esquire.backend.service.EsqContextHolder;
@@ -44,8 +46,6 @@ import pro.mir0n.esquire.kcMaster.messaging.KcRequestHandler;
 import pro.mir0n.esquire.kcMaster.service.impl.KcIdentityService;
 import pro.mir0n.messaging.BusConstants;
 import pro.mir0n.messaging.RodEvent;
-import pro.mir0n.utils.concurrent.BoundedQueueRig;
-import pro.mir0n.utils.concurrent.IQueueRig;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -53,42 +53,26 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /**
- * kcMaster's own way in: the identity gateway a process gets when kcMaster runs inside it.
+ * The identity workflow of kcMaster: serves one request and answers it.
  *
- * <p>It is the same workflow the bus serves, entered by a method call instead of a message. The event that
- * arrives is the event the bus would have carried, so {@link KcRequestHandler} does the work in both cases --
- * the operations, the meters and the KeyCloak calls are one implementation, not two.
+ * <p>The request comes from the kc bus, and the thread is the caller's. The rod under the bus decides how it
+ * travelled: over a broker when kcMaster is a process of its own, over an in-memory queue when it runs in one
+ * process with its client. This class knows neither.
  *
  * <p><b>It configures itself.</b> Everything it needs -- the KeyCloak admin client, the identity service, the
- * request handler -- is built here from {@code keycloak.admin.*}. A process that wires this gateway names the
- * class and hands over the environment; it is told nothing about what a KeyCloak gateway is made of, the same deal the messaging bus
- * makes with a transport provider.
- *
- * <p><b>One queue, one worker, in arrival order.</b> The queue is a {@link BoundedQueueRig}: fixed capacity,
- * one daemon worker, FIFO, with the processing gate holding posted work untouched until the gateway starts.
- * That single worker is what makes the composition worth building -- a caller posts only after its own
- * transaction has committed, so the queue replays commit order, and a create that follows a move finds the
- * move already applied.
- *
- * <p>KeyCloak holds no root path and no roles: a move is not the identity's business, so a posted
- * broadcast is taken and dropped.
+ * request handler -- is built here from {@code keycloak.admin.*}.
  */
 @Slf4j
-public class KcIdentityGateway implements IIdentityGateway, IQueueRig.IQueueWorker<RodEvent>,
-                                          IQueueRig.IErrorListener<RodEvent> {
+public class KcIdentityGateway {
 
     private static final Logger devLog = LoggerFactory.getLogger("develop." + KcIdentityGateway.class.getName());
 
-    private static final String PROP_KC_PREFIX      = "keycloak.admin";
-    private static final String PROP_QUEUE_CAPACITY = "kcmaster.identity-queue.capacity";
+    private static final String PROP_KC_PREFIX = "keycloak.admin";
 
     private final Keycloak keycloak;
     private final KcConnectionSettings kcConnection;
     private final KcRequestHandler handler;
     private final ObjectMapper objectMapper = new ObjectMapper();
-
-    private final BoundedQueueRig<RodEvent> rig = new BoundedQueueRig<>(this);
-    private final int capacity;
 
     private volatile Consumer<RodEvent> resultHandler;
 
@@ -126,11 +110,9 @@ public class KcIdentityGateway implements IIdentityGateway, IQueueRig.IQueueWork
                 .build();
 
         this.handler  = new KcRequestHandler(new KcIdentityService(keycloak, kcConnection));
-        this.capacity = env.getProperty(PROP_QUEUE_CAPACITY, Integer.class, 4096);
 
-        log.info("KC | GATEWAY | realm={} connectTimeoutMs={} readTimeoutMs={} queueCapacity={}",
-                kcConnection.getRealm(), kcConnection.getConnectTimeoutMs(), kcConnection.getReadTimeoutMs(),
-                capacity);
+        log.info("KC | GATEWAY | realm={} connectTimeoutMs={} readTimeoutMs={}",
+                kcConnection.getRealm(), kcConnection.getConnectTimeoutMs(), kcConnection.getReadTimeoutMs());
     }
 
     /**
@@ -146,63 +128,30 @@ public class KcIdentityGateway implements IIdentityGateway, IQueueRig.IQueueWork
         return ret;
     }
 
-    /** Opens the queue's processing gate. */
-    @Override
-    public void start() {
-        rig.init("mesnie.kc-identity", devLog, capacity);
-        rig.setErrorListener(this);
-        rig.start();
-        rig.setProcessing(true);
-        log.info("KC | GATEWAY | in-process identity gateway started");
-    }
-
-    /** Closes the gate, drops what is still queued and closes the admin client. */
-    @Override
+    /** Closes the admin client. */
     public void stop() {
-        rig.setProcessing(false);
-        int left = rig.size();
-        rig.shutdown();
         keycloak.close();
-        log.info("KC | GATEWAY | in-process identity gateway stopped (dropped={})", left);
     }
 
-    @Override
     public void setResultHandler(Consumer<RodEvent> handler) {
         this.resultHandler = handler;
     }
 
-    @Override
-    public void postRequest(RodEvent event) {
-        if (!rig.tryPut(event)) {
-            // Bounded on purpose: a silent unbounded backlog is how an identity sync goes missing without a line.
-            log.error("kcMaster: identity queue FULL at {} -- request dropped: entityId={}, command={}, requestId={}",
-                    capacity, event.entityId(), event.opCode(), event.requestId());
-        }
-    }
-
-    /** The rig's worker: serve one event that was posted onto the queue. */
-    @Override
-    public void process(RodEvent event) {
-        serve(event);
-    }
-
     /**
-     * THE identity workflow, and the only copy of it. Whoever holds a request calls this: the rig's worker when
-     * it was queued, a bus receive worker when kcMaster runs as its own service.
-     *
-     * <p>The thread is the caller's. kcMaster serves on the bus worker pool, which is what keeps its syncs as
-     * concurrent as they have always been; a composed process serves on the rig's single worker, which is what
-     * gives it the ordering it cannot get any other way.
-     *
-     * <p>It does not catch: a failure propagates to whoever ran it, and the rig's error listener answers the
-     * REJECT. Only the context is finalized here.
+     * THE identity workflow, and the only copy of it: does the work in KeyCloak and hands the answer to the result
+     * handler, a RESPONSE or a REJECT. A failure is answered and then thrown on, so the bus counts it.
      */
     public void serve(RodEvent event) {
         EsqContextHolder.applyMessage(event.requestId(), event.correlationId());
         try {
             log.info("KC | URQ | {} | {} | {} | {}", event.opCode(), event.kind(), event.entityId(), event.rodId());
-            AuthSyncRequest req = objectMapper.convertValue(event.body(), AuthSyncRequest.class);
-            handler.handle(event.opCode(), req, event.correlationId(), event.requestId());
+            try {
+                AuthSyncRequest req = objectMapper.convertValue(event.body(), AuthSyncRequest.class);
+                handler.handle(event.opCode(), req, event.correlationId(), event.requestId());
+            } catch (RuntimeException | Error e) {
+                reject(e, event);
+                throw e;
+            }
             log.info("KC | URS | {} | {} | {} | {}", event.opCode(), event.kind(), event.entityId(), event.requestId());
             answer(event, BusConstants.MSG_TYPE_RESPONSE, Map.of());
         } finally {
@@ -210,19 +159,12 @@ public class KcIdentityGateway implements IIdentityGateway, IQueueRig.IQueueWork
         }
     }
 
-    @Override
-    public RodEvent onError(Throwable error, RodEvent event) {
-        EsqContextHolder.applyMessage(event.requestId(), event.correlationId());
-        try {
-            log.error("kcMaster: identity request failed: entityId={}, command={}, error={}",
-                    event.entityId(), event.opCode(), error.getMessage());
-            devLog.error("kcMaster: identity request failed: entityId={}, command={}, requestId={}, correlationId={}, error={}",
-                    event.entityId(), event.opCode(), event.requestId(), event.correlationId(), error.getMessage(), error);
-            answer(event, BusConstants.MSG_TYPE_REJECT, failureBody(error, event.body()));
-        } finally {
-            EsqContextHolder.clear();
-        }
-        return event;
+    private void reject(Throwable error, RodEvent event) {
+        log.error("kcMaster: identity request failed: entityId={}, command={}, error={}",
+                event.entityId(), event.opCode(), error.getMessage());
+        devLog.error("kcMaster: identity request failed: entityId={}, command={}, requestId={}, correlationId={}, error={}",
+                event.entityId(), event.opCode(), event.requestId(), event.correlationId(), error.getMessage());
+        answer(event, BusConstants.MSG_TYPE_REJECT, failureBody(error, event.body()));
     }
 
     /** Hand the answer to whoever asked for it -- the same URS / URR event the bus would have carried back. */
@@ -248,5 +190,4 @@ public class KcIdentityGateway implements IIdentityGateway, IQueueRig.IQueueWork
         }
         return ret;
     }
-
 }

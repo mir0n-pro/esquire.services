@@ -96,10 +96,10 @@ a gateway**, so the entity change and the KeyCloak sync never block each other:
   identity gateway. It never touches KeyCloak directly. After every save it also sends a claims eviction on the
   Claim Broadcast Bus (Section 3.2).
 - **The identity gateway** (`IIdentityGateway`) is what keySmith holds instead of the provider. keySmith hands it
-  the command and returns; how far the work then travels is the gateway's business. In the classic shape the
-  gateway puts the command on the IAM bus. In the **compact** shape keySmith, enyMan, and kcMaster share one
-  program, and the gateway calls the KeyCloak agent directly: the same command, the same single writer, no queue
-  round trip. keySmith cannot tell which gateway it holds -- that is what the seam is for.
+  the command and returns. The gateway puts the command on the IAM bus. How far the command then travels is said by the
+  x-rod under the bus: over the broker in the classic shape. In the **compact** shape keySmith, enyMan, and kcMaster share
+  one program, and the rod is a queue in memory: the same command, the same single writer, no broker. keySmith cannot
+  tell which rod it holds.
 - **kcMaster** is the **only** service that writes to KeyCloak. It consumes the request, performs the create,
   update, or delete against KeyCloak, and replies. Because it is the single writer, KeyCloak state has one
   authority.

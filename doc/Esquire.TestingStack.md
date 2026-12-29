@@ -57,8 +57,8 @@ The Esquire framework spans Java microservices, a Node.js BFF, an Angular SPA + 
 | kcMaster | 21 | the request handler and the KeyCloak calls: create, update, delete |
 | gateway | 50 | gateway typically light on JUnit; reactive WebFlux code is harder to mock-test cleanly |
 | auKeep | 1 | the audit-bus consumer integration test (real Postgres + ActiveMQ via Testcontainers) |
-| mesnie | 5 | the composed write program: the composition itself and the identity gateway it hands to keySmith |
-| gateWard | 8 | the composed read program: the tree routes answered locally, and the gateway wiring around them |
+| mesnie | 5 | the composed write program: the list of its services, and which service each meter belongs to |
+| gateWard | 8 | the gateway with the tree cache added to it: the tree routes answered locally, and the gateway wiring around them |
 | blinkyPostern | 55 | the socket: sign-in and refusal, the frames, the commands in flight, the meters and the span per command; the claims cache and the bus client are tested in common |
 | blinky | 31 | the socket client and its command line: the sign-in, the frames, the answers matched back, the input lines |
 | **total** | **714** | across **109** classes |

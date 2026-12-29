@@ -13,6 +13,7 @@
  * 12/09/2026 mir0n  v2.0.5 -- the JPA scan adds backend.storage.claims; claimsService() @Bean (JpaClaimsService);
  *                   claimsBus() @Bean: a BusServerAdapter on rr-claims over
  *                   ClaimsBusServer(keySmithService::esquireClaims)
+ * 12/29/2026 mir0n  v2.0.7 -- identityGateway() @Bean: the KcBusAdapter, moved from KeySmithApplication
  */
 
 package pro.mir0n.esquire.keySmith;
@@ -28,7 +29,9 @@ import pro.mir0n.esquire.backend.messaging.BusServerAdapter;
 import pro.mir0n.esquire.backend.security.claims.ClaimsBusServer;
 import pro.mir0n.esquire.backend.service.EsqRequestScope;
 import pro.mir0n.esquire.backend.storage.claims.IClaimsService;
+import pro.mir0n.esquire.backend.identity.IIdentityGateway;
 import pro.mir0n.esquire.common.EsqConstants;
+import pro.mir0n.esquire.keySmith.messaging.KcBusAdapter;
 import pro.mir0n.esquire.keySmith.service.IKeySmithService;
 import pro.mir0n.esquire.backend.storage.claims.JpaClaimsRepository;
 import pro.mir0n.esquire.backend.storage.claims.JpaClaimsService;
@@ -68,6 +71,13 @@ public class KeySmithConfig {
     @Bean
     public IClaimsService claimsService(JpaClaimsRepository claimsRepository) {
         return new JpaClaimsService(claimsRepository);
+    }
+
+    /** keySmith's way to the identity provider: the CLIENT end of the kc bus. kcMaster is at the other end, in its own
+     *  process or in this one -- the rod-class of the bus says which. */
+    @Bean(initMethod = "start", destroyMethod = "stop")
+    public IIdentityGateway identityGateway() {
+        return new KcBusAdapter();
     }
 
     //xxx: served through esquireClaims, so the claims lookup keeps keySmith's own trace and op meter

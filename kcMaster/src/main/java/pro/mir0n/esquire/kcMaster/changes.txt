@@ -1,5 +1,18 @@
 Esquire kcMaster Microservice
 
+12/29/2026 mir0n  v2.0.7 -- T6: mesnie runs the modules its configuration names
+KcMasterModule  (new)
+  - v2.0.7 -- created: the IMicromodule of kcMaster
+KcMasterApplication
+  - v2.0.7 -- imports KeycloakConfig itself
+KcMasterConfig
+  - v2.0.7 -- KeycloakConfig out of the scan; the gateway bean is kcIdentityGateway (was identityGateway)
+identity.KcIdentityGateway
+  - v2.0.7 -- no queue inside and no longer an IIdentityGateway: serve() is the only way in; it answers a REJECT when
+    the work fails and throws the failure on; onError(), postRequest() and start() out
+messaging.KcBusAdapter
+  - v2.0.7 -- takes the SERVER end of the kc rod
+
 11/25/2026 mir0n  v2.0.3 -- code review: what the claims mode left behind
 messaging.KcRequestHandler
   - v2.0.3 -- a create writes no attribute (esq_uid out); the attributes arguments out

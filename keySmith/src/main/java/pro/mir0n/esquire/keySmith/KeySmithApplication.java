@@ -28,6 +28,7 @@
  * 11/23/2026 mir0n  v2.0.3 -- the ClaimsBusPublisher bean out; the claims bus is always built beside the kc and
  *                   audit buses
  * 12/09/2026 mir0n  v2.0.5 -- the bus keys add rr-claims
+ * 12/29/2026 mir0n  v2.0.7 -- the identityGateway() @Bean moved to KeySmithConfig
  */
 
 package pro.mir0n.esquire.keySmith;
@@ -36,12 +37,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationEnvironmentPreparedEvent;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
-import pro.mir0n.esquire.backend.identity.IIdentityGateway;
 import pro.mir0n.esquire.backend.o11y.ObservabilityConfig;
-import pro.mir0n.esquire.keySmith.messaging.KcBusAdapter;
 import pro.mir0n.esquire.backend.storage.EsqEntityDictionaryStorage;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.SpringBootConfiguration;
@@ -62,9 +60,8 @@ import pro.mir0n.messaging.MessagingBus;
 
 // @SpringBootConfiguration + @EnableAutoConfiguration is @SpringBootApplication without its implicit
 // @ComponentScan: the scan comes from KeySmithConfig, which is the one place keySmith's packages are
-// named. The roles repository, the audit bridge and the identity gateway are one-per-PROCESS, so the
-// process declares them -- not the service config: under Mesnie, enyMan and keySmith share all three, and
-// there the gateway is the in-process one.
+// named. The roles repository and the audit bridge are one-per-PROCESS, so the process declares them -- not
+// the service config: under Mesnie, enyMan and keySmith share both.
 @Slf4j
 @SpringBootConfiguration
 @EnableAutoConfiguration
@@ -81,13 +78,6 @@ public class KeySmithApplication {
         // the bus lifecycle (build/start/close) in one call -- registered LAST so start() runs after roles load.
         app.addListeners(new MessagingBusLifecycleRegistrar());
         app.run(args);
-    }
-
-    /** keySmith's way to the identity provider: kcMaster is another service here, so the call goes over the
-     *  kc bus. The service layer is handed the gateway and never learns which one it got. */
-    @Bean(initMethod = "start", destroyMethod = "stop")
-    public IIdentityGateway identityGateway() {
-        return new KcBusAdapter();
     }
 
     public static class keySmithApplicationStartingListener implements ApplicationListener<ApplicationStartingEvent> {

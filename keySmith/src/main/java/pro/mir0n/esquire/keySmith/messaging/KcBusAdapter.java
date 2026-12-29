@@ -18,6 +18,7 @@
  * 08/12/2026 mir0n  v1.2.13 -- implements IIdentityGateway: postRequest(RodEvent) transmits, postMessage is skipped,
  *                   start()/stop() take the kc leg (was the constructor)
  * 11/24/2026 mir0n  v2.0.3 -- the empty postMessage() out
+ * 12/29/2026 mir0n  v2.0.7 -- takes the CLIENT end of the kc rod
  */
 package pro.mir0n.esquire.keySmith.messaging;
 
@@ -26,6 +27,7 @@ import pro.mir0n.esquire.backend.identity.IIdentityGateway;
 import pro.mir0n.esquire.backend.service.EsqContextHolder;
 import pro.mir0n.esquire.common.EsqConstants;
 import pro.mir0n.messaging.MessagingBus;
+import pro.mir0n.messaging.catalog.Role;
 import pro.mir0n.messaging.IXRod;
 import pro.mir0n.messaging.RodEvent;
 
@@ -48,7 +50,7 @@ public class KcBusAdapter implements IIdentityGateway {
     /** Takes the kc leg: transmit URQ requests + receive URS/URR responses (rod-id selector), on one rod. */
     @Override
     public void start() {
-        this.rod = MessagingBus.getInstance().getXRod(EsqConstants.BUS_KEY_KC);
+        this.rod = MessagingBus.getInstance().getXRod(EsqConstants.BUS_KEY_KC, Role.CLIENT);
         this.rod.setWorker(this::onResponse);   // role-support: throws if the rod has no receive leg
         this.rod.transmit(null);                // role-support: probe -- throws if the rod has no transmit leg
     }

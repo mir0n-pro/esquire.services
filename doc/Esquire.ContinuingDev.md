@@ -291,7 +291,7 @@ in `put` are released and return without their item and without a word.
 - **`MoveQueueManager`** (enyMan) -- the sharpest one. A queued move, or a create-reconcile waiting to repair a
   path, is dropped at exit and the DATABASE is left wrong. Its own javadoc already names why that is worse than
   the rest: *"the night-watch heals cache-vs-DB, but here the DB itself is wrong, so it cannot."*
-- **`KcIdentityGateway`** (kcMaster) -- queued identity work, lost the same way.
+- **The in-process `kc` bus** (Mesnie), the feed of an `AXRod` too: queued identity work, lost the same way.
 - **`AMonadY`** -- the monad queue, and the one that genuinely does not matter: the cache is rebuilt from the
   database on the next bootstrap.
 
@@ -306,7 +306,7 @@ the pool and false of the feed. The contract and the sentence would agree again.
 **Where the code lives now.** The queue classes left this repository in v2.0.0. `BoundedQueueRig` and
 `WorkerPool` are in Armoury ([Armoury.Utils.md](https://github.com/mir0n-pro/armoury/blob/develop/doc/Armoury.Utils.md)), `AMonadY` in Armoury's Taijitu, and `AXRod` in
 Herald. So the drain lands in Armoury and Herald first, as releases of their own; `MoveQueueManager` (enyMan)
-and `KcIdentityGateway` (kcMaster) then use it here. Herald's backlog asks the same question for the transmit
+then uses it here. Herald's backlog asks the same question for the transmit
 feed, whether "stopped at shutdown" is a drain rather than a drop: item 5 of
 [Herald.MessagingBus.ContinuingDev.md](https://github.com/mir0n-pro/herald/blob/main/doc/Herald.MessagingBus.ContinuingDev.md).
 
@@ -466,22 +466,22 @@ confidence / regression-safety investment, not a fix.
 
 ### CD-32 -- One generic wrapper instead of a wrapper per composition
 
-**Today:** a composed shape needs a wrapper written for it. Mesnie wraps the entity, credentials and
-identity parts; gateWard wraps the gateway and the tree cache. Each is thin -- it imports the configurations of
-the parts it carries and owns the process-level pieces (the roles store, the audit bridge, the bus lifecycle) --
-but each is still a module, a pom, an image and a chart that exist only to describe one grouping. A third
-grouping needs a third wrapper, which is to say new code.
+**Today:** Mesnie is generic. It reads the list of its services from `esquire.modules`, and each service describes itself in
+one class (`IMicromodule`). A client and a server of one bus talk over a queue in memory, chosen by the `rod-class` of the
+bus. One more service is a jar and a line in the list. See
+[Esquire.Aggregation.md](Esquire.Aggregation.md).
 
-**Improvement:** one generic wrapper that reads the grouping from configuration -- the list of service
-configurations to import and which process-level beans to own -- so a new composition is a deployment value
-and no extra coding. The existing two wrappers become two values of that configuration.
+**gateWard is not a case of this.** It is not a merge of services: it is the gateway with a cache added to it, in code. Such a
+custom solution is fine too. It takes extra code, and a generic group takes only deployment settings.
 
-**What it would settle:** whether composition is genuinely a deployment decision in this codebase, or still a
-development one wearing a deployment name. Today the shape is chosen at deployment only among the groupings
-someone has already built a host for.
+**What is left:**
 
-**Where it came from:** writing the decomposition article. The claim "nothing was rewritten" is true of the
-services and false of the fleet: two wrappers were added, and the article says so.
+- **Two servers of one bus** cannot share a program: a program has one rod for each bus key.
+- **Two services with the same URL path**: the program asks its services, in the order of the list, whether a request is
+  theirs, and the first that says yes serves it. The meters of such a path need the same answer.
+
+**What it would settle:** whether composition is a deployment decision for every group of services, and not only for the
+groups that do not hit these limits.
 
 ---
 

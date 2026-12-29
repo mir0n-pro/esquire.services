@@ -10,6 +10,8 @@
  *                   KcMasterApplication; declares the KcIdentityGateway bean
  * 11/23/2026 mir0n  v2.0.3 -- the identityGateway() doc: one bus adapter, no path park, no kcmaster.path-
  *                   buffer.*
+ * 12/29/2026 mir0n  v2.0.7 -- KeycloakConfig out of the scan; the gateway bean is kcIdentityGateway (was
+ *                   identityGateway)
  */
 
 package pro.mir0n.esquire.kcMaster;
@@ -19,6 +21,7 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.FilterType;
 import org.springframework.core.env.Environment;
+import pro.mir0n.esquire.kcMaster.config.KeycloakConfig;
 import pro.mir0n.esquire.kcMaster.identity.KcIdentityGateway;
 
 /**
@@ -33,15 +36,15 @@ import pro.mir0n.esquire.kcMaster.identity.KcIdentityGateway;
  * and is registered directly, so the exclusion changes nothing; inside a composed process it must not
  * be picked up at all.
  * <p>
- * This is the WHOLE service, bus consumer and topic adapter included -- what the kcMaster process runs.
- * A process reaching kcMaster through the identity gateway wants a narrower set than this.
+ * This is the WHOLE service, its end of the kc bus included. {@code KeycloakConfig} is out for the same reason as
+ * the application class: its executor would become the one of the whole process.
  */
 @Configuration
 @ComponentScan(
         basePackages = "pro.mir0n.esquire.kcMaster",
         excludeFilters = @ComponentScan.Filter(
                 type = FilterType.ASSIGNABLE_TYPE,
-                classes = KcMasterApplication.class))
+                classes = {KcMasterApplication.class, KeycloakConfig.class}))
 public class KcMasterConfig {
 
     /**
@@ -52,12 +55,11 @@ public class KcMasterConfig {
      * <p>It builds what it needs -- the KeyCloak admin client, the identity service and the request handler --
      * from {@code keycloak.admin.*}.
      *
-     * <p>The adapter serves on the rod's own worker pool, so how many syncs a pod runs at once is still the
-     * pool's business ({@code KC_REQUEST_POOL_SIZE}); the gateway's queue carries work only where something
-     * posts onto it.
+     * <p>The adapter serves on the rod's own worker pool, so how many syncs a pod runs at once is the pool's
+     * business ({@code KC_REQUEST_POOL_SIZE}).
      */
-    @Bean(initMethod = "start", destroyMethod = "stop")
-    public KcIdentityGateway identityGateway(Environment env) {
+    @Bean(destroyMethod = "stop")
+    public KcIdentityGateway kcIdentityGateway(Environment env) {
         return new KcIdentityGateway(env);
     }
 }

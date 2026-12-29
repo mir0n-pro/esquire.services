@@ -4,6 +4,12 @@ import io.micrometer.core.instrument.Meter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.env.MockEnvironment;
+import pro.mir0n.esquire.enyMan.EnyManModule;
+import pro.mir0n.esquire.kcMaster.KcMasterModule;
+import pro.mir0n.esquire.keySmith.KeySmithModule;
+
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -14,7 +20,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 class MesnieMeterOwnerTest {
 
     private static final MeterRegistry REGISTRY = new SimpleMeterRegistry();
-    private static final MesnieMeterOwner OWNER = new MesnieMeterOwner("esquire.entity");
+    private static final MesnieMeterOwner OWNER = owner();
+
+    private static MesnieMeterOwner owner() {
+        MockEnvironment env = new MockEnvironment();
+        env.setProperty("herald.entity-bus.messaging-bus.bus-id", "esquire.entity");
+        env.setProperty("herald.audit-bus.messaging-bus.bus-id", "audit-b");
+        return new MesnieMeterOwner(List.of(new EnyManModule(), new KeySmithModule(), new KcMasterModule()), env);
+    }
 
     private static Meter.Id id(String name, String... tags) {
         return REGISTRY.counter(name, tags).getId();

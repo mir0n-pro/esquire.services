@@ -1,5 +1,15 @@
 Esquire keySmith Microservice
 
+12/29/2026 mir0n  v2.0.7 -- T6: mesnie runs the modules its configuration names
+KeySmithModule  (new)
+  - v2.0.7 -- created: the IMicromodule of keySmith; it brings the validators
+KeySmithApplication
+  - v2.0.7 -- the identityGateway() @Bean moved to KeySmithConfig
+KeySmithConfig
+  - v2.0.7 -- identityGateway() @Bean: the KcBusAdapter, moved from KeySmithApplication
+messaging.KcBusAdapter
+  - v2.0.7 -- takes the CLIENT end of the kc rod
+
 12/14/2026 mir0n  v2.0.5 -- T9: the domain's queries in the domain's library; the audit bridge in Herald
 audit.AuditConfig
   - v2.0.5 -- the audit @Bean is an ICommitBridge: a CommitBridge (herald-messaging) with the audit message type and

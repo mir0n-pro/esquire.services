@@ -1,5 +1,9 @@
 Esquire enyMan Microservice
 
+12/29/2026 mir0n  v2.0.7 -- T6: mesnie runs the modules its configuration names
+EnyManModule  (new)
+  - v2.0.7 -- created: the IMicromodule of enyMan
+
 12/28/2026 mir0n  v2.0.7 -- T5: a refused delete says why; the name of a new entity of the domain
 jpa.EsqOrgRepository
   - v2.0.7 -- countUsers and countOrgs added

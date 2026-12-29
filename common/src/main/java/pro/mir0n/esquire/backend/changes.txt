@@ -1,5 +1,10 @@
 Esquire Backend common microservice classes
 
+12/29/2026 mir0n  v2.0.7 -- T6: mesnie runs the modules its configuration names
+module.IMicromodule  (new)
+  - v2.0.7 -- created: one service as a part of a process: its name, Spring configuration, bus keys, own meters,
+    routes and validators
+
 12/29/2026 mir0n  v2.0.7 -- T5: several servers on the biz slot
 messaging.BusServerAdapter
   - v2.0.7 -- a constructor with the entity kinds: the server takes only the requests of these kinds from its slot; an

@@ -410,13 +410,14 @@ difference: the route answers the same way it did across the network.
 beans behind them. It joins a host application as plain Java, with no web layer to merge, and keeps
 listening on the same bus legs it listened to before.
 
-The sprint that introduced this shape has one worked example of each:
+**Mesnie** is the worked example of both, and it is the write side: two REST services, enyMan and keySmith, and one
+event-driven service, kcMaster, in a single process. The identity work is still a request/response pair on a bus, and the
+bus is a queue inside the process, so a hop disappears without a contract changing. Which services Mesnie runs is a list
+in its settings: see [Esquire.Aggregation.md](Esquire.Aggregation.md).
 
-- **Mesnie** is the write side: two REST services and one event-driven service in a single process. The
-  identity work that used to travel as a request/response pair over the bus is served in-process behind the
-  `IIdentityGateway` seam, so a hop disappears without a contract changing.
-- **gateWard** is the read side: the gateway and the business-tree cache together, so the five tree routes
-  are answered in the process that received them.
+**gateWard** is the read side of the same shape, and it is not an aggregation. It is the gateway with a cache added to it:
+the business tree is kept in the gateway's own process, so the five tree routes are answered where they arrive. This is a
+custom solution, made in code for this one case.
 
 **The boundary is a rule, not a preference.** The framework aggregates *framework* services. Domain logic
 stays outside: the accounting service is its own process in every shape, because a domain grows and changes

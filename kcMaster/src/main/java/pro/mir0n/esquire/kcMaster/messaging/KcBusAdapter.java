@@ -18,6 +18,7 @@
  *                   request leg reports none
  * 08/12/2026 mir0n  v1.2.13 -- transport only: the receive worker is KcIdentityGateway.serve and the gateway's answers
  *                   transmit back on the rod; the dispatch and the URS/URR building moved to the gateway
+ * 12/29/2026 mir0n  v2.0.7 -- takes the SERVER end of the kc rod
  */
 package pro.mir0n.esquire.kcMaster.messaging;
 
@@ -27,6 +28,7 @@ import org.springframework.stereotype.Component;
 import pro.mir0n.esquire.common.EsqConstants;
 import pro.mir0n.esquire.kcMaster.identity.KcIdentityGateway;
 import pro.mir0n.messaging.MessagingBus;
+import pro.mir0n.messaging.catalog.Role;
 import pro.mir0n.messaging.IXRod;
 
 /**
@@ -56,7 +58,7 @@ public class KcBusAdapter {
     @PostConstruct
     public void start() {
         // kc SERVER: receive URQ requests (no selector -- shared work) + transmit URS/URR replies, on one rod.
-        this.rod = MessagingBus.getInstance().getXRod(EsqConstants.BUS_KEY_KC);
+        this.rod = MessagingBus.getInstance().getXRod(EsqConstants.BUS_KEY_KC, Role.SERVER);
         this.rod.setWorker(gateway::serve);   // role-support: throws if the rod has no receive leg
         this.rod.transmit(null);              // role-support: probe -- throws if the rod has no transmit leg
         gateway.setResultHandler(this.rod::transmit);

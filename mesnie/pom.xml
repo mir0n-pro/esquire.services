@@ -34,10 +34,7 @@
             <version>${project.version}</version>
             <classifier>classes</classifier>
         </dependency>
-        <!-- kcMaster comes in as CODE only, for the identity gateway: Mesnie declares the KeyCloak client, the
-             path park, the identity service and the gateway itself, and takes nothing else. kcMaster's bus
-             consumer and its entity-topic worker stay out (reaching KeyCloak is a method call here). The
-             KeyCloak admin client rides in with this dependency. -->
+        <!-- The KeyCloak admin client rides in with kcMaster. -->
         <dependency>
             <groupId>pro.mir0n.esquire</groupId>
             <artifactId>esquire-kc-master</artifactId>

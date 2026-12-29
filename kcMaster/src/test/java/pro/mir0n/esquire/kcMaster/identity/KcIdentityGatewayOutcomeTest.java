@@ -13,6 +13,8 @@ package pro.mir0n.esquire.kcMaster.identity;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
+import org.springframework.test.util.ReflectionTestUtils;
+import pro.mir0n.esquire.kcMaster.messaging.KcRequestHandler;
 import pro.mir0n.messaging.BusConstants;
 import pro.mir0n.messaging.RodEvent;
 
@@ -21,20 +23,26 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
 
-/**
- * The reject moved out of serve() and into onError, so the rig owns the failure path. These pin what the
- * listener answers -- including an Error, which the old catch (Exception) let pass unanswered.
- */
+/** What serve() answers: a RESPONSE for work done, a REJECT for a failure of any kind, and the failure goes on. */
 class KcIdentityGatewayOutcomeTest {
 
     private static final int KIND = 20;
+
+    private final KcRequestHandler handler = mock(KcRequestHandler.class);
+    private final List<RodEvent> answered = new ArrayList<>();
 
     private KcIdentityGateway gateway() {
         MockEnvironment env = new MockEnvironment();
         env.setProperty("keycloak.admin.base-url", "http://localhost:8080/kc-auth");
         env.setProperty("keycloak.admin.realm", "esquire");
-        return new KcIdentityGateway(env);
+        KcIdentityGateway ret = new KcIdentityGateway(env);
+        ReflectionTestUtils.setField(ret, "handler", handler);
+        return ret;
     }
 
     private RodEvent request() {
@@ -43,56 +51,60 @@ class KcIdentityGatewayOutcomeTest {
                 Map.of("loginId", "jdoe"));
     }
 
+    private void fail(Throwable error) {
+        doThrow(error).when(handler).handle(any(), any(), any(), any());
+    }
+
     @Test
-    @DisplayName("onError answers a REJECT for the failed event, and hands the event back")
-    void onError_answersReject() {
+    @DisplayName("work done is answered with a RESPONSE")
+    void done_answersResponse() {
         KcIdentityGateway gw = gateway();
-        List<RodEvent> answered = new ArrayList<>();
         gw.setResultHandler(answered::add);
 
-        RodEvent event = request();
-        RodEvent returned = gw.onError(new IllegalStateException("KC is down"), event);
+        gw.serve(request());
 
-        assertThat(returned).isSameAs(event);
         assertThat(answered).hasSize(1);
-        assertThat(answered.get(0).msgType()).isEqualTo(BusConstants.MSG_TYPE_REJECT);
-        assertThat(answered.get(0).correlationId()).isEqualTo("cid-1");
+        assertThat(answered.get(0).msgType()).isEqualTo(BusConstants.MSG_TYPE_RESPONSE);
         assertThat(answered.get(0).requestId()).isEqualTo("rid-1");
     }
 
     @Test
-    @DisplayName("an ERROR is answered too -- catch (Exception) used to leave it unanswered")
-    void onError_answersAnError() {
+    @DisplayName("a failure is answered with one REJECT that carries the detail, and is thrown on")
+    void failure_answersReject() {
         KcIdentityGateway gw = gateway();
-        List<RodEvent> answered = new ArrayList<>();
         gw.setResultHandler(answered::add);
+        fail(new IllegalStateException("KC is down"));
 
-        gw.onError(new StackOverflowError("deep"), request());
+        assertThatThrownBy(() -> gw.serve(request())).hasMessage("KC is down");
 
         assertThat(answered).hasSize(1);
         assertThat(answered.get(0).msgType()).isEqualTo(BusConstants.MSG_TYPE_REJECT);
-    }
-
-    @Test
-    @DisplayName("the reject body carries the failure detail")
-    void rejectBody_carriesTheDetail() {
-        KcIdentityGateway gw = gateway();
-        List<RodEvent> answered = new ArrayList<>();
-        gw.setResultHandler(answered::add);
-
-        gw.onError(new IllegalStateException("KC is down"), request());
-
+        assertThat(answered.get(0).correlationId()).isEqualTo("cid-1");
+        assertThat(answered.get(0).requestId()).isEqualTo("rid-1");
         Object error = answered.get(0).body().get("error");
         assertThat(error).isInstanceOf(Map.class);
         assertThat(((Map<?, ?>) error).get("detail")).isEqualTo("KC is down");
     }
 
     @Test
-    @DisplayName("no result handler wired: onError does not throw -- a recorder must not take the worker down")
-    void onError_withoutResultHandler_isQuiet() {
+    @DisplayName("an Error is answered too")
+    void error_answersReject() {
         KcIdentityGateway gw = gateway();
-        RodEvent event = request();
+        gw.setResultHandler(answered::add);
+        fail(new StackOverflowError("deep"));
 
-        assertThat(gw.onError(new IllegalStateException("boom"), event)).isSameAs(event);
+        assertThatThrownBy(() -> gw.serve(request())).isInstanceOf(StackOverflowError.class);
+
+        assertThat(answered).hasSize(1);
+        assertThat(answered.get(0).msgType()).isEqualTo(BusConstants.MSG_TYPE_REJECT);
+    }
+
+    @Test
+    @DisplayName("no result handler wired: the failure itself is what comes out")
+    void withoutResultHandler() {
+        KcIdentityGateway gw = gateway();
+        fail(new IllegalStateException("boom"));
+
+        assertThatThrownBy(() -> gw.serve(request())).hasMessage("boom");
     }
 }

@@ -53,9 +53,9 @@ are the same file, read the same way. What changes is who is on which side of a 
   and gateWard consumes it (the tree cache inside it).
 - The **Claim Broadcast** bus goes from Mesnie (keySmith and enyMan inside it) to gateWard (the gateway inside it)
   and to blinkyPostern.
-- The **IAM Request/Response** bus is defined and **carries nothing**: the requester and the server, keySmith
-  and kcMaster, sit in the same program, so identity commands are a call through the identity
-  gateway instead of a queue round trip. The bus stays in the catalog because the catalog describes the
+- The **IAM Request/Response** bus stays inside Mesnie. The requester and the server, keySmith and kcMaster, sit in the same
+  program, and they are still a client and a server on an x-rod. The rod is `XRodRRInProcess`: a queue in memory takes the
+  place of the broker. The bus `esquire.kc` stays in the catalog and carries nothing here, because the catalog describes the
   framework, not one deployment.
 - The **Request/Response** bus carries both slots. gateWard (the gateway inside it) and blinkyPostern are its
   clients. paacMan serves `biz`, and Mesnie (keySmith inside it) serves `claims`.

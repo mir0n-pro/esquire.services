@@ -1,6 +1,23 @@
 Esquire Frameworks(tm) 2.0
 Esquire services
 
+v2.0.7-2612.2917  v2.0.7 -- T6: mesnie runs the services its configuration names
+    :Feature:     mesnie reads the list of its services from the configuration; a new service needs no code in mesnie
+    :Feature:     keySmith and kcMaster inside mesnie talk over the same request/response bus as alone, with a queue in
+                  memory in place of the broker
+    :Fix:         a failed KeyCloak request is answered with a reject over the broker too
+    :Config:      esquire.modules and the bus kc-in in the settings of mesnie
+    :Doc:         README.md,
+                  Esquire.Aggregation.md (new),
+                  Esquire.Messaging.md,
+                  Esquire.Auth.md,
+                  Esquire.Vision.md,
+                  Esquire.ContinuingDev.md,
+                  Esquire.ObservabilityStack.md,
+                  Esquire.TestingStack.md,
+                  services.configuring.md
+    Components:   common, enyMan, keySmith, kcMaster, mesnie
+
 v2.0.7-2612.2914  v2.0.7 -- T5: several servers on the biz slot
     :Feature:     several services can share the slot biz of the request/response bus, each with its own entity kinds
     :Feature:     the common part of a service that takes its requests from the bus is in the common library

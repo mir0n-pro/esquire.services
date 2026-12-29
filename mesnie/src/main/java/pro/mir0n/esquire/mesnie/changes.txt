@@ -1,5 +1,17 @@
 Esquire Mesnie Microservice
 
+12/29/2026 mir0n  v2.0.7 -- T6: mesnie runs the modules its configuration names
+Household  (new)
+  - v2.0.7 -- created: the modules of the process, read from esquire.modules: their configurations, bus keys and
+    validators; a module that cannot be created, one named twice and an empty list stop the start
+HouseholdImportSelector  (new)
+  - v2.0.7 -- created: imports the Spring configuration of each module
+MesnieApplication
+  - v2.0.7 -- names no service: the configurations, the bus keys and the validators come from Household; the
+    identityGateway() @Bean out
+MesnieMeterOwner
+  - v2.0.7 -- the names, the routes and the buses come from the modules
+
 12/14/2026 mir0n  v2.0.5 -- T9: the domain's queries in the domain's library; the audit bridge in Herald
 MesnieApplication
   - v2.0.5 -- the audit @Bean is an ICommitBridge: a CommitBridge (herald-messaging) with the audit message type and

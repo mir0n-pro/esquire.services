@@ -18,6 +18,7 @@
  * 07/08/2026 mir0n  @Import(TracingConfig.class): the common distributed-tracing wiring (v1.2.11 O2)
  * 08/12/2026 mir0n  v1.2.13 -- the package list moved to KcMasterConfig (@Import)
  * 11/23/2026 mir0n  v2.0.3 -- the kc bus only: the entity bus is no longer built
+ * 12/29/2026 mir0n  v2.0.7 -- imports KeycloakConfig itself
  */
 
 package pro.mir0n.esquire.kcMaster;
@@ -39,6 +40,7 @@ import org.springframework.scheduling.annotation.EnableAsync;
 import pro.mir0n.esquire.backend.o11y.ObservabilityConfig;
 import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 import pro.mir0n.esquire.common.EsqConstants;
+import pro.mir0n.esquire.kcMaster.config.KeycloakConfig;
 import pro.mir0n.messaging.BusHealthIndicator;
 import pro.mir0n.messaging.MessagingBus;
 
@@ -48,7 +50,7 @@ import pro.mir0n.messaging.MessagingBus;
 @EnableAsync
 @SpringBootConfiguration
 @EnableAutoConfiguration
-@Import({ObservabilityConfig.class, KcMasterConfig.class})
+@Import({ObservabilityConfig.class, KcMasterConfig.class, KeycloakConfig.class})
 public class KcMasterApplication {
 
     private static final org.slf4j.Logger devLog = LoggerFactory.getLogger("develop." + KcMasterApplication.class.getName());

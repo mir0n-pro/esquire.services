@@ -480,10 +480,10 @@ record -- lives in [Esquire.ContinuingDev.md](Esquire.ContinuingDev.md).
 
 ## Part 4 -- Watching a compact deployment
 
-Esquire ships in two deployment shapes. The **classic** one runs a process per service. The **compact** one
-composes them: **Mesnie** runs enyMan, keySmith and kcMaster in one process, and **gateWard** runs the gateway
-and the tree cache in one. pacMan, auKeep and the browser tier stay as they are -- what compact composes is the
-REQUEST path, and the audit sink is not on it.
+Esquire ships in two deployment shapes. The **classic** one runs a process per service. The **compact** one runs fewer:
+**Mesnie** runs enyMan, keySmith and kcMaster in one process, and **gateWard** is the gateway with the tree cache added to
+it. pacMan, auKeep and the browser tier stay as they are: what compact makes smaller is the REQUEST path, and the audit
+sink is not on it.
 
 That changes nothing about WHAT is collected. It changes WHO carries it, and this section is the whole of the
 difference.

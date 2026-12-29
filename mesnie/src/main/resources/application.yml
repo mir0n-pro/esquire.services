@@ -61,6 +61,17 @@ mesnie:
               query-timeout-seconds: ${ESQ_KEEP_QUERY_TIMEOUT_S:0}
               hikari:
                 maximum-pool-size: ${DB_DATAKEEP_POOL_SIZE:2}
+    # the kc bus of keySmith (client) and kcMaster (server) inside this process: a queue in memory, no broker
+    - bus-id: kc-in
+      slots:
+        - slot-id: kc
+          x-rod:
+            rod-class: XRodRRInProcess
+            receiver-pool:
+              #xxx: one worker: a create that follows an update of the same login has to find it done
+              size: 1
+            # every KC sync must be processed: a full queue holds the caller, it never drops
+            feed-await-ms: 0
 # kcMaster's OWN namespace, kept as it is: KeycloakConfig binds "keycloak.admin." by its literal prefix, and
 # the composed code is not edited to suit the process that runs it.
 keycloak:
@@ -72,9 +83,13 @@ keycloak:
     connect-timeout-ms: ${KC_ADMIN_CONNECT_TIMEOUT_MS:5000}
     read-timeout-ms:    ${KC_ADMIN_READ_TIMEOUT_MS:10000}
 # Bus REFS: which slot this service joins on the shared buses. The UNION of the two composed services:
-# entity (enyMan), audit and claims (both -- one leg each). KeyCloak is served in this process, so there is no
-# kc ref.
+# entity (enyMan), audit and claims (both -- one leg each), and kc, which stays inside this process.
 esquire:
+  # the services this process runs, each by its module class (common's IMicromodule)
+  modules:
+    - pro.mir0n.esquire.enyMan.EnyManModule
+    - pro.mir0n.esquire.keySmith.KeySmithModule
+    - pro.mir0n.esquire.kcMaster.KcMasterModule
   # the folder with this service's own query files (the full path, META-INF included): a domain with other tables
   # sets its own folder in its META-INF/domain file and has all of these files there
   native:
@@ -122,6 +137,11 @@ herald:
       bus-id: ${AUDIT_BUS_ID:audit-b}
       slot-id: ${AUDIT_SLOT_ID:audit}
       role: SERVER   # the service is the audit SERVER: it broadcasts its log events (in-process keep applies them)
+  kc-bus:
+    messaging-bus:
+      bus-id: kc-in
+      slot-id: kc
+      role: SERVER   # one rod with both ends: keySmith takes the CLIENT end, kcMaster the SERVER end
   # v1.2.10 Goal-4: the household both PUBLISHES entity broadcasts and LISTENS for its peers' (CLIENT role -> the
   # rod runs a receive leg; because the transport supports both legs on one connection it ALSO opens a producer leg
   # on that same connection, so it publishes through it too). The shared connection lets the broker's noLocal
