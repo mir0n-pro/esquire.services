@@ -30,11 +30,11 @@ Kinesis.
 
 | Bus | Pattern | Destination(s) | Producers | Consumers |
 |---|---|---|---|---|
-| **Entity Broadcast** | broadcast (many-to-many) | topic `esquire.entity.broadcast` | enyMan, pacMan / paacMan | bizTree, and the other copies of enyMan |
+| **Entity Broadcast** | broadcast (many-to-many) | topic `esquire.entity.broadcast` | enyMan, pacMan / paacMan, pacPack | bizTree, and the other copies of enyMan |
 | **Claim Broadcast** | broadcast | topic `esquire.claims.broadcast` | keySmith, enyMan | every copy of the gateway and of blinkyPostern |
 | **IAM Request/Response** | request / response | queues `esquire.kc.request` + `esquire.kc.response` | keySmith (client) → kcMaster (server) → back | — |
 | **Request/Response** | request / response | queues `esquire.rr.request` + `esquire.rr.response`, slots `biz` and `claims` | the gateway and blinkyPostern (client) -> paacMan (`biz`) or keySmith (`claims`) (server) -> back | -- |
-| **Audit** | broadcast / stream | `esquire.rod.audit` (queue / topic / stream, per sink) | enyMan, pacMan / paacMan, keySmith | auKeep (bus sinks only) |
+| **Audit** | broadcast / stream | `esquire.rod.audit` (queue / topic / stream, per sink) | enyMan, pacMan / paacMan, pacPack, keySmith | auKeep (bus sinks only) |
 
 paacMan runs pacMan's code and takes the account commands from the request/response bus (slot `biz`) instead of HTTP. A deployment runs
 one of the two; which one the gateway calls is the setting `GW_BIZ_SERVICE`.

@@ -356,7 +356,7 @@ sub-entity of the user is meant. There is no kind column in that table.
 | `esq_org` | `EsqOrg` | any kind marked `<org>true</org>` in the kinds file | `ORG_PK` | `entity.id` | `ORG_CHANGE_NO` |
 | `esq_user` | `EsqUsr` | any kind marked `<usr>true</usr>` in the kinds file | `USR_PK` | `entity.id` | `USR_CHANGE_NO` |
 | `esq_account` (pacMan) | `EsqAcct` (pacMan.lib) | any kind marked `<acct>true</acct>` in the domain's kinds file | `ACC_PK` | `entity.id` | `ACC_CHANGE_NO` |
-| `esq_user_group` (pacMan) | not yet: the group is view only | any kind marked `<ugrp>true</ugrp>` in the domain's kinds file | `USG_PK` | `entity.id` | `USG_CHANGE_NO` |
+| `esq_user_group` (pacMan) | `EsqUserGroup` (pacMan.lib) | any kind marked `<ugrp>true</ugrp>` in the domain's kinds file | `USG_PK` | `entity.id` | `USG_CHANGE_NO` |
 | `esq_auth` | `EsqAccessProfile` | 998 access profile (virtual) | `AU_USR_PK` | `entity.id` + `entity.kind` | `AU_CHANGE_NO` |
 | `esq_person` | `EsqPerson` | 992 primary, 994 secondary, 996 joint -- a REAL column, `PE_KIND` | `PE_USR_PK` + `PE_KIND` | `entity.id` + `entity.kind` | `PE_CHANGE_NO` |
 | `esq_address` | `EsqAddress` | 988 postal, 990 business (virtual) | `AD_PK` | `entity.id` + `entity.kind` | `AD_CHANGE_NO` |
@@ -621,7 +621,8 @@ lives at one home position in the tree. A link is a second tree node -- with the
 stands for that same entity somewhere else. A link node is a light node: it carries only the node's
 own display properties (its name and description) and a **reference to the origin node**, together
 with the id of the same underlying entity. It holds no entity data of its own. Act on it -- open it,
-edit it -- and the kind is rounded down to the even one and the one real entity is worked on.
+edit it -- and the kind is rounded down to the even one and the one real entity is worked on. Delete is the exception: it
+deletes the link and leaves the entity.
 
 This is what lets the tree carry more than one relationship over the same entities. The home
 position expresses one dimension -- ownership, say -- and a link expresses another, over the same
@@ -635,6 +636,9 @@ its home, under a user.
 
 A biz module can give links of its own. A user group lists its users that way: one link node per user, keyed by
 `group~user`, its parent the group. One user can be in many groups, and has one link node in each of them.
+
+A link is added and deleted on its own. The request to delete it has the kind and the ID of the link, for example `35` and
+`group~user`, and the service of the domain decides what that means. For a user group, it takes the user out of the group.
 
 Example -- an omnibus account. A client account's home is under its owner, the client. The same
 account is also part of an omnibus account run by a managing broker for a hedge fund; a link node
@@ -703,9 +707,9 @@ selected entity. So the same user is deleted in "All clients" and removed in a u
 **The other checks stay.** An item is active only when all of them say yes:
 
 - "New": the holder is not `listOnly`, and its `childKinds` is not empty. In the submenu, each kind is active only when the
-  role of the user allows to create it.
+  role of the user allows to create it. A link kind is active when the role allows to modify the holder.
 - "Delete": the parent is not `listOnly`, the kind of the selected entity has `delete` in its `commands`, and the role of
-  the user allows to delete it.
+  the user allows to delete it. For a link, the role has to allow to modify the parent.
 
 **The explorer decides whether it uses these names.** It defines its menu items in `app-shell.ts`, each with a label, an
 icon, and a command. The label `*` means: take the name from the dictionary. Any other label is shown as it is.
@@ -715,7 +719,10 @@ new EsqCommandMenuItem("*", "cancel",     EsqExplorerCallApi.CMD_DELETE),
 new EsqCommandMenuItem("*", "add_circle", EsqExplorerCallApi.CMD_NEW),
 ```
 
-The items under "New" have the same word: "New client", "Add client".
+The items under "New" have the same word: "New client", "Add client". A link kind is named by its entity.
+
+"New" of a link kind opens no form, because there is no new entity to fill in. The explorer registers a handler for it. For a
+user group, the handler opens the tree of the organization, and the user picks who is added.
 
 **An item is never hidden.** When one of the checks says no, the item is grey, in the menu and on the toolbar, and keeps its
 icon and its name. So the toolbar has the same icons all the time.
@@ -755,11 +762,11 @@ org path only (`isPathParentOnly=true`); Client (34) and Merchant (36) carry the
 | 30 | sysadmin | SysAdmin | b | -- | -- | move, key, delete |
 | 31 | sysadminlnk | SysAdmin *(link)* | b | -- | -- | key |
 | 32 | admin | Admin | b | -- | -- | move, key, delete |
-| 33 | adminlnk | Admin *(link)* | b | -- | -- | key |
+| 33 | adminlnk | Admin *(link)* | b | -- | -- | key, delete |
 | 34 | client | Client | BTb | yes | 50, 54 | move, key, delete |
-| 35 | clientlnk | Client *(link)* | b | yes | -- | key |
+| 35 | clientlnk | Client *(link)* | b | yes | -- | key, delete |
 | 36 | merchant | Merchant | BTb | yes | 52 | move, key, delete |
-| 37 | merchantlnk | Merchant *(link)* | b | yes | -- | key |
+| 37 | merchantlnk | Merchant *(link)* | b | yes | -- | key, delete |
 
 **Account entities (50-55).** The biz family `acct`, the demonstration's example of a domain family. Accounts are children of user entities. A **paper
 account** (54) is a demonstration account -- it holds no real money.
@@ -779,9 +786,12 @@ system administrator.
 
 | Kind | Name | Title | Flags | Child kinds | Commands |
 |---|---|---|---|---|---|
-| 60 | usergroup | User Group | BTb | 33, 35, 37 | none |
+| 60 | usergroup | User Group | BTb | 33, 35, 37 | delete |
 
-- A group is view only now: the kind has `listOnly`, and the group has no commands.
+- The child kinds say who can be in a group. A kind that lists 35 only is a group of clients.
+- "Add" puts a user into the group, and "Remove" takes the user out. The user does not change. Both need the permission to
+  modify the group.
+- The delete of a group leaves its users as they are. An organization that still has a group cannot be deleted.
 - A group does not move to another organization. It moves together with its own.
 - A user who leaves the organization of the group leaves the group. A user who moves to a place under the same organization
   stays in it.

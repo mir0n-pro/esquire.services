@@ -23,6 +23,7 @@
  *                   postMessage, which is all that arm takes; one worker over subscription EventType IN ('C','X')
  * 11/23/2026 mir0n  v2.0.3 -- IIdentityGateway out of the constructor; publish() and the receive worker no
  *                   longer hand a PATH broadcast to postMessage; the subscription back to EventType = 'I'
+ * 12/28/2026 mir0n  v2.0.7 -- the create of a shortcut is not reconciled with a move
  */
 package pro.mir0n.esquire.enyMan.messaging;
 
@@ -120,9 +121,14 @@ public class EntityBusAdapter {
     /** One received broadcast: a peer CREATE feeds the reconcile intake. */
     private void onPeerEvent(RodEvent e) {
         Consumer<CreateReconcileItem> creates = this.createSink;
-        if (e != null && creates != null && e.op() == RodEvent.Op.CREATE) {
+        //xxx: a shortcut has no path of its own, so a move leaves nothing to reconcile
+        if (e != null && creates != null && e.op() == RodEvent.Op.CREATE && !isShortcut(e.entityId())) {
             forwardPeerCreate(e, creates);
         }
+    }
+
+    private static boolean isShortcut(String entityId) {
+        return entityId != null && entityId.contains(EsqConstants.SHORTCUT_SEPARATOR);
     }
 
     // Each delivered event is already narrowed by the broker selector (CREATE op) and the transport noLocal (not

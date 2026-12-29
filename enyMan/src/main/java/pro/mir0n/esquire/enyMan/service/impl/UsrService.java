@@ -69,6 +69,7 @@
  * 12/23/2026 mir0n  v2.0.6 -- newEntityId() in place of generateEntityId(); requireFields() at a create, for the user
  *                   and the person
  * 12/27/2026 mir0n  v2.0.7 -- moveUsr(): calls IEsqBiz.moved() with the new path
+ * 12/28/2026 mir0n  v2.0.7 -- the delete is refused with a reason (409) when IEsqBiz.deleteRestriction() gives one
  */
 
 package pro.mir0n.esquire.enyMan.service.impl;
@@ -516,6 +517,10 @@ public class UsrService  extends AEnyManService {
             throw new DeleteRestrictedException("user", "active auth connection -- disable login before deleting");
         }
         ValidatorFactory.getInstance().validateDelete(usr);
+        String restriction = BizLogic.getInstance().getBiz().deleteRestriction(kind, id);
+        if (restriction != null) {
+            throw new DeleteRestrictedException("user", restriction);
+        }
         // x-Rod audit: capture the child rows BEFORE the cascade (the DB removes them silently, so they must
         // be enumerated here) -- the pks AND their change numbers, which the delete events carry. Only when
         // enabled -- no extra reads otherwise.

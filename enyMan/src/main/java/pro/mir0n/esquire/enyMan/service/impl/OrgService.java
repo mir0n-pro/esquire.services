@@ -52,6 +52,8 @@
  * 12/23/2026 mir0n  v2.0.6 -- newEntityId() in place of generateEntityId(); requireFields() at a create, which reads
  *                   the dictionary with the custom fields
  * 12/27/2026 mir0n  v2.0.7 -- moveOrg(): calls IEsqBiz.moved() with the new path
+ * 12/28/2026 mir0n  v2.0.7 -- the delete is refused with a reason (409) when the organization still has users or
+ *                   organizations, or when IEsqBiz.deleteRestriction() gives one
  */
 
 package pro.mir0n.esquire.enyMan.service.impl;
@@ -73,6 +75,7 @@ import pro.mir0n.esquire.backend.validator.ValidatorFactory;
 import pro.mir0n.esquire.enyMan.jpa.EsqEntityDictionaryRepository;
 import pro.mir0n.esquire.enyMan.jpa.EsqOrgRepository;
 import pro.mir0n.esquire.backend.service.RequestContextUtils;
+import pro.mir0n.esquire.backend.error.DeleteRestrictedException;
 import pro.mir0n.esquire.backend.error.PermissionDeniedException;
 import pro.mir0n.esquire.backend.error.ResourceNotFoundException;
 import pro.mir0n.esquire.enyMan.jpa.EsqMoveRecord;
@@ -323,6 +326,17 @@ public class OrgService  extends AEnyManService {
         }
         EnyManService.assertKindMatches("deleteOrg", kind, org.getKind(), id);
         ValidatorFactory.getInstance().validateDelete(org);
+        String restriction;
+        if (orgRepository.countUsers(id) > 0) {
+            restriction = "it still has users";
+        } else if (orgRepository.countOrgs(id) > 0) {
+            restriction = "it still has organizations";
+        } else {
+            restriction = BizLogic.getInstance().getBiz().deleteRestriction(kind, id);
+        }
+        if (restriction != null) {
+            throw new DeleteRestrictedException("organization", restriction);
+        }
         orgRepository.deleteOrg(id);
         orgRepository.deleteEntityPath(id);
         return org;

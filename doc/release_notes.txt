@@ -1,6 +1,19 @@
 Esquire Frameworks(tm) 2.0
 Esquire services
 
+v2.0.7-2612.2822  v2.0.7 -- T5: shortcuts that change while the services run
+    :Feature:     a shortcut to an entity is added to the tree and deleted from it by an event
+    :Feature:     a biz module can refuse the delete of an organization or a user, with a reason
+    :Feature:     an organization that still has users or organizations refuses the delete with a reason
+    :Feature:     a new entity of a domain can take its name from the user
+    :Doc:         EntityDictionary.md,
+                  Esquire.AuditLoggingStack.md,
+                  Esquire.BizTree.md,
+                  Esquire.Messaging.md
+    Components:   common,
+                  bizTree,
+                  enyMan
+
 v2.0.7-2612.2800  v2.0.7 -- T4: a domain's entity under an organization, and shortcuts to users
     :Feature:     an entity of a domain can be right under an organization, and it moves with the organization
     :Feature:     a biz module can put a shortcut to a user under an entity of the domain

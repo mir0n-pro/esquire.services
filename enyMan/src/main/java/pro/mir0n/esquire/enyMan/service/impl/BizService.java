@@ -30,6 +30,8 @@
  *                   userChildren() removed
  * 12/13/2026 mir0n  v2.0.5 -- ICommitBridge (herald-messaging) in place of AuditBusBridge
  * 12/23/2026 mir0n  v2.0.6 -- newEntityId() in place of generateEntityId(); requireFields() at a create
+ * 12/28/2026 mir0n  v2.0.7 -- the create takes the name from the caller when the dictionary lets the caller write
+ *                   it; else the name is made from the kind and the id, as before
  */
 
 package pro.mir0n.esquire.enyMan.service.impl;
@@ -134,11 +136,8 @@ public class BizService extends AEnyManService {
         if (path == null) {
             throw new ResourceNotFoundException("createBiz", "parentId", parentId);
         }
-        long   newId  = EntityIdGenerator.newEntityId();
-        String prefix = EsqObjectKindStorage.getInstance().get(kind).getName().substring(0, 1).toUpperCase();
-        String name   = prefix + newId;
+        long newId = EntityIdGenerator.newEntityId();
 
-        fields.put(EsqConstants.TEXT_NAME, name);
         fields.put(EsqConstants.TEXT_PATH, path);
 
         EsqEntityDictionary dict = EsqEntityDictionaryStorage.getInstance().get(kind);
@@ -156,8 +155,14 @@ public class BizService extends AEnyManService {
             }
         }
 
+        //xxx: applyFields() takes a name only when the dictionary lets the caller write it; else the name is made here
+        if (entity.getName() == null) {
+            String prefix = EsqObjectKindStorage.getInstance().get(kind).getName().substring(0, 1).toUpperCase();
+            entity.setName(prefix + newId);
+        }
+        fields.put(EsqConstants.TEXT_NAME, entity.getName());
+
         entity.setId(String.valueOf(newId));
-        entity.setName(name);
         entity.setParentId(parentId);
 
         pathRepository.insertBizPath(newId, kind, path);

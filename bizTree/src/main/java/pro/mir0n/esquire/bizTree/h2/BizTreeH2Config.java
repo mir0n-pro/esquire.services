@@ -25,6 +25,7 @@
  * 12/13/2026 mir0n  v2.0.5 -- reads biztree.cache.sql.repo.move-biz-link in place of move-acct-link
  * 12/27/2026 mir0n  v2.0.7 -- reads biztree.cache.sql.repo.drop-usr-links, move-usr-links and move-links-of into the
  *                   SQL set
+ * 12/28/2026 mir0n  v2.0.7 -- reads biztree.cache.sql.repo.insert-link into the SQL set
  */
 package pro.mir0n.esquire.bizTree.h2;
 
@@ -101,6 +102,7 @@ public class BizTreeH2Config {
                         env.getRequiredProperty("biztree.cache.sql.repo.drop-usr-links"),
                         env.getRequiredProperty("biztree.cache.sql.repo.move-usr-links"),
                         env.getRequiredProperty("biztree.cache.sql.repo.move-links-of"),
+                        env.getRequiredProperty("biztree.cache.sql.repo.insert-link"),
                         env.getRequiredProperty("biztree.cache.sql.repo.find-folder-pks"),
                         env.getRequiredProperty("biztree.cache.sql.repo.find-subtree"),
                         env.getRequiredProperty("biztree.cache.sql.repo.clear-all"),

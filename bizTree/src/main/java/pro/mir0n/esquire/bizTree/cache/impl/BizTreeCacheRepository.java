@@ -40,6 +40,8 @@
  * 12/27/2026 mir0n  v2.0.7 -- moveUsrNode(): the shortcuts to the user under the entities of an organization the user
  *                   has left are deleted, the others take the new entity path; moveBizNode(): an entity right under
  *                   an organization moves with it, and the shortcuts under an entity follow it
+ * 12/28/2026 mir0n  v2.0.7 -- insertLinkNode(): the shortcut is a copy of the node of its entity under another
+ *                   parent, not added twice
  */
 package pro.mir0n.esquire.bizTree.cache.impl;
 
@@ -54,6 +56,7 @@ import pro.mir0n.esquire.backend.dto.EsqObjectKind;
 import pro.mir0n.esquire.backend.jpa.EsqTreeNodeJpa;
 import pro.mir0n.esquire.backend.storage.EsqObjectKindStorage;
 import pro.mir0n.esquire.bizTree.BizTreeConstants;
+import pro.mir0n.esquire.common.EsqConstants;
 import pro.mir0n.esquire.bizTree.cache.BizTreeFolders;
 import pro.mir0n.esquire.bizTree.cache.CacheSqlSet;
 import pro.mir0n.esquire.bizTree.cache.CancelableStatement;
@@ -271,6 +274,16 @@ public class BizTreeCacheRepository implements IBizTreeCacheRepository {
             }
         }
         return ret;
+    }
+
+    @Override
+    public void insertLinkNode(String parentPk, String entityPk, int linkKind) {
+        int ret = cache.update(sql.insertLink(), linkKind, entityPk, parentPk);
+        if (ret == 0 && findPath(parentPk + EsqConstants.SHORTCUT_SEPARATOR + entityPk) == null) {
+            log.error("BizTreeCacheRepository: insertLinkNode: parent or entity not found in cache, parentPk={}, entityPk={}", parentPk, entityPk);
+            devLog.error("BizTreeCacheRepository: insertLinkNode: parent or entity not found in cache, parentPk={}, entityPk={}", parentPk, entityPk);
+        }
+        devLog.debug("BizTreeCacheRepository: insertLinkNode parentPk={} entityPk={} linkKind={} rows={}", parentPk, entityPk, linkKind, ret);
     }
 
     @Override

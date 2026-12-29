@@ -208,6 +208,37 @@ class BizNodeInOrgFolderTest {
     }
 
     @Test
+    @DisplayName("one shortcut: a copy of the user's node under the entity, added once, and dropped alone")
+    void oneShortcut_addedAndDropped() {
+        repository.insertUsrNode(41, USR, "U41", "about", 5, "1.5.41.", 1);
+        repository.stampEntityChangeNo(41, 7L);
+        repository.stampPathChangeNo(41, 3L);
+        repository.insertBizNode(100, ASSET, "A100", null, 5, "1.5.", 0);
+        repository.insertBizNode(101, ASSET, "A101", null, 5, "1.5.", 0);
+
+        repository.insertLinkNode("100", "41", USR + 1);
+        repository.insertLinkNode("100", "41", USR + 1);
+        repository.insertLinkNode("101", "41", USR + 1);
+        repository.insertLinkNode("100", "999", USR + 1);
+        repository.insertLinkNode("999", "41", USR + 1);
+
+        assertThat(countRows(41)).isEqualTo(3);
+        assertNode("100~41", "100", "1.5.5~16.100.100~41.", "1.5.41.", 4);
+        Map<String, Object> row = cache.queryForMap("SELECT * FROM ESQ_TREE WHERE TREE_PK = '100~41'");
+        assertThat(row.get("TREE_ET_PK")).isEqualTo(USR + 1);
+        assertThat(row.get("TREE_NAME")).isEqualTo("U41");
+        assertThat(row.get("TREE_DESC")).isEqualTo("about");
+        assertThat(row.get("TREE_TREE_PK_LINK")).isEqualTo("41");
+        assertThat(row.get("TREE_STATUS")).isEqualTo(1);
+        assertThat(row.get("TREE_ENTITY_CHANGE_NO")).isEqualTo(7L);
+        assertThat(row.get("TREE_PATH_CHANGE_NO")).isEqualTo(3L);
+
+        repository.deleteNodes("100~41");
+        assertThat(cache.queryForList("SELECT TREE_PK FROM ESQ_TREE WHERE TREE_ENTITY_PK = 41", String.class))
+                .containsExactlyInAnyOrder("41", "101~41");
+    }
+
+    @Test
     @DisplayName("a user leaves the org of an entity: that shortcut goes, a shortcut under the new org stays")
     void shortcutGoes_whenTheUserLeavesTheOrg() {
         repository.insertUsrNode(41, USR, "U41", null, 5, "1.5.41.", 0);

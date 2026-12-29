@@ -20,6 +20,7 @@ import java.util.Map;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 class MessageHandlerHubBizTest {
 
@@ -78,6 +79,25 @@ class MessageHandlerHubBizTest {
         verify(repo).updateNode(100L, "L", "d", 7);
         verify(repo).moveBizNode(100L, KIND, "1.2.10.");
         verify(repo).deleteNodes("100");
+    }
+
+    @Test
+    @DisplayName("one shortcut, on the mock too: create adds it, delete drops it, and the entity's change numbers are not touched")
+    void shortcut_isHandled() {
+        EsqObjectKind link = new EsqObjectKind();
+        link.setId(35);
+        link.setUsr(true);
+        EsqObjectKindStorage.getInstance().init(link);
+        BizLogic.getInstance().start(new EsqBizMock());
+
+        MessageHandlerHub hub = new MessageHandlerHub(repo);
+        hub.dispatch(BusConstants.EVENT_CREATE, "100~10", 35, BODY, 5L);
+        hub.dispatch(BusConstants.EVENT_DELETE, "100~10", 35, BODY, 5L);
+        hub.dispatch(BusConstants.EVENT_UPDATE, "100~10", 35, BODY, 5L);
+
+        verify(repo).insertLinkNode("100", "10", 35);
+        verify(repo).deleteNodes("100~10");
+        verifyNoMoreInteractions(repo);
     }
 
     @Test

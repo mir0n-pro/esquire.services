@@ -1,5 +1,9 @@
 Esquire Common microservice classes
 
+12/28/2026 mir0n  v2.0.7 -- T5: a shortcut is added and deleted by an event
+EsqConstants
+  - v2.0.7 -- SHORTCUT_SEPARATOR (~): the id of a shortcut is <parent id>~<entity id>
+
 12/13/2026 mir0n  v2.0.5 -- T8: the domain behind one biz interface, the folder by kind
 EsqConstants
   - v2.0.5 -- FAMILY_BIZ (biz) added

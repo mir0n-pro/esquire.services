@@ -115,6 +115,18 @@
         </query>
     </named-native-query>
 
+    <named-native-query name="EsqOrgJpa.countUsers">
+        <query>
+ SELECT COUNT(*) FROM esq_user WHERE usr_org_pk = CAST(:id AS bigint)
+        </query>
+    </named-native-query>
+
+    <named-native-query name="EsqOrgJpa.countOrgs">
+        <query>
+ SELECT COUNT(*) FROM esq_org WHERE org_org_pk = CAST(:id AS bigint)
+        </query>
+    </named-native-query>
+
     <named-native-query name="EsqOrgJpa.deleteOrg">
         <query>
  DELETE FROM esq_org WHERE org_pk = CAST(:id AS bigint)

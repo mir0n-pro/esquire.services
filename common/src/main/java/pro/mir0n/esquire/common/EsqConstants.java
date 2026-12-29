@@ -36,6 +36,7 @@
  * 12/10/2026 mir0n  v2.0.5 -- FAMILY_ORG and FAMILY_USR added; BIZ_OP_ACCT, BIZ_OP_CMD, BIZ_OP_CMD_SAVE and
  *                   BIZ_OP_CMD_DEL moved to pacMan.lib (PacManConstants)
  * 12/13/2026 mir0n  v2.0.5 -- FAMILY_BIZ (biz) added
+ * 12/28/2026 mir0n  v2.0.7 -- SHORTCUT_SEPARATOR (~): the id of a shortcut is <parent id>~<entity id>
  */
 package pro.mir0n.esquire.common;
 
@@ -128,6 +129,9 @@ public class EsqConstants {
     public static final String BIZ_KEY_INNER_MS   = "innerMs";
 
     // --- Text JSON field names (entity state snapshot fields) ---
+    //xxx: the id of a shortcut in the tree is <parent id>~<entity id>, on the entity broadcast too
+    public static final String SHORTCUT_SEPARATOR = "~";
+
     public static final String TEXT_ID        = "id";
     public static final String TEXT_KIND      = "kind";
     public static final String TEXT_PARENT_ID = "parentId";

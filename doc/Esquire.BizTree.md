@@ -566,6 +566,10 @@ The order is `ORDER BY ep_et_pk, ep_path` (`EsqOrgJpa.listMovedPaths`):
   entity path. If not, the shortcut is deleted. The ID of the organization is compared, not the path of the group: the users'
   events come before the group's, so the group can still have its old path at that moment.
 
+**A shortcut has events of its own.** The ID in the event is the ID of the node, `<parentPk>~<entityPk>`, and the kind is the
+shortcut's. A create copies the name, the status, and the entity path from the node of the entity. A second create changes
+nothing. A delete removes that one node, and the entity stays.
+
 The database does the same. enyMan calls the biz module after a move, `IEsqBiz.moved(newPath)`, in the same transaction, and
 the module deletes its rows that the move made wrong. So a load from the database gives the same tree as the events.
 

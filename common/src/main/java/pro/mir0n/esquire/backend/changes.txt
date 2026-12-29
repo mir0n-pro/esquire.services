@@ -1,5 +1,10 @@
 Esquire Backend common microservice classes
 
+12/28/2026 mir0n  v2.0.7 -- T5: a biz module can refuse the delete of an organization or a user
+biz.IEsqBiz
+  - v2.0.7 -- deleteRestriction(kind, id): the reason why an organization or a user cannot be deleted because of the
+    rows of the module; null by default
+
 12/28/2026 mir0n  v2.0.7 -- T4: a shortcut and a move, for the biz module of a domain
 biz.IEsqBiz
   - v2.0.7 -- moved(newPath): called by enyMan in the transaction of a move, after the paths are written; nothing by

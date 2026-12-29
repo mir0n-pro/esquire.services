@@ -386,6 +386,7 @@ unique and a composite where it is not:
 | `esq_org_log` | `(orgl_pk, orgl_change_no)` |
 | `esq_user_log` | `(usrl_pk, usrl_change_no)` |
 | `esq_account_log` | `(accl_pk, accl_change_no)` |
+| `esq_user_group_log` | `(usgl_pk, usgl_change_no)` |
 | `esq_auth_log` | `(aul_usr_pk, aul_change_no)` |
 | `esq_address_log` | `(adl_pk, adl_change_no)` |
 | `esq_person_log` | `(pel_usr_pk, pel_kind, pel_change_no)` |
@@ -399,6 +400,7 @@ sub-kind is in `kind`). **`kind` selects the table, `sub_id` selects the row wit
 | Asset | kind | entity_id | sub_id | `*_log` |
 |---|---|---|---|---|
 | org / usr / acct | (existing kind) | own id | null | esq_org_log / esq_user_log / esq_account_log |
+| user group | (existing kind) | own id | null | esq_user_group_log |
 | person | person sub-kind (992/994/996…) | usr_pk | null | esq_person_log |
 | address | ADDRESS | usr_pk | ad_pk | esq_address_log |
 | custom param (user) | **USR_PARAM** (new) | usr_pk | par_name | esq_usr_par_log |
@@ -472,8 +474,8 @@ declaration of `sqlGroup()` (the classpath SQL group) + `kinds()` (the kind->sta
 engine does everything else (builds the pool, the `RodEventDbWriter`, and the kind registry). The audit
 director (`AuditKeepDirector`) declares the SQL group `"audit"` + the audit kinds, so the engine writes the
 `*_log`. A service that writes its own audit names the director in its `application.yml`. enyMan, keySmith, and mesnie
-name `AuditKeepDirector`. pacMan and paacMan name `PacKeepDirector` from `pacMan.lib`, which declares the account's kinds
-only, so these two do not need `esquire-audit`. auKeep **carries all `tp-*` modules** and drains whichever bus the ref names (`audit-c` ActiveMQ,
+name `AuditKeepDirector`. pacMan, paacMan, and pacPack name `PacKeepDirector` from `pacMan.lib`, which declares the kinds of the
+account and of the user group only, so these three do not need `esquire-audit`. auKeep **carries all `tp-*` modules** and drains whichever bus the ref names (`audit-c` ActiveMQ,
 `audit-ck` Kafka); the producer-only buses (`audit-d` / `audit-dk`) have **no auKeep** at all. **Adding a
 sink** (replication, doc-DB) is config-selected — drop in a new `IKeepDirector`.
 
@@ -483,9 +485,9 @@ The `*_log` INSERT/MERGE statements are **not in code**. They live in a spec fol
 SQL group: `META-INF/audit/{postgres,oracle}.xml` (CDATA, keyed by sql-key);
 `KeepSqlStore` (in `herald-datakeep`) is a **generic, dialect-keyed loader** (no SQL of its own, no audit
 knowledge). The SQL ships in two libraries, under the same file names. `esquire-audit` has the statements for
-Esquire's own tables. The domain's library has the statements for the domain's tables: `pacMan.lib` has one,
-`account`. The loader reads every file of the group on the classpath as one set. auKeep, enyMan, and mesnie carry both
-libraries. pacMan and paacMan carry `pacMan.lib` only, and keySmith carries `esquire-audit` only.
+Esquire's own tables. The domain's library has the statements for the domain's tables: `pacMan.lib` has two,
+`account` and `userGroup`. The loader reads every file of the group on the classpath as one set. auKeep, enyMan, and mesnie carry both
+libraries. pacMan, paacMan, and pacPack carry `pacMan.lib` only, and keySmith carries `esquire-audit` only.
 
 The statements are read when the keep is created, and a key may be in one file only. If two files have the same key,
 the service that writes the audit does not start, and the error names both files. The price is that one wrong line in

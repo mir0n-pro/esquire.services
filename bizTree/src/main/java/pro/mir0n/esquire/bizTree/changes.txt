@@ -1,5 +1,25 @@
 Esquire BizTree Microservice
 
+12/28/2026 mir0n  v2.0.7 -- T5: a shortcut is added and deleted by an event
+access.MessageHandlerHub
+  - v2.0.7 -- a create or a delete with the id of a shortcut goes to CreateLinkHandler or DeleteEntityHandler,
+    whatever the family of its kind
+cache.BizTreeCacheSql
+  - v2.0.7 -- insertLink added to the repo SQL record
+cache.CacheSqlSet
+  - v2.0.7 -- forSet carries insertLink through the per-table substitution
+cache.IBizTreeCacheRepository
+  - v2.0.7 -- insertLinkNode(parentPk, entityPk, linkKind): inserts one shortcut to an entity
+cache.impl.BizTreeCacheRepository
+  - v2.0.7 -- insertLinkNode(): the shortcut is a copy of the node of its entity under another parent, not added
+    twice
+h2.BizTreeH2Config
+  - v2.0.7 -- reads biztree.cache.sql.repo.insert-link into the SQL set
+messaging.handler.CreateLinkHandler  (new)
+  - v2.0.7 -- created: adds one shortcut to the tree, from the event with the id <parent id>~<entity id>
+resources/META-INF/h2-cache-sql.properties
+  - v2.0.7 -- insert-link added
+
 12/28/2026 mir0n  v2.0.7 -- T4: an entity under an organization, and shortcuts to users
 cache.BizTreeCacheLoader
   - v2.0.7 -- buildBizRows(): a shortcut of the biz module is a node parent~id with the link kind; an entity of an

@@ -15,6 +15,7 @@
  * 04/02/2026 mir0n  lockEntityPathRoot, listMovedPaths added for move broadcast
  * 06/05/2026 mir0n  x-Rod param audit: listOrgPar re-SELECT (EsqParRow) added (feeds ORG_PAR events)
  * 08/11/2026 mir0n  v1.2.12 -- updateOrg, moveOrgParent and the org path statements take a changeNo @Param
+ * 12/28/2026 mir0n  v2.0.7 -- countUsers and countOrgs added
  */
 
 package pro.mir0n.esquire.enyMan.jpa;
@@ -97,6 +98,12 @@ public interface EsqOrgRepository extends JpaRepository<EsqOrgJpa, String> {
         @Param("correlationId") String correlationId,
         @Param("requestId") String requestId
     );
+
+    @NativeQuery
+    long countUsers(@Param("id") String id);
+
+    @NativeQuery
+    long countOrgs(@Param("id") String id);
 
     @Modifying(clearAutomatically = true, flushAutomatically = false)
     @Transactional

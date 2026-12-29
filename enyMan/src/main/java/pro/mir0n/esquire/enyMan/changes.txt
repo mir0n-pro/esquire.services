@@ -1,5 +1,23 @@
 Esquire enyMan Microservice
 
+12/28/2026 mir0n  v2.0.7 -- T5: a refused delete says why; the name of a new entity of the domain
+jpa.EsqOrgRepository
+  - v2.0.7 -- countUsers and countOrgs added
+messaging.EntityBusAdapter
+  - v2.0.7 -- the create of a shortcut is not reconciled with a move
+service.impl.BizService
+  - v2.0.7 -- the create takes the name from the caller when the dictionary lets the caller write it; else the name
+    is made from the kind and the id, as before
+service.impl.OrgService
+  - v2.0.7 -- the delete is refused with a reason (409) when the organization still has users or organizations, or
+    when IEsqBiz.deleteRestriction() gives one
+service.impl.UsrService
+  - v2.0.7 -- the delete is refused with a reason (409) when IEsqBiz.deleteRestriction() gives one
+resources/META-INF/postgres-entity.xml
+  - v2.0.7 -- EsqOrgJpa.countUsers and EsqOrgJpa.countOrgs added
+resources/META-INF/oracle-entity.xml
+  - v2.0.7 -- EsqOrgJpa.countUsers and EsqOrgJpa.countOrgs added
+
 12/28/2026 mir0n  v2.0.7 -- T4: the biz module is told about a move
 service.impl.OrgService
   - v2.0.7 -- moveOrg(): calls IEsqBiz.moved() with the new path

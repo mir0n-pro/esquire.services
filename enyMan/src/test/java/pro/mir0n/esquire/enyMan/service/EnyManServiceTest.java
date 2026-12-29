@@ -376,6 +376,17 @@ class EnyManServiceTest {
         ).isInstanceOf(PermissionDeniedException.class);
     }
 
+    @Test
+    @DisplayName("esquireCommandDelete: the kind of a shortcut to a user is refused, and the user stays")
+    void esquireCommandDelete_shortcutKind_isRefused() {
+        ctx("1.");
+        for (int kind : new int[]{33, 35, 37}) {
+            assertThatThrownBy(() -> service.esquireCommandDelete(kind, "100", "delete"))
+                .isInstanceOfAny(PermissionDeniedException.class, ResourceNotFoundException.class);
+        }
+        verify(usrRepo, never()).deleteUsr(any());
+    }
+
     // ---- esquireCommandDelete: usr kind, null roles -> PermissionDeniedException ----
 
     @Test
@@ -474,6 +485,68 @@ class EnyManServiceTest {
         assertThatThrownBy(() ->
             service.esquireCommandDelete(32, "100", "delete")
         ).isInstanceOf(DeleteRestrictedException.class);
+    }
+
+    // ---- esquireCommandDelete: org the biz module holds -> DeleteRestrictedException ----
+
+    @Test
+    @DisplayName("esquireCommandDelete: an org the biz module still needs is refused with its reason, and nothing is deleted")
+    void esquireCommandDelete_orgHeldByBiz_throwsDeleteRestrictedException() {
+        ctx("1.");
+        EsqOrgJpa org = new EsqOrgJpa();
+        org.setId("100");
+        org.setKind(20);
+        when(transactionTemplate.execute(any())).thenAnswer(inv ->
+            inv.<org.springframework.transaction.support.TransactionCallback<?>>getArgument(0).doInTransaction(null));
+        when(orgRepo.detailOrgForUpdate("100", "1.")).thenReturn(org);
+        when(biz.deleteRestriction(20, "100")).thenReturn("it still has a thing");
+
+        assertThatThrownBy(() -> service.esquireCommandDelete(20, "100", "delete"))
+            .isInstanceOf(DeleteRestrictedException.class)
+            .hasMessage("Cannot delete organization: it still has a thing");
+        verify(orgRepo, never()).deleteOrg(any());
+        verifyNoInteractions(broadcastPublisher);
+    }
+
+    @Test
+    @DisplayName("esquireCommandDelete: an org with users, or with orgs under it, is refused with the reason")
+    void esquireCommandDelete_orgNotEmpty_throwsDeleteRestrictedException() {
+        ctx("1.");
+        EsqOrgJpa org = new EsqOrgJpa();
+        org.setId("100");
+        org.setKind(20);
+        when(transactionTemplate.execute(any())).thenAnswer(inv ->
+            inv.<org.springframework.transaction.support.TransactionCallback<?>>getArgument(0).doInTransaction(null));
+        when(orgRepo.detailOrgForUpdate("100", "1.")).thenReturn(org);
+
+        when(orgRepo.countOrgs("100")).thenReturn(1L);
+        assertThatThrownBy(() -> service.esquireCommandDelete(20, "100", "delete"))
+            .isInstanceOf(DeleteRestrictedException.class)
+            .hasMessage("Cannot delete organization: it still has organizations");
+        when(orgRepo.countUsers("100")).thenReturn(2L);
+        assertThatThrownBy(() -> service.esquireCommandDelete(20, "100", "delete"))
+            .isInstanceOf(DeleteRestrictedException.class)
+            .hasMessage("Cannot delete organization: it still has users");
+        verify(orgRepo, never()).deleteOrg(any());
+    }
+
+    @Test
+    @DisplayName("esquireCommandDelete: a user the biz module still needs is refused with its reason, and nothing is deleted")
+    void esquireCommandDelete_usrHeldByBiz_throwsDeleteRestrictedException() {
+        ctx("1.");
+        EsqUsrJpa usr = new EsqUsrJpa();
+        usr.setId("100");
+        usr.setKind(32);
+        when(transactionTemplate.execute(any())).thenAnswer(inv ->
+            inv.<org.springframework.transaction.support.TransactionCallback<?>>getArgument(0).doInTransaction(null));
+        when(usrRepo.detailUsrForUpdate("100", "1.")).thenReturn(usr);
+        when(biz.deleteRestriction(32, "100")).thenReturn("the user still has things");
+
+        assertThatThrownBy(() -> service.esquireCommandDelete(32, "100", "delete"))
+            .isInstanceOf(DeleteRestrictedException.class)
+            .hasMessage("Cannot delete user: the user still has things");
+        verify(usrRepo, never()).deletePersonAddresses(any());
+        verify(usrRepo, never()).deleteUsr(any());
     }
 
     // ---- esquireCommandNew: org -- insertOrgPath called before insertOrg ----

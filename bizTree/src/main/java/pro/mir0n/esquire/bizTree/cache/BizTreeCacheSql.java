@@ -16,6 +16,7 @@
  * 08/26/2026 mir0n  findPathScoped added to the repo SQL record
  * 12/13/2026 mir0n  v2.0.5 -- moveAcctLink renamed to moveBizLink
  * 12/27/2026 mir0n  v2.0.7 -- dropUsrLinks, moveUsrLinks and moveLinksOf added to the repo SQL record
+ * 12/28/2026 mir0n  v2.0.7 -- insertLink added to the repo SQL record
  */
 package pro.mir0n.esquire.bizTree.cache;
 
@@ -47,6 +48,7 @@ public class BizTreeCacheSql {
             String dropUsrLinks,
             String moveUsrLinks,
             String moveLinksOf,
+            String insertLink,
             String findFolderPks,
             String findSubtree,
             String clearAll,

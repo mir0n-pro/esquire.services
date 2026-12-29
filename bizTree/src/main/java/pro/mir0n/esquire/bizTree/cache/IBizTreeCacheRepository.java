@@ -27,6 +27,7 @@
  * 12/13/2026 mir0n  v2.0.5 -- insertAcctNode() renamed to insertBizNode(); moveAcctNode(acctPk, path) replaced by
  *                   moveBizNode(bizPk, kind, path)
  * 12/23/2026 mir0n  v2.0.6 -- insertBizNode(): the parameter usrPk renamed to parentPk, a user or an org
+ * 12/28/2026 mir0n  v2.0.7 -- insertLinkNode(parentPk, entityPk, linkKind): inserts one shortcut to an entity
  */
 package pro.mir0n.esquire.bizTree.cache;
 
@@ -139,11 +140,21 @@ public interface IBizTreeCacheRepository {
     void insertBizNode(long bizPk, int etPk, String name, String desc, long parentPk, String entityPath, int statusCode);
 
     /**
+     * Inserts one shortcut to an entity under another node. Its name, description, status, entity path and change
+     * numbers are those of the entity's own node. Nothing happens when the shortcut is there already.
+     *   Shortcut node: tree_pk = parentPk+"~"+entityPk, parent = parentPk, etPk = linkKind, linkPk = entityPk
+     *
+     * @param linkKind the kind of the shortcut, not of the entity
+     */
+    void insertLinkNode(String parentPk, String entityPk, int linkKind);
+
+    /**
      * Removes all cache nodes associated with the given entity id string.
      * Uses a single WHERE clause: id IN (tree_pk, tree_tree_pk_link, tree_tree_pk_parent).
      *   USR:  matches the user node by tree_pk.
      *   BIZ:  matches the main node by tree_pk and the shortcut node by tree_tree_pk_link.
      *   ORG:  matches the org node by tree_pk and all folder nodes by tree_tree_pk_parent.
+     *   One shortcut: its own id, parentPk+"~"+entityPk, matches that node by tree_pk and nothing else.
      */
     void deleteNodes(String entityId);
 

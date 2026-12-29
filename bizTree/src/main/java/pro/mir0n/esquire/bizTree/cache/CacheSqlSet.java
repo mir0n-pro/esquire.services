@@ -18,6 +18,7 @@
  * 12/13/2026 mir0n  v2.0.5 -- moveAcctLink renamed to moveBizLink
  * 12/27/2026 mir0n  v2.0.7 -- forSet carries dropUsrLinks, moveUsrLinks and moveLinksOf through the per-table
  *                   substitution
+ * 12/28/2026 mir0n  v2.0.7 -- forSet carries insertLink through the per-table substitution
  */
 package pro.mir0n.esquire.bizTree.cache;
 
@@ -52,6 +53,7 @@ public record CacheSqlSet(
         String dropUsrLinks,
         String moveUsrLinks,
         String moveLinksOf,
+        String insertLink,
         String findFolderPks,
         String clearAll,
         String checksum,
@@ -92,6 +94,7 @@ public record CacheSqlSet(
                 sub(t.repo.dropUsrLinks(),  table),
                 sub(t.repo.moveUsrLinks(),  table),
                 sub(t.repo.moveLinksOf(),   table),
+                sub(t.repo.insertLink(),    table),
                 sub(t.repo.findFolderPks(),  table),
                 sub(t.repo.clearAll(),       table),
                 sub(t.repo.checksum(),       table),

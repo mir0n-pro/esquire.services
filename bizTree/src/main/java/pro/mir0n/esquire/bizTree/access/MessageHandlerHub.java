@@ -30,6 +30,8 @@
  *                   FAMILY_USR, PacKinds.ACCT; the dispatch reads EsqObjectKind.getFamily()
  * 12/13/2026 mir0n  v2.0.5 -- the biz handlers are registered for each declared family the biz module owns, in
  *                   place of PacKinds.ACCT
+ * 12/28/2026 mir0n  v2.0.7 -- a create or a delete with the id of a shortcut goes to CreateLinkHandler or
+ *                   DeleteEntityHandler, whatever the family of its kind
  */
 package pro.mir0n.esquire.bizTree.access;
 
@@ -46,6 +48,7 @@ import pro.mir0n.esquire.common.EsqConstants;
 import pro.mir0n.esquire.bizTree.cache.IBizTreeCacheRepository;
 import pro.mir0n.esquire.bizTree.messaging.IBizTreeEventHandler;
 import pro.mir0n.esquire.bizTree.messaging.handler.CreateBizHandler;
+import pro.mir0n.esquire.bizTree.messaging.handler.CreateLinkHandler;
 import pro.mir0n.esquire.bizTree.messaging.handler.CreateOrgHandler;
 import pro.mir0n.esquire.bizTree.messaging.handler.CreateUsrHandler;
 import pro.mir0n.esquire.bizTree.messaging.handler.DeleteEntityHandler;
@@ -74,7 +77,10 @@ public final class MessageHandlerHub {
 
     private static final Logger devLog = LoggerFactory.getLogger("develop." + MessageHandlerHub.class.getName());
 
-    /** Map key: event type + the kind's family (org, usr or a biz family). */
+    //xxx: not a family of the kinds file: the shortcut kinds are in the family of their entity
+    private static final String SHORTCUT = "shortcut";
+
+    /** Map key: event type + the kind's family (org, usr or a biz family), or SHORTCUT. */
     private record HandlerKey(String eventType, String family) {}
 
     private final Map<HandlerKey, IBizTreeEventHandler> handlers;
@@ -95,6 +101,8 @@ public final class MessageHandlerHub {
         m.put(new HandlerKey(BusConstants.EVENT_DELETE,      EsqConstants.FAMILY_USR), deleteHandler);
         m.put(new HandlerKey(BusConstants.EVENT_UPDATE_PATH, EsqConstants.FAMILY_ORG), new MoveOrgHandler(cacheRepository));
         m.put(new HandlerKey(BusConstants.EVENT_UPDATE_PATH, EsqConstants.FAMILY_USR), new MoveUsrHandler(cacheRepository));
+        m.put(new HandlerKey(BusConstants.EVENT_CREATE,      SHORTCUT), new CreateLinkHandler(cacheRepository));
+        m.put(new HandlerKey(BusConstants.EVENT_DELETE,      SHORTCUT), deleteHandler);
         IEsqBiz biz = BizLogic.getInstance().getBiz();
         for (String family : EsqObjectKind.getDeclaredBizFamilies()) {
             if (biz.ownsFamily(family)) {
@@ -131,6 +139,9 @@ public final class MessageHandlerHub {
         try {
             EsqObjectKind eek = EsqObjectKindStorage.getInstance().get(entityKind);
             String family = eek.getFamily();
+            if (entityId != null && entityId.contains(EsqConstants.SHORTCUT_SEPARATOR)) {
+                family = SHORTCUT;
+            }
 
             IBizTreeEventHandler handler = handlers.get(new HandlerKey(eventType, family));
             if (handler == null) {
