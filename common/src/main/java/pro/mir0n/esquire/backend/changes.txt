@@ -1,5 +1,13 @@
 Esquire Backend common microservice classes
 
+12/29/2026 mir0n  v2.0.7 -- T5: several servers on the biz slot
+messaging.BusServerAdapter
+  - v2.0.7 -- a constructor with the entity kinds: the server takes only the requests of these kinds from its slot; an
+    empty list is refused
+messaging.biz.ABizRequestHandler  (new)
+  - v2.0.7 -- created: serves one request of the biz bus; the general part of paacMan's BizRequestHandler. A service
+    implements _execute()
+
 12/28/2026 mir0n  v2.0.7 -- T5: a biz module can refuse the delete of an organization or a user
 biz.IEsqBiz
   - v2.0.7 -- deleteRestriction(kind, id): the reason why an organization or a user cannot be deleted because of the

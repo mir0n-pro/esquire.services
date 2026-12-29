@@ -71,7 +71,7 @@
         <!-- the two products this line now sits on. Armoury is the base (utils + pro.mir0n.o11y) and
              the generic test harness; Herald is the messaging bus, its transport providers and the keep. -->
         <armoury.version>2.0.1</armoury.version>
-        <herald.version>2.0.2</herald.version>
+        <herald.version>2.0.3</herald.version>
         <!-- war version -->
         <!-- war.version>${esquire.version}</war.version -->
 

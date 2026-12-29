@@ -33,11 +33,14 @@ Kinesis.
 | **Entity Broadcast** | broadcast (many-to-many) | topic `esquire.entity.broadcast` | enyMan, pacMan / paacMan, pacPack | bizTree, and the other copies of enyMan |
 | **Claim Broadcast** | broadcast | topic `esquire.claims.broadcast` | keySmith, enyMan | every copy of the gateway and of blinkyPostern |
 | **IAM Request/Response** | request / response | queues `esquire.kc.request` + `esquire.kc.response` | keySmith (client) → kcMaster (server) → back | — |
-| **Request/Response** | request / response | queues `esquire.rr.request` + `esquire.rr.response`, slots `biz` and `claims` | the gateway and blinkyPostern (client) -> paacMan (`biz`) or keySmith (`claims`) (server) -> back | -- |
+| **Request/Response** | request / response | queues `esquire.rr.request` + `esquire.rr.response`, slots `biz` and `claims` | the gateway and blinkyPostern (client) -> paacMan or pacPack (`biz`), keySmith (`claims`) (server) -> back | -- |
 | **Audit** | broadcast / stream | `esquire.rod.audit` (queue / topic / stream, per sink) | enyMan, pacMan / paacMan, pacPack, keySmith | auKeep (bus sinks only) |
 
 paacMan runs pacMan's code and takes the account commands from the request/response bus (slot `biz`) instead of HTTP. A deployment runs
 one of the two; which one the gateway calls is the setting `GW_BIZ_SERVICE`.
+
+pacPack, the service of the user groups, works over HTTP by default. It can take its commands from the same slot `biz` too:
+see [below](#two-servers-on-the-slot).
 
 ---
 
@@ -144,6 +147,19 @@ its error mapping are its own. The wire format is in
 
 blinkyPostern sends the money commands of its sockets on the same slot (see
 [Esquire.WebSocket.md](Esquire.WebSocket.md)).
+
+#### Two servers on the slot
+
+paacMan and pacPack can be servers of the slot `biz` at the same time. Each one connects with the entity kinds it processes,
+and the broker gives it only the commands of these kinds: the accounts go to paacMan, the user groups to pacPack. The
+gateway does not choose between them. pacPack answers `esq-cmd`, `esq-cmd-save`, `esq-cmd-del` and `esq-ugrp` (add a user to
+a group, or remove one).
+
+pacPack's server is off by default, and the gateway sends the group commands over HTTP. The two settings that turn the bus
+on are in [services.configuring.md](services.configuring.md#pacpack).
+
+The kinds of two servers must not overlap, and nothing checks it: a command would then go to either of them. A command of a
+kind that no server takes is not answered, and the client gets a 504.
 
 ### Slot `claims`: the claims lookup
 
@@ -264,9 +280,12 @@ reads DOWN -- so the signal works the SAME on every transport, not just where th
 callback (that callback stays as a fast diagnostic; the in-process keep instead reports its datasource). The
 keep-alive runs from one shared timer per service. The indicator sits in the **readiness** group, so a broker
 outage takes the pod out of rotation -- but it is **not** in liveness, so a blip never restarts the pod. auKeep
-additionally reports its keep `*_log` database (the apply side). A request/response server sends no keep-alive
-of its own, so paacMan's `biz` leg reads UP only once a client, the gateway, is running: a deployment starts
-paacMan, then the gateway, and only then waits for paacMan to be ready. Wiring: [Herald.MessagingBus.md](https://github.com/mir0n-pro/herald/blob/main/doc/Herald.MessagingBus.md)
+additionally reports its keep `*_log` database (the apply side).
+
+A request/response server sends no keep-alive of its own: it answers the TestRequests of the clients. On the slot `biz` the
+servers have the keep-alive off (`alive: false`). They share the TestRequests, so a server that gets none for a while would
+read DOWN although nothing is wrong with it. Such a leg reads UNKNOWN or UP while the connection to the broker is there, and
+DOWN when it is lost. The gateway keeps the keep-alive on. Wiring: [Herald.MessagingBus.md](https://github.com/mir0n-pro/herald/blob/main/doc/Herald.MessagingBus.md)
 (Health) + [services.configuring.md](services.configuring.md) (Health checks).
 
 ---

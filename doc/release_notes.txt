@@ -1,6 +1,14 @@
 Esquire Frameworks(tm) 2.0
 Esquire services
 
+v2.0.7-2612.2914  v2.0.7 -- T5: several servers on the biz slot
+    :Feature:     several services can share the slot biz of the request/response bus, each with its own entity kinds
+    :Feature:     the common part of a service that takes its requests from the bus is in the common library
+    :Config:      the keep-alive is on for the entity bus
+    :Doc:         Esquire.Messaging.md,
+                  services.configuring.md
+    Components:   common
+
 v2.0.7-2612.2822  v2.0.7 -- T5: shortcuts that change while the services run
     :Feature:     a shortcut to an entity is added to the tree and deleted from it by an event
     :Feature:     a biz module can refuse the delete of an organization or a user, with a reason

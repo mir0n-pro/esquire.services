@@ -15,6 +15,9 @@ herald:
       slots:
         - slot-id: entity
           x-rod:
+            # keep-alive ON: an idle sender sends a HeartBeat every 10 s. It opens its connection before the first
+            # entity event, so a service that only sends has no slow first message.
+            alive: true
             receiver-pool:
               size: 4
               mode: platform

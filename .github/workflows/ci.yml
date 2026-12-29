@@ -24,12 +24,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Set up JDK 24 (Corretto) + Maven cache
+      #xxx: no Maven cache here. Herald can publish the same version again within a sprint, and a cache would keep
+      # the older jar
+      - name: Set up JDK 24 (Corretto)
         uses: actions/setup-java@v5
         with:
           distribution: corretto
           java-version: "24"
-          cache: maven
 
       # Armoury and Herald come from their GitHub Packages registries. Reading another repository's
       # package uses the repository secret GHCR_TOKEN, a personal access token (classic) whose packages

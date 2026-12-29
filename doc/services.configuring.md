@@ -682,8 +682,32 @@ entity and audit settings are pacMan's, above. The Biz ones:
 | `BIZ_RESPONSE_PUBLISHER_POOL_SIZE` / `BIZ_RESPONSE_PUBLISHER_POOL_MODE` | `0` / `platform` | Publisher pool for the answers; `0` sends on the worker thread. |
 | `BIZ_SEND_RETRY` | `false` | Producer send-retry on the answer leg; the same ladder and cap as the gateway's (`1,2,5`, `3` attempts). |
 
-An R&R server sends no keep-alive of its own, so paacMan's `messagingBus` health reads UP only once a client
-is running: start paacMan, then the gateway, and only then wait for paacMan to be ready.
+paacMan takes only the account kinds from the slot, so another server can share it (see [pacPack](#pacpack)). Its keep-alive
+is off (`alive: false` in its `application.yml`): the servers share the TestRequests of the clients, and a server that gets
+none would read DOWN. The connection still reports a lost broker, and paacMan is ready without a client.
+
+---
+
+## pacPack
+
+The service of the user groups. It works over HTTP. It can also be a server of the request-response bus, next to paacMan on
+the slot `biz`; it takes only the kind of the user group there. HTTP still works then.
+
+**Port:** `PACPACK_PORT` (`3010`, on Kubernetes `3003`). **Shared:** DB token `PACPACK`, messaging bus, logging, instance
+identity, [audit logging](#audit-logging-producers-enyman-pacman-keysmith).
+
+**Two settings turn the bus on, and both are needed:**
+
+| Service | Env var | Default | For the bus |
+|---|---|---|---|
+| pacPack | `BIZ_ROD_CLASS` | `XRodDisabled` (no server on the bus) | `XRodRR` |
+| gateway | `GW_GROUP_SERVICE` | `pacpack` (HTTP, `PACPACK_HOST` / `PACPACK_PORT`) | `pacpack-bus` |
+
+- With only the gateway on the bus, nobody takes the group commands, and each one ends with a 504 after 10 s. The account
+  commands still work.
+- The compact deployments have HTTP only: gateWard does not know the name `pacpack-bus`.
+- The other settings of the server are the ones of [paacMan](#paacman): `RR_BUS_ID`, `BIZ_SLOT_ID`, `BIZ_REQUEST_POOL_SIZE`,
+  `BIZ_POOL_MODE`, `BIZ_REQUEST_CONCURRENCY`.
 
 ---
 
